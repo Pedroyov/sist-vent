@@ -17,6 +17,12 @@ def inicio(request):
         from django.shortcuts import redirect
 
         return redirect("mesas:cocina")
+    # El repartidor va directo a sus entregas
+    if puede(request.user, "delivery.repartir") and not puede(request.user, "delivery.atender", "delivery.cobrar", "mesas.atender",
+                                                                  "ventas.vender", "config.negocio"):
+        from django.shortcuts import redirect
+
+        return redirect("mesas:mis_entregas")
     from .tablero import Tablero
 
     t = Tablero(request.user).construir()

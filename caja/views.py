@@ -67,8 +67,10 @@ def sesion(request, pk):
     if not _puede_ver(request.user, s):
         raise PermissionDenied
     r = calcular(s) if s.abierta else resumen_guardado(s)
+    from ventas.conciliacion import de_donde
+
     return render(request, "caja/sesion.html", {
-        "s": s, "r": r, "movimientos": s.movimientos.select_related("usuario", "persona"),
+        "s": s, "r": r, "dd": de_donde(sesion=s), "url_ventas": reverse("ventas:lista") + f"?caja={s.pk}", "movimientos": s.movimientos.select_related("usuario", "persona"),
         "es_mia": s.usuario_id == request.user.pk,
         "puede_operar": s.abierta and (s.usuario_id == request.user.pk or puede(request.user, "caja.ver")),
         "conteo": [(d, s.conteo.get(d)) for d in DENOMINACIONES if s.conteo.get(d)], "ciego": _ciego(request.user, s),

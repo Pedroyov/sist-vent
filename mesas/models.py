@@ -58,6 +58,14 @@ class Cuenta(models.Model):
         PREPARANDO = "PRE", "Preparando"
         EN_CAMINO = "CAM", "En camino"
         ENTREGADO = "ENT", "Entregado"
+        NO_ENTREGADO = "NOE", "No se pudo entregar"
+
+    class PagoEntrega(models.TextChoices):  # lo que dice el repartidor al entregar; caja lo cobra al rendir
+        EFECTIVO = "EFE", "Efectivo"
+        YAPE = "YAP", "Yape"
+        PLIN = "PLI", "Plin"
+        TARJETA = "TAR", "Tarjeta"
+        PAGADO = "PAG", "Ya estaba pagado"
 
     mesa = models.ForeignKey(Mesa, on_delete=models.PROTECT, null=True, blank=True, related_name="cuentas",
                              help_text="Vacío = para llevar / delivery.")
@@ -74,6 +82,12 @@ class Cuenta(models.Model):
     costo_envio = models.DecimalField("costo de envío", max_digits=8, decimal_places=2, default=CERO)
     estado_envio = models.CharField(max_length=3, choices=Envio.choices, blank=True)
     repartidor = models.CharField(max_length=60, blank=True)
+    repartidor_persona = models.ForeignKey("personal.Persona", on_delete=models.SET_NULL, null=True, blank=True, related_name="entregas",
+                                           help_text="La persona del Personal que lo lleva (si se eligió de la lista): la ve en «Mis entregas».")
+    pago_entrega = models.CharField("cómo pagó", max_length=3, choices=PagoEntrega.choices, blank=True)
+    operacion_entrega = models.CharField("N° de operación", max_length=60, blank=True)
+    motivo_no_entrega = models.CharField("por qué no se entregó", max_length=200, blank=True)
+    rendicion = models.ForeignKey("Rendicion", on_delete=models.SET_NULL, null=True, blank=True, related_name="pedidos")
     salio_en = models.DateTimeField(null=True, blank=True)
     entregado_en = models.DateTimeField(null=True, blank=True)
     personas = models.PositiveSmallIntegerField(default=1)
@@ -244,3 +258,30 @@ class ItemCuenta(models.Model):
     @property
     def enviado(self):
         return self.enviado_en is not None
+
+
+class Rendicion(models.Model):
+    """Cuando el repartidor vuelve y entrega lo cobrado: caja cobra sus pedidos de una vez. Si entrega menos efectivo del
+    que debía, la diferencia queda a su nombre (adelanto en caja + bitácora + Reportes → Control)."""
+
+    repartidor = models.ForeignKey("personal.Persona", on_delete=models.SET_NULL, null=True, blank=True, related_name="rendiciones")
+    nombre = models.CharField(max_length=60)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    fecha = models.DateTimeField(auto_now_add=True)
+    efectivo_esperado = models.DecimalField(max_digits=10, decimal_places=2, default=CERO)
+    efectivo_recibido = models.DecimalField(max_digits=10, decimal_places=2, default=CERO)
+    otros = models.DecimalField("Yape, Plin y tarjeta", max_digits=10, decimal_places=2, default=CERO)
+    nota = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = "rendición de repartidor"
+        verbose_name_plural = "rendiciones de repartidores"
+        ordering = ["-fecha"]
+        indexes = [models.Index(fields=["fecha"])]
+
+    def __str__(self):
+        return f"{self.nombre} · {timezone.localtime(self.fecha):%d/%m %H:%M}"
+
+    @property
+    def diferencia(self):
+        return self.efectivo_recibido - self.efectivo_esperado

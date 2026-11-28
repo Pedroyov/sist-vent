@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from core.permisos import permiso_requerido, puede
 from core.utils import dias, entero
 
-from .models import SIN_DIRECCION, Cuenta, ItemCuenta, Mesa, Zona
+from .models import CERO, SIN_DIRECCION, Cuenta, ItemCuenta, Mesa, Zona
 from core.autorizacion import AutorizacionError, autorizar
 
 from .servicios import (MesaError, abrir_cuenta, abrir_delivery, agregar, anular_cuenta, cambiar_cantidad, cobrar, cortesia, datos_delivery,
@@ -149,6 +149,10 @@ def pedidos(request):
     if request.htmx:
         return render(request, "mesas/partials/delivery_lista.html", datos)
     hoy = timezone.localdate()
+    if puede(request.user, "delivery.cobrar"):
+        from .servicios import por_rendir
+
+        datos["por_rendir"] = por_rendir()
     datos["entregados"] = (Cuenta.objects.filter(tipo=Cuenta.Tipo.DELIVERY, **dias("abierta_en", hoy)).exclude(estado=Cuenta.Estado.ABIERTA)
                            .order_by("-cerrada_en")[:20])
     return render(request, "mesas/pedidos.html", datos)
@@ -775,3 +779,78 @@ def cocina_marcar(request):
     if request.htmx:
         return render(request, "mesas/partials/cocina.html", _comandas(area))
     return redirect(reverse("mesas:cocina") + ("?area=BAR" if area == "BAR" else ""))
+
+
+# --- Repartidor ---------------------------------------------------------------------
+
+def _mis_pedidos(persona):
+    hoy = timezone.localdate()
+    base = Cuenta.objects.filter(tipo=Cuenta.Tipo.DELIVERY, repartidor_persona=persona).prefetch_related("items")
+    camino = list(base.filter(estado=Cuenta.Estado.ABIERTA, estado_envio=Cuenta.Envio.EN_CAMINO).order_by("salio_en"))
+    entregados = list(base.filter(estado_envio=Cuenta.Envio.ENTREGADO, **dias("entregado_en", hoy, hoy)).order_by("-entregado_en"))
+    for c in camino + entregados:
+        c.a_cobrar = c.total_por_cobrar
+    efectivo = sum((c.a_cobrar for c in entregados if c.abierta and c.pago_entrega == Cuenta.PagoEntrega.EFECTIVO), CERO)
+    return {"camino": camino, "entregados": entregados, "efectivo": efectivo}
+
+
+@permiso_requerido("delivery.repartir")
+def mis_entregas(request):
+    """El repartidor, en su celular: solo los pedidos que le asignaron, con todo para entregarlos."""
+    from personal.models import de_usuario
+
+    persona = de_usuario(request.user)
+    datos = {"persona": persona, "pagos": [p for p in Cuenta.PagoEntrega.choices if p[0] != Cuenta.PagoEntrega.PAGADO]}
+    if persona:
+        datos.update(_mis_pedidos(persona))
+    if request.htmx:
+        return render(request, "mesas/partials/mis_entregas_lista.html", datos)
+    return render(request, "mesas/mis_entregas.html", datos)
+
+
+@permiso_requerido("delivery.repartir")
+@require_POST
+def entrega_accion(request, pk):
+    from personal.models import de_usuario
+
+    from .servicios import entregar_repartidor, no_entregado
+
+    c = get_object_or_404(Cuenta, pk=pk)
+    persona = de_usuario(request.user)
+    try:
+        if request.POST.get("accion") == "no_entregado":
+            no_entregado(c, persona, request.POST.get("motivo"))
+            messages.info(request, f"{c.titulo}: volvió a caja.")
+        else:
+            entregar_repartidor(c, persona, request.POST.get("pago", ""), request.POST.get("operacion", ""))
+            messages.success(request, f"{c.titulo} entregado.")
+    except MesaError as e:
+        messages.error(request, str(e))
+    return redirect("mesas:mis_entregas")
+
+
+@permiso_requerido("delivery.cobrar")
+def rendir_vista(request, clave):
+    """Caja recibe lo del repartidor: revisa cómo pagó cada cliente, cuenta el efectivo y cobra todo de una vez."""
+    from .servicios import por_rendir, rendir
+
+    grupo = next((g for g in por_rendir() if g["clave"] == clave), None)
+    if grupo is None:
+        messages.info(request, "No hay pedidos por rendir de ese repartidor.")
+        return redirect("mesas:pedidos")
+    if request.method == "POST":
+        cambios = {c.pk: (request.POST.get(f"metodo_{c.pk}", c.metodo), request.POST.get(f"op_{c.pk}", c.operacion_entrega))
+                   for c in grupo["pedidos"]}
+        try:
+            r = rendir(clave, request.user, request.POST.get("recibido", ""), request.POST.get("nota", ""), cambios)
+            texto = f"{r.nombre}: se cobraron {len(grupo['pedidos'])} pedido{'s' if len(grupo['pedidos']) != 1 else ''}."
+            if r.diferencia < 0:
+                messages.warning(request, texto + f" Faltaron S/ {-r.diferencia:.2f}: quedan a su nombre.")
+            elif r.diferencia > 0:
+                messages.info(request, texto + f" Sobraron S/ {r.diferencia:.2f}: entraron a la caja.")
+            else:
+                messages.success(request, texto + " El efectivo cuadra.")
+            return redirect("mesas:pedidos")
+        except MesaError as e:
+            messages.error(request, str(e))
+    return render(request, "mesas/rendir.html", {"g": grupo, "metodos": [p for p in Cuenta.PagoEntrega.choices if p[0] != Cuenta.PagoEntrega.PAGADO]})

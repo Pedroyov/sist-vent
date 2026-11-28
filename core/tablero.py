@@ -156,6 +156,8 @@ class Tablero:
             a.append({"texto": "Reservas", "url": reverse("reservas:agenda"), "icono": "bi-calendar-event", "color": "primary"})
         if puede(u, "delivery.atender", "delivery.cobrar"):
             a.append({"texto": "Delivery", "url": reverse("mesas:pedidos"), "icono": "bi-scooter", "color": "danger"})
+        if puede(u, "delivery.repartir"):
+            a.append({"texto": "Mis entregas", "url": reverse("mesas:mis_entregas"), "icono": "bi-geo-alt", "color": "danger"})
         if puede(u, "cobranzas.ver"):
             a.append({"texto": t["cobranzas"], "url": reverse("cobranzas:inicio"), "icono": "bi-calendar-check", "color": "primary"})
         if puede(u, "cobranzas.inscribir"):

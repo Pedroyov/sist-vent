@@ -69,7 +69,8 @@
   <div class="card-header d-flex align-items-center gap-2">
     <h3 class="card-title mb-0"><i class="bi bi-scooter me-1"></i> {{ c.get_estado_envio_display|default:"Preparando" }}</h3>
     {% if c.estado_envio == "CAM" %}<span class="small text-body-secondary">salió {{ c.salio_en|date:"H:i" }}{% if c.repartidor %} con {{ c.repartidor }}{% endif %}</span>{% endif %}
-    {% if c.estado_envio == "ENT" %}<span class="small text-body-secondary">{{ c.entregado_en|date:"H:i" }}</span>{% endif %}
+    {% if c.estado_envio == "ENT" %}<span class="small text-body-secondary">{{ c.entregado_en|date:"H:i" }}{% if c.repartidor %} por {{ c.repartidor }}{% endif %}{% if c.pago_entrega %} · {{ c.get_pago_entrega_display|lower }}{% if c.operacion_entrega %} N° {{ c.operacion_entrega }}{% endif %}{% endif %}</span>{% endif %}
+    {% if c.estado_envio == "NOE" %}<span class="small text-danger">{{ c.repartidor }}: {{ c.motivo_no_entrega }}</span>{% endif %}
     <a href="{% url 'mesas:precuenta' c.pk %}" data-imprimir="{% url 'mesas:precuenta' c.pk %}" class="btn btn-sm btn-outline-secondary ms-auto" title="Hoja para el repartidor"><i class="bi bi-printer"></i></a>
   </div>
   <div class="card-body py-2">

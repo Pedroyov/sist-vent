@@ -21,6 +21,7 @@ ACCIONES = {
     "compra.anulada": ("Compra anulada", "Anulaciones"),
     "fiado.pago_anulado": ("Pago de fiado anulado", "Anulaciones"),
     "cuota.pago_anulado": ("Pago de cuotas anulado", "Anulaciones"),
+    "delivery.rendicion": ("Repartidor que rindió de menos o de más", "Caja"),
     "socio.ingreso_sin_pago": ("Socio que entró sin estar al día", "Clientes"),
     "socio.congelado": ("Membresía congelada o descongelada", "Clientes"),
     "cobranza.precio_plan": ("Nuevo precio de un plan para sus inscritos", "Precios y costos"),

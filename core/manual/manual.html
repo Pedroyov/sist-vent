@@ -208,6 +208,10 @@
 <td>Profesional</td>
 <td>Peluquería o spa: quien atiende (estilista, barbero, terapeuta). Ve su agenda en el celular y comparte sus horarios libres</td>
 </tr>
+<tr class="odd">
+<td>Repartidor</td>
+<td>Delivery: ve en su celular <strong>solo los pedidos que le asignan</strong> (dirección, ubicación, cuánto cobrar y el vuelto) y los marca entregados. No toma pedidos ni cobra: lo cobrado lo entrega en caja (11.6)</td>
+</tr>
 </tbody>
 </table></div>
 <p>El <strong>administrador principal</strong> (superusuario) es el único que ve <strong>Módulos del sistema</strong>. El gerente o dueño del local debe ser un usuario normal con el rol <strong>Administración</strong>.</p>
@@ -267,6 +271,11 @@
 <td>estilista</td>
 <td>Carla Mendoza</td>
 <td>Profesional (solo en peluquería)</td>
+</tr>
+<tr class="even">
+<td>repartidor</td>
+<td>Carlos Rojas</td>
+<td>Repartidor (restaurante y tienda)</td>
 </tr>
 </tbody>
 </table></div>
@@ -1259,8 +1268,12 @@
 <ul>
 <li><strong>Efectivo en el cajón</strong>: con cuánto abriste, las ventas en efectivo, los pagos de deudas y de cuotas en efectivo, los egresos y cuánto <strong>debe haber</strong>.</li>
 <li><strong>Ventas del turno</strong> por método de pago (Yape, tarjeta…). Lo que no es efectivo no está en el cajón: revísalo en tu app o en el voucher.</li>
+<li><strong>De dónde entró</strong>: ventas, pagos de fiado, cuotas y otros ingresos, cada uno con su total y por método (efectivo, Yape, Plin, tarjeta). Al tocar una fila se ve el detalle: qué cliente pagó su fiado, qué cuota, quién lo cobró. Con el <strong>cierre ciego</strong>, el cajero solo ve cuántas operaciones hubo de cada tipo; los montos los ve quien supervisa las cajas (en todo momento) y el cajero al cerrar.</li>
 <li><strong>Ingresos y egresos</strong> con hora, detalle y monto.</li>
 </ul>
+<figure>
+<img src="/static/manual/capturas/136_de_donde_entro.jpg" loading="lazy" alt="" /><figcaption>De dónde entró: ventas, pagos de fiado y otros ingresos, con su detalle.</figcaption>
+</figure>
 <p>Botones de arriba:</p>
 <ul>
 <li><strong>Vender</strong>: va a la pantalla de venta.</li>
@@ -1838,7 +1851,7 @@
 </section>
 <section id="s-11-4" class="level2">
 <h2>11.4 Cobro</h2>
-<p>Se cobra como una mesa: antes de que salga (pago con Yape o transferencia) o al volver el repartidor con el efectivo. Al estar <strong>cobrado y entregado</strong>, el pedido se cierra y pasa a “Cerrados hoy”.</p>
+<p>Se cobra como una mesa: antes de que salga (pago con Yape o transferencia) o al volver el repartidor con el efectivo. Al estar <strong>cobrado y entregado</strong>, el pedido se cierra y pasa a “Cerrados hoy”. Si el repartidor tiene su usuario, lo cobrado se recibe de una vez con <strong>Por rendir</strong> (11.6).</p>
 </section>
 <section id="s-11-5" class="level2">
 <h2>11.5 Desde Vender</h2>
@@ -1856,6 +1869,41 @@
 <img src="/static/manual/capturas/44_tienda_pedido_delivery.jpg" loading="lazy" alt="" /><figcaption>El pedido creado desde Vender, listo para despachar.</figcaption>
 </figure>
 <p>Si al crear el pedido algo falla (por ejemplo, un producto se desactivó), vuelves a Vender con la venta intacta. Si cambiaste un precio en Vender, se respeta solo si tienes permiso para cambiar precios. El descuento de Vender no pasa al pedido: se pone al cobrar.</p>
+</section>
+<section id="s-11-6" class="level2">
+<h2>11.6 Repartidor con su usuario: Mis entregas y Por rendir</h2>
+<p>El repartidor puede tener su propio usuario para ver sus pedidos en el celular. Él <strong>solo entrega</strong>: caja toma y despacha los pedidos, y <strong>el dinero entra solo por caja</strong>.</p>
+<p><strong>Prepararlo (una vez):</strong></p>
+<ol type="1">
+<li><strong>Configuración → Usuarios → Nuevo usuario</strong> con el rol <strong>Repartidor</strong>.</li>
+<li><strong>Configuración → Personal</strong>: en su ficha, marca <strong>reparte delivery</strong> y elige su usuario.</li>
+</ol>
+<p><strong>El repartidor, en «Mis entregas»</strong> (entra directo ahí):</p>
+<ul>
+<li>Ve <strong>solo los pedidos que le asignaron</strong>: no puede tomar pedidos, agregar productos ni ver los de otros.</li>
+<li>En cada pedido: dirección grande, <strong>Ubicación exacta</strong> (o Mapa), <strong>Llamar</strong>, <strong>Estoy afuera</strong> por WhatsApp, lo que lleva, <strong>cuánto cobrar</strong> y el vuelto que debe llevar.</li>
+<li>Al entregar, elige <strong>cómo pagó el cliente</strong> (efectivo, Yape, Plin o tarjeta; con Yape o Plin, el N° de operación) y pulsa <strong>Entregado</strong>. Si ya estaba pagado, dice «no cobres nada».</li>
+<li><strong>No se pudo entregar</strong> (no contesta, dirección errada) con el motivo: el pedido vuelve a caja marcado en rojo.</li>
+<li><strong>Aviso</strong>: con el botón encendido, el celular suena y vibra cuando le asignan un pedido.</li>
+<li>Abajo ve lo que entregó hoy y cuánto efectivo lleva para entregar en caja.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/133_mis_entregas.jpg" loading="lazy" alt="" /><figcaption>Mis entregas: el pedido con la ubicación, cuánto cobrar y el botón Entregado.</figcaption>
+</figure>
+<p><strong>Caja, al despachar:</strong> pulsa <strong>Salió</strong> y elige al repartidor de la lista (los del Personal que reparten). Si tiene usuario, el pedido le aparece al instante.</p>
+<p><strong>Caja, cuando vuelve: Por rendir.</strong> En <strong>Delivery</strong> sale una fila por repartidor con sus pedidos entregados sin cobrar y cuánto trae en efectivo y por Yape, Plin o tarjeta. Pulsa <strong>Recibir</strong>:</p>
+<ol type="1">
+<li>Revisa cómo pagó cada cliente (corrige si el repartidor se equivocó).</li>
+<li>Escribe el <strong>efectivo que te entregó</strong>.</li>
+<li><strong>Recibido</strong>: todos sus pedidos se cobran de una vez y se cierran.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/134_por_rendir.jpg" loading="lazy" alt="" /><figcaption>Por rendir: lo que trae cada repartidor.</figcaption>
+</figure>
+<figure>
+<img src="/static/manual/capturas/135_rendir.jpg" loading="lazy" alt="" /><figcaption>Recibir: sus pedidos, cómo pagó cada cliente y el efectivo que entregó.</figcaption>
+</figure>
+<p><strong>Si entrega de menos</strong>, la diferencia sale de la caja como <strong>pago o adelanto a personal a su nombre</strong> (si usas Pagos al personal, se le descuenta), y queda en la bitácora y en <strong>Reportes → Control</strong> («Repartidores que rindieron de menos o de más»). Si entrega de más, el sobrante entra a la caja.</p>
 </section>
 </section>
 <section id="s-12" class="level1">
@@ -2238,6 +2286,7 @@
 <figure>
 <img src="/static/manual/capturas/87_dinero_del_dia.jpg" loading="lazy" alt="" /><figcaption>Dinero del día: totales del periodo y cada día con su detalle.</figcaption>
 </figure>
+<p>Arriba sale también <strong>De dónde entró</strong> para todo el periodo (ventas, pagos de fiado, cuotas y otros ingresos, por método), igual que en la caja (6.2). El Excel trae esa hoja aparte.</p>
 <div class="table-responsive"><table class="table table-sm table-bordered">
 <colgroup>
 <col />

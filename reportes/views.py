@@ -52,6 +52,12 @@ def _datos(request):
     from ventas.conciliacion import para_reportes
 
     d["conciliacion"] = para_reportes(desde, hasta)
+    from django.db.models import F
+
+    from mesas.models import Rendicion
+
+    d["rendiciones"] = list(Rendicion.objects.filter(**dias("fecha", desde, hasta)).exclude(efectivo_recibido=F("efectivo_esperado"))
+                            .select_related("usuario").order_by("-fecha")[:30])
     d["con_caja"] = modulo_activo(request.user, "caja")
     if d["con_caja"]:
         from caja.servicios import gastos
@@ -231,6 +237,10 @@ def _excel(d):
               for f in d["deudores"]["filas"]])
     hoja("Cajas", ["Cajero", "Cajas cerradas", "Con diferencia", "Faltante", "Sobrante"],
          [[f["etiqueta"], f["cajas"], f["con_diferencia"], f["faltante"], f["sobrante"]] for f in d["cajas"]["filas"]])
+    if d["rendiciones"]:
+        hoja("Repartidores", ["Fecha", "Repartidor", "Debía (efectivo)", "Entregó", "Diferencia", "Recibió", "Nota"],
+             [[timezone.localtime(r.fecha).strftime("%d/%m/%Y %H:%M"), r.nombre, r.efectivo_esperado, r.efectivo_recibido,
+               r.diferencia, str(r.usuario), r.nota] for r in d["rendiciones"]])
     if d["conciliacion"]["hay"]:
         hoja("Conciliación", ["Método", "Días conciliados", "Según el sistema", "Según el banco", "Diferencia"],
              [[f["nombre"], f["n"], f["sistema"], f["banco"], f["dif"]] for f in d["conciliacion"]["por_metodo"]])
@@ -267,8 +277,11 @@ def dinero(request):
     """Flujo de caja día por día: lo que entró, lo que salió y dónde quedó."""
     from .flujo import por_dia
 
+    from ventas.conciliacion import de_donde
+
     desde, hasta, atajo = s.periodo(request)
     d = por_dia(desde, hasta)
+    dd = de_donde(desde, hasta)
     if request.GET.get("excel"):
         from openpyxl import Workbook
         from openpyxl.styles import Font
@@ -294,10 +307,17 @@ def dinero(request):
         for c in ws[ws.max_row]:
             c.font = Font(bold=True)
         ws.freeze_panes = "B2"
+        w2 = wb.create_sheet("De dónde entró")
+        w2.append(["Origen", "Cobros", *[c[1] for c in dd["columnas"]], "Total"])
+        for f in dd["filas"]:
+            w2.append([f["nombre"], f["n"], *[float(v) for v in f["valores"]], float(f["total"])])
+        w2.append(["Total", dd["n"], *[float(v) for v in dd["totales"]], float(dd["total"])])
+        for c in w2[1] + w2[w2.max_row]:
+            c.font = Font(bold=True)
         resp = HttpResponse(a_bytes(wb), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         resp["Content-Disposition"] = content_disposition_header(True, f"dinero_{desde:%Y%m%d}_{hasta:%Y%m%d}.xlsx")
         return resp
     query = request.GET.copy()
     query.pop("excel", None)
-    return render(request, "reportes/dinero.html", {**d, "desde": desde, "hasta": hasta, "atajo": atajo, "atajos": s.ATAJOS,
+    return render(request, "reportes/dinero.html", {**d, "dd": dd, "desde": desde, "hasta": hasta, "atajo": atajo, "atajos": s.ATAJOS,
                                                     "query": query, "con_caja": modulo_activo(request.user, "caja")})

@@ -1,0 +1,32 @@
+{% load sis %}{# De dónde entró el dinero. Variables: dd (ventas.conciliacion.de_donde), ciego (solo cantidades), ventas_url (opcional) #}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-diagram-3 me-1"></i> De dónde entró</h3></div>
+  {% if not dd.filas %}<div class="card-body small text-body-secondary">Todavía no entró dinero.</div>{% else %}
+  <ul class="list-group list-group-flush">
+    {% for f in dd.filas %}
+    <li class="list-group-item">
+      <details>
+        <summary class="d-flex align-items-baseline gap-2" style="list-style: none; cursor: pointer">
+          <span class="fw-semibold">{{ f.nombre }}</span><span class="small text-body-secondary">{{ f.n }}</span>
+          {% if not ciego %}<span class="ms-auto fw-semibold text-nowrap">{{ f.total|soles }}</span>{% endif %}
+        </summary>
+        {% if not ciego %}
+        <div class="small text-body-secondary">{% for c in dd.columnas %}{% with v=f.valores|index:forloop.counter0 %}{% if v %}<span class="text-nowrap me-2">{{ c.1 }} {{ v|soles }}</span>{% endif %}{% endwith %}{% endfor %}</div>
+        {% if f.detalle %}<ul class="list-unstyled small mt-2 mb-0 border-top pt-2">
+          {% for d in f.detalle %}<li class="d-flex gap-2"><span class="text-body-secondary text-nowrap">{{ d.fecha|date:"d/m H:i" }}</span>
+            <span class="flex-grow-1">{{ d.texto }} <span class="text-body-secondary">· {{ d.metodo }} · {{ d.quien|nombre }}</span></span>
+            <span class="text-nowrap">{{ d.monto|soles }}</span></li>{% endfor %}
+        </ul>{% elif f.tipo == "venta" and ventas_url %}<a href="{{ ventas_url }}" class="small">Ver las ventas</a>{% endif %}
+        {% endif %}
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if not ciego %}
+  <div class="card-footer">
+    <div class="d-flex fw-semibold"><span>Total entró</span><span class="ms-auto">{{ dd.total|soles }}</span></div>
+    <div class="small text-body-secondary">{% for c in dd.columnas %}{% with v=dd.totales|index:forloop.counter0 %}{% if v %}<span class="text-nowrap me-2">{{ c.1 }} {{ v|soles }}</span>{% endif %}{% endwith %}{% endfor %}</div>
+  </div>
+  {% else %}<div class="card-footer small text-body-secondary"><i class="bi bi-eye-slash me-1"></i>Cierre ciego: los montos se ven al cerrar la caja.</div>{% endif %}
+  {% endif %}
+</div>

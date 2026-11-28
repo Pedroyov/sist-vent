@@ -20,7 +20,7 @@
         </li>
 
         {# ---------- Atención: lo del día a día ---------- #}
-        {% if P.mesas_atender or P.mesas_cobrar or P.mesas_cocina or P.delivery_atender or P.delivery_cobrar or P.ventas_vender or P.caja_usar or P.caja_ver or P.cobranzas_ver or P.reservas_ver or P.citas_ver or P.citas_gestionar or P.citas_mi_agenda %}
+        {% if P.mesas_atender or P.mesas_cobrar or P.mesas_cocina or P.delivery_atender or P.delivery_cobrar or P.ventas_vender or P.caja_usar or P.caja_ver or P.cobranzas_ver or P.reservas_ver or P.citas_ver or P.citas_gestionar or P.citas_mi_agenda or P.delivery_repartir or P.cobranzas_ingreso %}
         <li class="nav-header">ATENCIÓN</li>
         {% endif %}
         {% if P.mesas_atender or P.mesas_cobrar %}
@@ -52,6 +52,14 @@
           <a href="{% url 'mesas:pedidos' %}" class="nav-link {% if url == 'pedidos' %}active{% endif %}">
             <i class="nav-icon bi bi-scooter"></i>
             <p>Delivery</p>
+          </a>
+        </li>
+        {% endif %}
+        {% if P.delivery_repartir %}
+        <li class="nav-item">
+          <a href="{% url 'mesas:mis_entregas' %}" class="nav-link {% if url == 'mis_entregas' %}active{% endif %}">
+            <i class="nav-icon bi bi-geo-alt"></i>
+            <p>Mis entregas</p>
           </a>
         </li>
         {% endif %}

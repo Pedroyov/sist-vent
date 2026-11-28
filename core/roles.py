@@ -5,7 +5,7 @@ Lo que puede hacer cada rol se define con permisos (ver core/permisos.py) y se
 marca en Configuración → Roles y permisos. Administración y el superusuario siempre
 tienen acceso total.
 """
-from .permisos import ADMINISTRACION, CAJERO, COCINA, MOZO, PROFESIONAL, ROLES_BASE, VENDEDOR  # noqa: F401
+from .permisos import ADMINISTRACION, CAJERO, COCINA, MOZO, PROFESIONAL, REPARTIDOR, ROLES_BASE, VENDEDOR  # noqa: F401
 
 ROLES = ROLES_BASE  # roles que vienen con el sistema
 
@@ -40,6 +40,7 @@ _DEMO_ROLES = {
     MOZO: ("mozo: mesas y pedidos", "mesas"),
     COCINA: ("pantalla de cocina", "cocina"),
     PROFESIONAL: ("su agenda de citas", "citas"),
+    REPARTIDOR: ("repartidor: sus entregas", "delivery"),
 }
 
 

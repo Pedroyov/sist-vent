@@ -413,6 +413,16 @@
       <td class="small">{{ v.motivo_anulacion }}<div class="text-body-secondary">anuló {{ v.anulada_por|nombre }}</div></td><td class="text-end pe-3">{{ v.total|soles }}</td></tr>{% endfor %}</tbody></table></div>
     {% else %}<div class="card-body small text-body-secondary">Ninguna venta anulada.</div>{% endif %}
   </div></div>
+  {% if rendiciones %}
+  <div class="col-12"><div class="card mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-scooter me-1"></i> Repartidores que rindieron de menos o de más</h3></div>
+    <ul class="list-group list-group-flush small">
+      {% for r in rendiciones %}<li class="list-group-item d-flex align-items-center gap-2"><span class="text-body-secondary">{{ r.fecha|date:"d/m H:i" }}</span>
+        <span class="flex-grow-1">{{ r.nombre }} <span class="text-body-secondary">· debía {{ r.efectivo_esperado|soles }}, entregó {{ r.efectivo_recibido|soles }} · recibió {{ r.usuario|nombre }}</span></span>
+        <strong class="{% if r.diferencia < 0 %}text-danger{% else %}text-warning-emphasis{% endif %}">{{ r.diferencia|soles }}</strong></li>{% endfor %}
+    </ul>
+  </div></div>
+  {% endif %}
   {% if conciliacion.hay %}
   <div class="col-12"><div class="card mb-0">
     <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-bank me-1"></i> Yape, Plin, tarjeta y transferencias frente al banco

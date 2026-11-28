@@ -79,3 +79,12 @@ def whatsapp(telefono):
     from core.utils import numero_whatsapp
 
     return numero_whatsapp(telefono)
+
+
+@register.filter
+def index(lista, i):
+    """{{ lista|index:0 }} → el elemento i de una lista (o "" si no existe)."""
+    try:
+        return lista[int(i)]
+    except (IndexError, TypeError, ValueError):
+        return ""

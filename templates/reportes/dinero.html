@@ -36,6 +36,8 @@
   </ul>
 </div>
 
+{% include "partials/de_donde.html" with dd=dd ciego=False %}
+
 {# Día por día #}
 {% for f in filas %}
 <details class="card mb-2" {% if forloop.first %}open{% endif %}>

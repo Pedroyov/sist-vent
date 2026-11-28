@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Recibir de {{ g.nombre }}{% endblock %}
+{% block page_title %}Recibir de {{ g.nombre }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'mesas:pedidos' %}">Delivery</a></li><li class="breadcrumb-item active">Recibir</li>{% endblock %}
+{% block content %}
+<form method="post">{% csrf_token %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0">Sus pedidos entregados</h3></div>
+  <ul class="list-group list-group-flush">
+    {% for c in g.pedidos %}
+    <li class="list-group-item">
+      <div class="d-flex gap-2"><span class="fw-semibold">#{{ c.pk }}</span><span class="flex-grow-1 text-truncate">{{ c.nombre|default:c.direccion }}</span>
+        <span class="fw-semibold text-nowrap">{{ c.a_cobrar|soles }}</span></div>
+      <div class="d-flex gap-2 mt-1">
+        <select name="metodo_{{ c.pk }}" class="form-select form-select-sm" style="max-width: 9rem" aria-label="Cómo pagó #{{ c.pk }}">
+          {% for v, t in metodos %}<option value="{{ v }}" {% if v == c.metodo %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+        <input type="text" name="op_{{ c.pk }}" value="{{ c.operacion_entrega }}" class="form-control form-control-sm" maxlength="60" placeholder="N° de operación" aria-label="N° de operación #{{ c.pk }}">
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="d-flex justify-content-between"><span>Debe entregar en efectivo</span><strong class="fs-5">{{ g.efectivo|soles }}</strong></div>
+    {% if g.otros %}<div class="d-flex justify-content-between small text-body-secondary"><span>Yape, Plin o tarjeta (no los trae)</span><span>{{ g.otros|soles }}</span></div>{% endif %}
+    <label class="form-label mt-3 mb-1" for="rd-recibido">¿Cuánto efectivo te entregó?</label>
+    <div class="input-group input-group-lg"><span class="input-group-text">S/</span>
+      <input type="text" name="recibido" id="rd-recibido" value="{{ g.efectivo }}" class="form-control" inputmode="decimal" required></div>
+    <input type="text" name="nota" class="form-control mt-2" maxlength="200" placeholder="Nota (opcional)" aria-label="Nota">
+  </div>
+  <div class="card-footer d-grid"><button class="btn btn-success btn-lg"><i class="bi bi-check-lg me-1"></i>Recibido: cobrar {{ g.pedidos|length }} pedido{{ g.pedidos|length|pluralize }}</button></div>
+</div>
+</form>
+{% endblock %}

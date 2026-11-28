@@ -212,3 +212,47 @@ def para_reportes(desde, hasta):
         por_cajero.append({"etiqueta": nombre, "n": f["n"], "total": f["t"]})
     return {"por_metodo": por_metodo, "por_cajero": por_cajero, "hay": bool(por_metodo),
             "diferencia": sum((f["dif"] for f in por_metodo), CERO), "no_llego": sum((f["total"] for f in por_cajero), CERO)}
+
+
+ORIGENES = [(NoLlego.Tipo.VENTA, "Ventas"), (NoLlego.Tipo.ABONO, "Pagos de fiado"), (NoLlego.Tipo.CUOTA, "Cuotas y mensualidades")]
+SESION = {NoLlego.Tipo.VENTA: "venta__sesion_caja", NoLlego.Tipo.ABONO: "sesion_caja", NoLlego.Tipo.CUOTA: "sesion_caja"}
+
+
+def de_donde(desde=None, hasta=None, sesion=None):
+    """De dónde entró el dinero: una fila por origen (ventas, pagos de fiado, cuotas, otros ingresos de caja) y una
+    columna por método. Para un turno (`sesion`) o para unas fechas. Usa las mismas fuentes que la conciliación y el flujo
+    de caja, así que cuadra con ellos. El fiado vendido y el saldo a favor no son dinero: no entran.
+    Cada fila trae `detalle` (lo cobrado, para verlo al tocar la fila; las ventas se ven en su lista)."""
+    from caja.models import MovimientoCaja
+
+    metodos = [MetodoPago.EFECTIVO, *ELECTRONICOS]
+    usados = set()
+    filas = []
+    for tipo, qs, campo, quien, rel in _fuentes():
+        qs = qs.filter(metodo__in=metodos)
+        qs = qs.filter(**{SESION[tipo]: sesion}) if sesion is not None else qs.filter(**dias(campo, desde, hasta))
+        celdas = {f["metodo"]: f for f in qs.values("metodo").annotate(t=Sum("monto"), n=Count("id"))}
+        usados |= set(celdas)
+        detalle = []
+        if tipo != NoLlego.Tipo.VENTA:
+            for p in qs.select_related(*rel).order_by("-fecha")[:60]:
+                detalle.append({"fecha": p.fecha, "texto": f"{p.numero} · {p.cliente.nombre}", "metodo": p.get_metodo_display(),
+                                "quien": p.usuario, "monto": p.monto})
+        filas.append({"tipo": tipo, "nombre": dict(ORIGENES)[tipo], "celdas": celdas, "detalle": detalle,
+                      "n": sum(c["n"] for c in celdas.values())})
+    mov = MovimientoCaja.objects.filter(anulado=False, tipo=MovimientoCaja.Tipo.INGRESO)
+    mov = mov.filter(sesion=sesion) if sesion is not None else mov.filter(**dias("fecha", desde, hasta))
+    otros = list(mov.select_related("usuario").order_by("-fecha")[:60])
+    total_otros = mov.aggregate(t=Sum("monto"))["t"] or CERO
+    if total_otros:
+        usados.add(MetodoPago.EFECTIVO)
+    filas.append({"tipo": "otros", "nombre": "Otros ingresos a caja", "n": mov.count(),
+                  "celdas": {MetodoPago.EFECTIVO: {"t": total_otros, "n": mov.count()}} if total_otros else {},
+                  "detalle": [{"fecha": m.fecha, "texto": m.concepto, "metodo": "Efectivo", "quien": m.usuario, "monto": m.monto} for m in otros]})
+    columnas = [m for m in metodos if m in usados or m == MetodoPago.EFECTIVO]
+    for f in filas:
+        f["valores"] = [((f["celdas"].get(m) or {}).get("t") or CERO).quantize(CENTIMO) for m in columnas]
+        f["total"] = sum(f["valores"], CERO)
+    totales = [sum((f["valores"][i] for f in filas), CERO) for i in range(len(columnas))]
+    return {"columnas": [(m, MetodoPago(m).label) for m in columnas], "filas": [f for f in filas if f["n"]],
+            "totales": totales, "total": sum(totales, CERO), "n": sum(f["n"] for f in filas)}

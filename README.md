@@ -136,6 +136,8 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Ubicación del delivery** – El enlace de ubicación que manda el cliente por WhatsApp (Google Maps, Waze) queda en el pedido: botón de ubicación exacta, QR en la hoja del repartidor y mensaje listo para mandarle
 - [x] **Gimnasios** – Planes trimestral, semestral, anual, pase diario y paquete de clases; control de ingreso en la puerta (DNI o QR del carné, verde/amarillo/rojo, clases que quedan, dejar pasar con motivo); congelar la membresía; subir el precio de un plan a los inscritos con aviso por WhatsApp
 - [x] **Cambiar precios en bloque** – Por categoría, proveedor o nombre: %, soles o % sobre el costo, con redondeo; ver cómo queda, aplicar a los elegidos y deshacer. Al comprar más caro, sugiere el precio que mantiene la ganancia
+- [x] **Repartidor** – Rol propio: en su celular solo sus pedidos (ubicación, cobrar, vuelto, aviso al asignar), entregado con cómo pagó o «no se pudo entregar»; caja recibe lo que trae y cobra todo de una vez; faltantes a su nombre
+- [x] **De dónde entró el dinero** – En la caja (en vivo) y en Dinero del día: ventas, pagos de fiado, cuotas y otros ingresos, por método y con detalle
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

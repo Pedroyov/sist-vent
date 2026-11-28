@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Mis entregas{% endblock %}
+{% block page_title %}Mis entregas{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Mis entregas</li>{% endblock %}
+{% block content %}
+{% if not persona %}
+<div class="alert alert-warning">Tu usuario no está unido a nadie del Personal. Pide a Administración que en <strong>Configuración → Personal</strong> elija tu usuario y marque «reparte delivery».</div>
+{% else %}
+<div class="d-flex align-items-center mb-2">
+  <span class="small text-body-secondary">Hola, {{ persona.nombre }}. Aquí salen los pedidos que te asignan.</span>
+  <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="btn-aviso" title="Sonar y vibrar cuando te asignen un pedido"><i class="bi bi-bell-slash"></i></button>
+</div>
+<div id="entregas" hx-get="{% url 'mesas:mis_entregas' %}" hx-trigger="every 15s [!document.querySelector('#entregas :focus')]" hx-swap="innerHTML">
+  {% include "mesas/partials/mis_entregas_lista.html" %}
+</div>
+{% endif %}
+{% endblock %}
+{% block extra_js %}
+<script>
+  // Suena y vibra cuando llega un pedido nuevo (los celulares solo dejan sonar después de un toque).
+  (function () {
+    var btn = document.getElementById("btn-aviso");
+    if (!btn) return;
+    var audio = null, activo = true;
+    try { activo = localStorage.getItem("entregas_aviso") !== "0"; } catch (e) {}
+    function cuantos() { var el = document.querySelector("#entregas [data-camino]"); return el ? parseInt(el.dataset.camino, 10) || 0 : 0; }
+    var antes = cuantos();
+    function pintar() {
+      btn.innerHTML = activo ? '<i class="bi bi-bell-fill"></i> Aviso' : '<i class="bi bi-bell-slash"></i> Aviso';
+      btn.className = "btn btn-sm ms-auto " + (activo ? "btn-success" : "btn-outline-secondary");
+    }
+    function despertar() { if (audio) return; try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; } }
+    function timbre() {
+      if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+      if (!audio) return;
+      [0, .25].forEach(function (t) {
+        var o = audio.createOscillator(), g = audio.createGain();
+        o.frequency.value = 880; g.gain.setValueAtTime(.3, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + t + .2);
+        o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .22);
+      });
+    }
+    document.addEventListener("click", despertar, {once: true, capture: true});
+    document.addEventListener("touchstart", despertar, {once: true, capture: true});
+    btn.addEventListener("click", function () { activo = !activo; try { localStorage.setItem("entregas_aviso", activo ? "1" : "0"); } catch (e) {} despertar(); pintar(); if (activo) timbre(); });
+    pintar();
+    document.body.addEventListener("htmx:afterSwap", function (e) {
+      if (e.target.id !== "entregas") return;
+      var ahora = cuantos();
+      if (ahora > antes && activo) timbre();
+      antes = ahora;
+    });
+  })();
+</script>
+{% endblock %}

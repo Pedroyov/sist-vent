@@ -1,0 +1,59 @@
+{% load sis %}
+<style>.op-entrega { display: none; } form:has(input[value="YAP"]:checked) .op-entrega, form:has(input[value="PLI"]:checked) .op-entrega { display: block; }</style>
+<div data-camino="{{ camino|length }}"></div>
+{% for c in camino %}
+<div class="card mb-3 border-primary">
+  <div class="card-header d-flex align-items-center gap-2">
+    <span class="fw-semibold">#{{ c.pk }} · {{ c.nombre|default:"Cliente" }}</span>
+    <span class="ms-auto small text-body-secondary">salió {{ c.salio_en|time:"H:i" }}</span>
+  </div>
+  <div class="card-body">
+    <div class="fs-5 fw-semibold">{{ c.direccion }}</div>
+    {% if c.referencia %}<div class="text-body-secondary">{{ c.referencia }}</div>{% endif %}
+    <div class="d-flex flex-wrap gap-2 my-2">
+      {% if c.mapa_url %}<a href="{{ c.mapa_url }}" target="_blank" rel="noopener" class="btn {% if c.ubicacion %}btn-danger{% else %}btn-outline-secondary{% endif %}"><i class="bi bi-geo-alt-fill me-1"></i>{% if c.ubicacion %}Ubicación exacta{% else %}Mapa{% endif %}</a>{% endif %}
+      {% if c.telefono %}<a href="tel:{{ c.telefono }}" class="btn btn-outline-primary"><i class="bi bi-telephone me-1"></i>Llamar</a>
+      {% with "Hola, soy el repartidor de "|add:NEGOCIO_NOMBRE|add:". Ya estoy afuera con tu pedido." as txt %}<a href="{{ c.telefono|wa_enlace:txt }}" target="_blank" rel="noopener" class="btn btn-outline-success"><i class="bi bi-whatsapp me-1"></i>Estoy afuera</a>{% endwith %}{% endif %}
+    </div>
+    <ul class="small mb-2 ps-3">{% for i in c.items.all %}{% if not i.anulado and not i.es_envio %}<li>{{ i.cantidad|cantidad }} × {{ i.descripcion }}</li>{% endif %}{% endfor %}</ul>
+    {% if c.a_cobrar %}
+    <div class="alert alert-warning py-2 mb-2"><span class="fs-5 fw-semibold">Cobrar {{ c.a_cobrar|soles }}</span>{% if c.paga_con %} · paga con {{ c.paga_con }}{% endif %}{% if c.vuelto_para %} · <strong>lleva vuelto {{ c.vuelto_para|soles }}</strong>{% endif %}</div>
+    {% else %}
+    <div class="alert alert-success py-2 mb-2"><i class="bi bi-check2-circle me-1"></i>Ya está pagado: no cobres nada.</div>
+    {% endif %}
+    <form method="post" action="{% url 'mesas:entrega_accion' c.pk %}">{% csrf_token %}
+      {% if c.a_cobrar %}
+      <div class="btn-group w-100 mb-2 flex-wrap" role="group" aria-label="Cómo pagó">
+        {% for v, t in pagos %}<input type="radio" class="btn-check" name="pago" id="pg-{{ c.pk }}-{{ v }}" value="{{ v }}" {% if forloop.first %}checked{% endif %} autocomplete="off">
+        <label class="btn btn-outline-secondary" for="pg-{{ c.pk }}-{{ v }}">{{ t }}</label>{% endfor %}
+      </div>
+      <input type="text" name="operacion" class="form-control mb-2 op-entrega" maxlength="60" inputmode="numeric" placeholder="N° de operación (Yape o Plin)" aria-label="N° de operación">
+      {% endif %}
+      <button class="btn btn-success btn-lg w-100"><i class="bi bi-check-lg me-1"></i>Entregado</button>
+    </form>
+    <details class="mt-2 small"><summary class="text-body-secondary">No se pudo entregar</summary>
+      <form method="post" action="{% url 'mesas:entrega_accion' c.pk %}" class="input-group mt-2">{% csrf_token %}
+        <input type="hidden" name="accion" value="no_entregado">
+        <input type="text" name="motivo" class="form-control" maxlength="200" required placeholder="Motivo (no contesta…)">
+        <button class="btn btn-outline-danger">Volver a caja</button>
+      </form>
+    </details>
+  </div>
+</div>
+{% empty %}
+<div class="text-center text-body-secondary py-5"><i class="bi bi-scooter display-6"></i><p class="mt-2 mb-0">No tienes pedidos por entregar.</p></div>
+{% endfor %}
+
+{% if entregados %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title mb-0">Entregaste hoy <span class="badge text-bg-secondary">{{ entregados|length }}</span></h3></div>
+  {% if efectivo %}<div class="card-body py-2 d-flex"><span>Llevas en efectivo para entregar en caja</span><strong class="ms-auto">{{ efectivo|soles }}</strong></div>{% endif %}
+  <ul class="list-group list-group-flush small">
+    {% for c in entregados %}
+    <li class="list-group-item d-flex gap-2"><span class="text-body-secondary">{{ c.entregado_en|time:"H:i" }}</span>
+      <span class="text-truncate flex-grow-1">#{{ c.pk }} · {{ c.nombre|default:c.direccion }}</span>
+      <span class="text-nowrap">{{ c.get_pago_entrega_display }}{% if c.a_cobrar %} {{ c.a_cobrar|soles }}{% endif %}{% if not c.abierta %} <i class="bi bi-check2-all text-success" title="Ya se rindió en caja"></i>{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

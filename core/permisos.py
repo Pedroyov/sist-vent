@@ -17,7 +17,8 @@ VENDEDOR = "Vendedor"
 COCINA = "Cocina"
 MOZO = "Mozo"  # restaurante: toma pedidos y entrega la precuenta; no cobra ni maneja caja
 PROFESIONAL = "Profesional"  # peluquería, spa: ve su agenda y comparte sus horarios libres
-ROLES_BASE = [ADMINISTRACION, CAJERO, VENDEDOR, MOZO, COCINA, PROFESIONAL]
+REPARTIDOR = "Repartidor"  # delivery: ve y entrega solo sus pedidos; no toma pedidos ni cobra (rinde en caja)
+ROLES_BASE = [ADMINISTRACION, CAJERO, VENDEDOR, MOZO, COCINA, PROFESIONAL, REPARTIDOR]
 
 # Módulos = lo que el negocio contrató. Los activa o apaga el superusuario (el proveedor del sistema) en
 # Configuración → Módulos. Cómo usa el dueño lo contratado (propina, nivel de pedidos, ancho del ticket…) va en
@@ -69,7 +70,8 @@ PERMISOS = [
 
     ("delivery.atender", "delivery", "Tomar pedidos de delivery, agregarles productos, despacharlos y marcarlos entregados",
      [CAJERO, VENDEDOR, MOZO]),
-    ("delivery.cobrar", "delivery", "Cobrar pedidos de delivery", [CAJERO]),
+    ("delivery.cobrar", "delivery", "Cobrar pedidos de delivery y recibir lo que rinden los repartidores", [CAJERO]),
+    ("delivery.repartir", "delivery", "Ver y entregar solo sus pedidos de delivery (repartidor)", [REPARTIDOR]),
     ("delivery.anular", "delivery", "Quitar productos ya preparados y anular pedidos de delivery", []),
 
     ("clientes.ver", "clientes", "Ver clientes, lo que deben y su estado de cuenta", [CAJERO, VENDEDOR]),

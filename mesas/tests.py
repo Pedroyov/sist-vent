@@ -767,6 +767,106 @@ class DeliveryTests(TestCase):
         self.assertEqual((c.direccion, c.ubicacion), ("Av. Grau 5", ""))
 
 
+class RepartidorTests(TestCase):
+    """El repartidor ve y entrega solo sus pedidos; caja recibe lo que trae y cobra todo de una vez."""
+
+    _nuevo = DeliveryTests._nuevo
+
+    def setUp(self):
+        DeliveryTests.setUp(self)
+        from personal.models import Persona
+
+        self.rep = User.objects.create_user("carlos", password="x-clave-123")
+        self.rep.groups.add(Group.objects.get(name="Repartidor"))
+        self.carlos = Persona.objects.create(nombre="Carlos (moto)", reparte=True, atiende_citas=False, usuario=self.rep)
+        Persona.objects.create(nombre="Jhon", reparte=True, atiende_citas=False)
+
+    def _en_camino(self, quien="Carlos (moto)", **extra):
+        c = self._nuevo(**extra)
+        agregar(c, [{"variante": self.v.pk}], self.mozo)
+        self.client.force_login(self.cajero)
+        self.client.post(reverse("mesas:delivery", args=[c.pk]), {"accion": "salio", "repartidor": quien})
+        c.refresh_from_db()
+        return c
+
+    def test_ve_y_entrega_solo_lo_suyo(self):
+        c1 = self._en_camino()
+        c2 = self._en_camino("Jhon", telefono="987 222 333")
+        self.assertEqual((c1.repartidor_persona, c2.repartidor_persona.nombre), (self.carlos, "Jhon"))
+        self.client.force_login(self.rep)
+        self.assertRedirects(self.client.get("/"), reverse("mesas:mis_entregas"))  # entra directo a sus entregas
+        r = self.client.get(reverse("mesas:mis_entregas"))
+        self.assertEqual([c.pk for c in r.context["camino"]], [c1.pk])
+        self.assertContains(r, "Cobrar S/ 65.00")
+        self.assertContains(r, "lleva vuelto")
+        self.assertEqual(self.client.get(reverse("mesas:pedidos")).status_code, 403)  # no toma pedidos
+        self.assertEqual(self.client.get(reverse("mesas:cuenta", args=[c1.pk])).status_code, 403)
+        self.client.post(reverse("mesas:entrega_accion", args=[c2.pk]), {"pago": "EFE"})  # no es suyo
+        c2.refresh_from_db()
+        self.assertEqual(c2.estado_envio, Cuenta.Envio.EN_CAMINO)
+        self.client.post(reverse("mesas:entrega_accion", args=[c1.pk]), {"pago": ""})  # debe decir cómo pagó
+        c1.refresh_from_db()
+        self.assertEqual(c1.estado_envio, Cuenta.Envio.EN_CAMINO)
+        self.client.post(reverse("mesas:entrega_accion", args=[c1.pk]), {"pago": "EFE"})
+        c1.refresh_from_db()
+        self.assertEqual((c1.estado_envio, c1.pago_entrega, c1.abierta), (Cuenta.Envio.ENTREGADO, "EFE", True))  # cobra caja
+        # no se pudo entregar: vuelve a caja y sale de su lista
+        c3 = self._en_camino(telefono="987 444 555")
+        self.client.force_login(self.rep)
+        self.client.post(reverse("mesas:entrega_accion", args=[c3.pk]), {"accion": "no_entregado", "motivo": ""})
+        c3.refresh_from_db()
+        self.assertEqual(c3.estado_envio, Cuenta.Envio.EN_CAMINO)  # pide motivo
+        self.client.post(reverse("mesas:entrega_accion", args=[c3.pk]), {"accion": "no_entregado", "motivo": "no contesta"})
+        c3.refresh_from_db()
+        self.assertEqual((c3.estado_envio, c3.repartidor_persona), (Cuenta.Envio.NO_ENTREGADO, None))
+        self.client.force_login(self.cajero)
+        self.assertContains(self.client.get(reverse("mesas:pedidos")), "No se pudo entregar")
+
+    def test_rendir_con_faltante(self):
+        from caja.models import MovimientoCaja
+        from core.models import Bitacora
+
+        from .models import Rendicion
+        from .servicios import por_rendir
+
+        c1, c2 = self._en_camino(), self._en_camino(telefono="987 222 333")
+        self.client.force_login(self.rep)
+        self.client.post(reverse("mesas:entrega_accion", args=[c1.pk]), {"pago": "EFE"})
+        self.client.post(reverse("mesas:entrega_accion", args=[c2.pk]), {"pago": "YAP", "operacion": "889911"})
+        (g,) = por_rendir()
+        self.assertEqual((g["nombre"], g["efectivo"], g["otros"], len(g["pedidos"])), ("Carlos (moto)", D("65"), D("65"), 2))
+        self.client.force_login(self.cajero)
+        self.assertContains(self.client.get(reverse("mesas:pedidos")), "Por rendir")
+        r = self.client.post(reverse("mesas:rendir", args=[g["clave"]]), {"recibido": "60", f"op_{c2.pk}": "889911"}, follow=True)
+        self.assertContains(r, "Faltaron S/ 5.00")
+        c1.refresh_from_db()
+        c2.refresh_from_db()
+        self.assertEqual((c1.abierta, c2.abierta), (False, False))  # cobradas y cerradas
+        rd = Rendicion.objects.get()
+        self.assertEqual((rd.efectivo_esperado, rd.efectivo_recibido, rd.diferencia), (D("65"), D("60"), D("-5")))
+        m = MovimientoCaja.objects.get(concepto__startswith="Faltante")
+        self.assertEqual((m.monto, m.categoria, m.persona), (D("5"), MovimientoCaja.Categoria.PERSONAL, self.carlos))
+        self.assertTrue(Bitacora.objects.filter(accion="delivery.rendicion").exists())
+        self.assertEqual(por_rendir(), [])
+
+    def test_de_donde_entro(self):
+        from caja.models import MovimientoCaja, SesionCaja
+        from caja.servicios import movimiento
+        from ventas.conciliacion import de_donde
+
+        c = self._en_camino()
+        self.client.force_login(self.cajero)
+        cobrar(c, self.cajero, [{"metodo": "YAP", "monto": "65", "referencia": "1"}])
+        s = SesionCaja.objects.get()
+        movimiento(s, MovimientoCaja.Tipo.INGRESO, D("10"), "Venta de cartón", self.cajero)
+        dd = de_donde(sesion=s)
+        self.assertEqual({f["nombre"]: f["total"] for f in dd["filas"]}, {"Ventas": D("65.00"), "Otros ingresos a caja": D("10.00")})
+        self.assertEqual((dd["total"], [c[0] for c in dd["columnas"]]), (D("75.00"), ["EFE", "YAP"]))
+        r = self.client.get(reverse("caja:sesion", args=[s.pk]))  # el cajero, con cierre ciego: sin montos
+        self.assertContains(r, "De dónde entró")
+        self.assertContains(r, "los montos se ven al cerrar")
+
+
 class DeliverySinMesasTests(TestCase):
     """Una tienda sin mesas puede hacer delivery: pedido, despacho, cobro y reporte, sin cocina."""
 

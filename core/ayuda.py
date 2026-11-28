@@ -153,6 +153,14 @@ AYUDA = {
     "mesas:cocina": ("Pantalla de cocina", "Los pedidos por preparar, en orden de llegada.", [
         "Toca un plato (o la comanda entera) cuando esté listo: el mozo recibe el aviso.",
         "Arriba: los platos con pocas porciones hoy."], "10"),
+    "mesas:mis_entregas": ("Mis entregas", "Los pedidos que te asignaron, con todo para entregarlos.", [
+        "«Ubicación exacta» abre el mapa; «Estoy afuera» le escribe al cliente por WhatsApp.",
+        "Al entregar, elige cómo pagó el cliente y pulsa «Entregado». Lo cobrado lo entregas en caja.",
+        "Si no pudiste entregar, «No se pudo entregar» con el motivo: vuelve a caja.",
+        "Activa «Aviso» para que suene cuando te asignen un pedido."], "11.6"),
+    "mesas:rendir": ("Recibir de un repartidor", "Cobrar de una vez los pedidos que entregó, con el efectivo que trae.", [
+        "Revisa cómo pagó cada cliente; corrige si el repartidor se equivocó.",
+        "Escribe el efectivo que te entrega: si falta, queda a su nombre."], "11.6"),
     "mesas:pedidos": ("Delivery", "Los pedidos para enviar: por despachar, en camino y por cobrar.", [
         "Nuevo pedido con el celular del cliente (recuerda su dirección).",
         "«Salió» con el repartidor imprime su hoja; al volver, cobra y marca entregado."], "11"),

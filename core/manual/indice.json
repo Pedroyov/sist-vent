@@ -382,6 +382,11 @@
 "texto": "11.5 Desde Vender"
 },
 {
+"id": "s-11-6",
+"nivel": 2,
+"texto": "11.6 Repartidor con su usuario: Mis entregas y Por rendir"
+},
+{
 "id": "s-12",
 "nivel": 1,
 "texto": "12. Clientes y fiado"

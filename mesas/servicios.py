@@ -140,10 +140,18 @@ def sin_cocina(cuenta):
 
 
 def salio_delivery(cuenta, repartidor=""):
+    """Sale con el repartidor. Si el nombre es de alguien del Personal que reparte, el pedido queda a su nombre y lo ve
+    en «Mis entregas» (si tiene usuario)."""
+    from personal.models import Persona
+
     _abierta(cuenta)
     cuenta.estado_envio, cuenta.repartidor, cuenta.salio_en = Cuenta.Envio.EN_CAMINO, _limpio(repartidor, 60), timezone.now()
+    cuenta.repartidor_persona = (Persona.objects.filter(activo=True, reparte=True, nombre__iexact=cuenta.repartidor).first()
+                                 if cuenta.repartidor else None)
+    cuenta.pago_entrega, cuenta.operacion_entrega, cuenta.motivo_no_entrega = "", "", ""
     with transaction.atomic():
-        cuenta.save(update_fields=["estado_envio", "repartidor", "salio_en"])
+        cuenta.save(update_fields=["estado_envio", "repartidor", "salio_en", "repartidor_persona", "pago_entrega",
+                                   "operacion_entrega", "motivo_no_entrega"])
         if sin_cocina(cuenta):  # lo que salió ya no se cambia con + y −
             cuenta.items.filter(anulado=False, enviado_en__isnull=True).update(enviado_en=cuenta.salio_en)
 
@@ -163,6 +171,128 @@ def entregar_delivery(cuenta):
 def _abierta(cuenta):
     if not cuenta.abierta:
         raise MesaError("Esta cuenta ya no está abierta.")
+
+
+# --- Repartidor: sus entregas y la rendición en caja ----------------------------------
+# El repartidor no cobra en el sistema (como el mozo): al entregar dice cómo pagó el cliente y, al volver, caja recibe
+# el dinero y cobra sus pedidos de una vez (`rendir`).
+
+def _suyo(cuenta, persona):
+    if persona is None or cuenta.repartidor_persona_id != persona.pk or not cuenta.es_delivery:
+        raise MesaError("Ese pedido no está a tu nombre.")
+    _abierta(cuenta)
+    if cuenta.estado_envio != Cuenta.Envio.EN_CAMINO:
+        raise MesaError("Ese pedido no está en camino.")
+
+
+def entregar_repartidor(cuenta, persona, pago="", operacion=""):
+    """El repartidor lo entregó y dice cómo pagó el cliente (si faltaba cobrar)."""
+    from ventas.servicios import falta_operacion
+
+    _suyo(cuenta, persona)
+    operacion = _limpio(operacion, 60)
+    if cuenta.total_por_cobrar > 0:
+        if pago not in (Cuenta.PagoEntrega.EFECTIVO, Cuenta.PagoEntrega.YAPE, Cuenta.PagoEntrega.PLIN, Cuenta.PagoEntrega.TARJETA):
+            raise MesaError(f"Indica cómo pagó el cliente (debía S/ {cuenta.total_por_cobrar:.2f}).")
+        if error := falta_operacion(pago, operacion):
+            raise MesaError(error)
+    else:
+        pago, operacion = Cuenta.PagoEntrega.PAGADO, ""
+    cuenta.pago_entrega, cuenta.operacion_entrega = pago, operacion
+    cuenta.save(update_fields=["pago_entrega", "operacion_entrega"])
+    entregar_delivery(cuenta)
+
+
+def no_entregado(cuenta, persona, motivo):
+    """No se pudo entregar (no contesta, dirección errada): vuelve a caja con el motivo y sale de su lista."""
+    _suyo(cuenta, persona)
+    motivo = _limpio(motivo, 200)
+    if not motivo:
+        raise MesaError("Indica por qué no se pudo entregar.")
+    cuenta.estado_envio, cuenta.motivo_no_entrega, cuenta.repartidor_persona = Cuenta.Envio.NO_ENTREGADO, motivo, None
+    cuenta.save(update_fields=["estado_envio", "motivo_no_entrega", "repartidor_persona"])
+
+
+def _clave(c):
+    return f"p{c.repartidor_persona_id}" if c.repartidor_persona_id else f"n:{c.repartidor.lower()}"
+
+
+def por_rendir():
+    """Pedidos entregados que falta cobrar, por repartidor: [{"clave", "nombre", "persona", "pedidos", "efectivo",
+    "otros", "total"}]. Cada pedido trae `a_cobrar` y `metodo` (lo que dijo el repartidor; efectivo si no dijo)."""
+    grupos = {}
+    qs = (Cuenta.objects.filter(tipo=Cuenta.Tipo.DELIVERY, estado=Cuenta.Estado.ABIERTA, estado_envio=Cuenta.Envio.ENTREGADO)
+          .exclude(repartidor="", repartidor_persona__isnull=True).select_related("repartidor_persona").prefetch_related("items")
+          .order_by("entregado_en"))
+    for c in qs:
+        c.a_cobrar = c.total_por_cobrar
+        if c.a_cobrar <= 0:
+            continue
+        c.metodo = c.pago_entrega if c.pago_entrega and c.pago_entrega != Cuenta.PagoEntrega.PAGADO else Cuenta.PagoEntrega.EFECTIVO
+        g = grupos.setdefault(_clave(c), {"clave": _clave(c), "nombre": c.repartidor_persona.nombre if c.repartidor_persona_id else c.repartidor,
+                                          "persona": c.repartidor_persona, "pedidos": [], "efectivo": CERO, "otros": CERO})
+        g["pedidos"].append(c)
+        g["efectivo" if c.metodo == Cuenta.PagoEntrega.EFECTIVO else "otros"] += c.a_cobrar
+    for g in grupos.values():
+        g["total"] = g["efectivo"] + g["otros"]
+    return sorted(grupos.values(), key=lambda g: g["nombre"].lower())
+
+
+def rendir(clave, cajero, recibido, nota="", cambios=None):
+    """Caja recibe lo del repartidor: cobra cada pedido con su método (se puede corregir en `cambios` = {id: (metodo,
+    operación)}) y compara el efectivo recibido con el que debía. Si falta, queda a su nombre: salida de caja «adelanto
+    a personal» (se descuenta en Pagos al personal) y bitácora. Si sobra, entra a la caja."""
+    from caja.models import MovimientoCaja
+    from caja.servicios import CajaError, movimiento, sesion_para_vender
+    from core.bitacora import anotar
+    from ventas.servicios import VentaInvalida
+
+    from .models import Rendicion
+
+    grupo = next((g for g in por_rendir() if g["clave"] == clave), None)
+    if grupo is None:
+        raise MesaError("Ese repartidor no tiene pedidos por rendir.")
+    try:
+        recibido = Decimal(str(recibido).replace(",", ".").strip() or "0").quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError):
+        raise MesaError("Escribe cuánto efectivo te entregó.")
+    if recibido < 0:
+        raise MesaError("Escribe cuánto efectivo te entregó.")
+    cambios = cambios or {}
+    validos = {m for m in Cuenta.PagoEntrega.values if m != Cuenta.PagoEntrega.PAGADO}
+    nota = _limpio(nota, 200)
+    try:
+        with transaction.atomic():
+            sesion = sesion_para_vender(cajero)
+            esperado = otros = CERO
+            r = Rendicion.objects.create(repartidor=grupo["persona"], nombre=grupo["nombre"][:60], usuario=cajero, nota=nota)
+            for c in grupo["pedidos"]:
+                metodo, ref = cambios.get(c.pk, (c.metodo, c.operacion_entrega))
+                metodo = metodo if metodo in validos else c.metodo
+                cobrar(c, cajero, [{"metodo": metodo, "monto": str(c.a_cobrar), "referencia": ref or ""}],
+                       nota=f"Delivery rendido por {grupo['nombre']}"[:200])
+                Cuenta.objects.filter(pk=c.pk).update(rendicion=r, pago_entrega=metodo, operacion_entrega=(ref or "")[:60])
+                if metodo == Cuenta.PagoEntrega.EFECTIVO:
+                    esperado += c.a_cobrar
+                else:
+                    otros += c.a_cobrar
+            r.efectivo_esperado, r.efectivo_recibido, r.otros = esperado, recibido, otros
+            r.save(update_fields=["efectivo_esperado", "efectivo_recibido", "otros"])
+            dif = recibido - esperado
+            if dif and sesion is not None:
+                if dif < 0:
+                    categoria = MovimientoCaja.Categoria.PERSONAL if grupo["persona"] else MovimientoCaja.Categoria.OTRO
+                    movimiento(sesion, MovimientoCaja.Tipo.EGRESO, -dif, f"Faltante de {grupo['nombre']} al rendir delivery",
+                               cajero, categoria, persona=grupo["persona"])
+                else:
+                    movimiento(sesion, MovimientoCaja.Tipo.INGRESO, dif, f"Sobrante de {grupo['nombre']} al rendir delivery",
+                               cajero, MovimientoCaja.Categoria.OTRO)
+            if dif:
+                anotar("delivery.rendicion", f"{grupo['nombre']} rindió S/ {recibido:.2f} en efectivo; debía S/ {esperado:.2f} "
+                       f"({'faltan' if dif < 0 else 'sobran'} S/ {abs(dif):.2f}). {nota}".strip(), objeto=r, usuario=cajero)
+    except (VentaInvalida, CajaError) as e:
+        raise MesaError(str(e))
+    return r
 
 
 def agregar(cuenta, items, usuario):
