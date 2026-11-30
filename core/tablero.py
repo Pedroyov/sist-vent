@@ -51,6 +51,9 @@ class Tablero:
             self._reservas()
         if puede(self.user, "citas.ver", "citas.gestionar", "citas.mi_agenda"):
             self._citas()
+        for clase in ("pedidos", "ordenes"):
+            if puede(self.user, f"{clase}.ver"):
+                self._encargos(clase)
         if puede(self.user, "ventas.vender", "ventas.ver"):
             self._ventas()
         if puede(self.user, "cobranzas.ver"):
@@ -152,6 +155,10 @@ class Tablero:
             a.append({"texto": "Registrar servicio", "url": reverse("citas:registrar"), "icono": "bi-scissors", "color": "success"})
         if puede(u, "citas.mi_agenda"):
             a.append({"texto": "Mi agenda", "url": reverse("citas:mi_agenda"), "icono": "bi-person-badge", "color": "success"})
+        if puede(u, "pedidos.gestionar"):
+            a.append({"texto": "Nuevo pedido", "url": reverse("encargos:nuevo", args=["pedidos"]), "icono": "bi-bag-plus", "color": "primary"})
+        if puede(u, "ordenes.gestionar"):
+            a.append({"texto": "Nueva orden", "url": reverse("encargos:nuevo", args=["ordenes"]), "icono": "bi-tools", "color": "primary"})
         if puede(u, "reservas.ver"):
             a.append({"texto": "Reservas", "url": reverse("reservas:agenda"), "icono": "bi-calendar-event", "color": "primary"})
         if puede(u, "delivery.atender", "delivery.cobrar"):
@@ -242,6 +249,24 @@ class Tablero:
             if n:
                 self.pendientes.append(_pend(f"{_plural(n, 'reserva')} por confirmar (hoy y mañana)", url, "bi-whatsapp", "warning",
                                              "Confírmalas por WhatsApp."))
+
+    def _encargos(self, clase):
+        from encargos.models import Encargo
+        from encargos.servicios import conteos
+
+        tipo = Encargo.Tipo.SERVICIO if clase == "ordenes" else Encargo.Tipo.PEDIDO
+        c = conteos(tipo, self.hoy)
+        url = reverse("encargos:lista", args=[clase])
+        nombre = ("orden", "órdenes") if clase == "ordenes" else ("pedido", "pedidos")
+        self.tarjetas.append({"titulo": f"{nombre[1].capitalize()} para hoy", "valor": c["hoy"],
+                              "icono": "bi-tools" if clase == "ordenes" else "bi-bag-check", "color": "primary" if c["hoy"] else "secondary",
+                              "url": url + "?ver=hoy"})
+        if c["atrasados"]:
+            self.pendientes.append(_pend(f"{_plural(c['atrasados'], nombre[0], nombre[1])} atrasad{'a' if clase == 'ordenes' else 'o'}"
+                                         f"{'s' if c['atrasados'] != 1 else ''}", url + "?ver=atrasados", "bi-hourglass-bottom", "danger"))
+        if c["listos"]:
+            self.pendientes.append(_pend(f"{_plural(c['listos'], nombre[0], nombre[1])} list{'a' if clase == 'ordenes' else 'o'}"
+                                         f"{'s' if c['listos'] != 1 else ''} por entregar", url + "?ver=listos", "bi-box-seam", "info"))
 
     def _citas(self):
         from citas.models import Cita

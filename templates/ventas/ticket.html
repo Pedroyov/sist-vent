@@ -157,7 +157,7 @@
           </div>
           <div class="linea"></div>
           {% if cp %}<div class="text-center"><strong>{{ cp.nombre_impreso }}<br>{{ cp.numero_str }}</strong>{% if cp.prueba %}<br><span class="small">(PRUEBA - SIN VALOR TRIBUTARIO)</span>{% endif %}</div>
-          {% if cp.cliente_doc %}<div>{% if cp.cliente_tipo_doc == "6" %}RUC{% else %}DNI{% endif %} {{ cp.cliente_doc }} · {{ cp.cliente_nombre }}</div>{% endif %}
+          {% if cp.cliente_doc %}<div>{% if cp.cliente_tipo_doc == "6" %}RUC{% else %}DNI{% endif %} {{ cp.cliente_doc }} · {{ cp.cliente_nombre }}</div>{% else %}<div>Cliente: clientes varios</div>{% endif %}
           {% else %}<div class="text-center"><strong>NOTA DE VENTA N° {{ v.numero_str }}</strong></div>{% endif %}
           <div>Fecha: {{ v.fecha|date:"d/m/Y H:i" }}</div>
           {% if v.cliente_nombre or v.cliente_documento %}<div>Cliente: {{ v.cliente_nombre }}{% if v.cliente_documento %} ({{ v.cliente_documento }}){% endif %}</div>{% endif %}
@@ -176,6 +176,12 @@
             <tr><td>Subtotal</td><td class="der">{{ v.subtotal }}</td></tr>
             <tr><td>Descuento{% if v.descuento_motivo %} ({{ v.descuento_motivo }}){% endif %}</td><td class="der">-{{ v.descuento }}</td></tr>
             {% endif %}
+            {% if cp %}
+            {% if cp.gravada %}<tr><td>Op. gravada</td><td class="der">{{ cp.gravada }}</td></tr>{% endif %}
+            {% if cp.exonerada %}<tr><td>Op. exonerada</td><td class="der">{{ cp.exonerada }}</td></tr>{% endif %}
+            {% if cp.inafecta %}<tr><td>Op. inafecta</td><td class="der">{{ cp.inafecta }}</td></tr>{% endif %}
+            <tr><td>IGV {{ cp.igv_pct|floatformat:0 }}%</td><td class="der">{{ cp.igv }}</td></tr>
+            {% endif %}
             <tr style="font-size: 1.25em"><td><strong>TOTAL S/</strong></td><td class="der"><strong>{{ v.total }}</strong></td></tr>
             {% if v.propina %}<tr><td>Propina</td><td class="der">{{ v.propina }}</td></tr>{% endif %}
             {% for p in v.pagos.all %}
@@ -184,6 +190,12 @@
             {% if v.vuelto %}<tr><td>Vuelto</td><td class="der">{{ v.vuelto }}</td></tr>{% endif %}
           </table>
           {% if v.nota %}<div class="linea"></div><div>Nota: {{ v.nota }}</div>{% endif %}
+          {% if cp %}
+          <div class="linea"></div>
+          <div class="text-center">{{ cp.qr|qr_svg }}</div>
+          <div class="text-center small">Representación impresa de la {{ cp.get_tipo_display|lower }}.{% if not cp.prueba %} Consulte en www.sunat.gob.pe{% endif %}</div>
+          {% if cp.hash %}<div class="text-center small">Hash: {{ cp.hash }}</div>{% endif %}
+          {% endif %}
           <div class="linea"></div>
           {% if monedero %}<div class="text-center">Ganaste S/ {{ monedero.ganado }} · tu saldo: S/ {{ monedero.saldo }}</div>{% endif %}
           <div class="text-center">{{ NEGOCIO.nota_ticket|default:"¡Gracias por su compra!" }}</div>

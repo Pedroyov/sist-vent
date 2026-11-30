@@ -158,6 +158,16 @@ class UsuarioForm(forms.ModelForm):
                 self.add_error("rol", "Solo Administración puede dar o quitar el rol Administración.")
             if not self.es_nuevo and tenia:
                 self.add_error(None, "Solo Administración puede editar a un usuario de Administración.")
+        activa = datos.get("is_active") and not self.instance.is_superuser and (self.es_nuevo or not self.instance.is_active)
+        if activa:
+            from .models import Ajustes
+            from .planes import puede_agregar_usuario
+
+            a = Ajustes.cargar()
+            if not puede_agregar_usuario(a):
+                self.add_error("is_active" if not self.es_nuevo else None,
+                               f"Tu plan incluye {a.usuarios_max} usuarios activos y ya están todos. Desactiva uno que ya no use el "
+                               "sistema o pide ampliar el plan.")
         p1, p2 = datos.get("password1"), datos.get("password2")
         if p1 or p2:
             if p1 != p2:
@@ -208,7 +218,7 @@ class DatosNegocioForm(forms.ModelForm):
             "whatsapp": forms.TextInput(attrs={"inputmode": "tel", "placeholder": "987654321"}),
         }
 
-    def __init__(self, *args, puede_seguridad=True, **kwargs):
+    def __init__(self, *args, puede_seguridad=True, es_superusuario=True, **kwargs):
         super().__init__(*args, **kwargs)
         if not puede_seguridad:  # el segundo paso de Administración solo lo cambia Administración
             self.fields["codigo_ingreso"].disabled = True
@@ -220,11 +230,17 @@ class DatosNegocioForm(forms.ModelForm):
         self.fields["funciones"].choices = [(c, n) for c, n, _ in FUNCIONES]
         self.fields["funciones"].initial = [c for c in CODIGOS_FUNCIONES if self.instance.usa(c)]
         self.explicacion_funciones = {c: t for c, _, t in FUNCIONES}
+        from .planes import bloqueadas
+
+        # Con plan, lo que el plan no incluye se ve pero no se marca (solo el superusuario lo cambia)
+        self.bloqueadas = {} if es_superusuario else bloqueadas(self.instance)
+        if self.instance.plan and not es_superusuario:
+            self.fields["rubro"].disabled = True  # el plan es por tipo de negocio: cambiarlo lo decide el proveedor
         self.fields["dias_devolucion"].required = False  # vacío = se queda como estaba
         self.fields["dias_fiado"].required = False
         self.fields["monedero_porcentaje"].required = False
         self.fields["monedero_dias"].required = False
-        self.fields["metodos"].choices = [(k, v) for k, v in MetodoPago.choices if k not in (MetodoPago.EFECTIVO, MetodoPago.SALDO)]
+        self.fields["metodos"].choices = [(k, v) for k, v in MetodoPago.choices if k not in (MetodoPago.EFECTIVO, MetodoPago.SALDO, MetodoPago.ADELANTO)]
         self.fields["metodos"].initial = [m for m in self.instance.metodos_aceptados if m != MetodoPago.EFECTIVO]
         if not self.instance.tiene_modulo("mesas"):
             del self.fields["cortesias_activas"]  # no se muestra: que no se apague sin querer
@@ -238,6 +254,10 @@ class DatosNegocioForm(forms.ModelForm):
 
         self.instance.metodos_pago = [MetodoPago.EFECTIVO] + list(self.cleaned_data.get("metodos") or [])
         elegidas = set(self.cleaned_data.get("funciones") or [])
+        for c in self.bloqueadas:  # lo que el plan no incluye se queda como estaba
+            elegidas.discard(c)
+            if self.instance.usa(c):
+                elegidas.add(c)
         self.instance.funciones_inactivas = [c for c in CODIGOS_FUNCIONES if c not in elegidas]
         return super().save(commit)
 

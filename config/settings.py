@@ -81,6 +81,7 @@ LOCAL_APPS = [
     "reservas",
     "citas",
     "compras",
+    "encargos",
     "impresion",
 ]
 

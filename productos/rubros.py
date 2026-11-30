@@ -7,6 +7,8 @@ CATEGORIAS = {
     Rubro.ROPA: ["Polos", "Camisas y blusas", "Pantalones", "Vestidos y faldas", "Casacas", "Ropa interior", "Calzado", "Accesorios"],
     Rubro.LIBRERIA: ["Cuadernos", "Lápices y lapiceros", "Papelería", "Arte y manualidades", "Mochilas y cartucheras", "Oficina", "Copias e impresiones"],
     Rubro.PELUQUERIA: ["Cortes", "Peinados", "Coloración", "Tratamientos", "Uñas", "Productos de venta"],
+    Rubro.PANADERIA: ["Panes", "Tortas", "Bocaditos", "Postres", "Bebidas"],
+    Rubro.TALLER: ["Reparaciones", "Mantenimiento", "Lavandería", "Costura", "Repuestos y accesorios"],
     Rubro.OTRO: ["General"],
 }
 
@@ -17,6 +19,7 @@ VARIANTES = {
     Rubro.LIBRERIA: ("Presentación", "A4, A5", "Colores", "Azul, Rojo, Negro"),
     Rubro.PELUQUERIA: ("Tipo", "Niño, Adulto", "Largo", "Corto, Largo"),
     Rubro.TIENDA: ("Presentación", "500 ml, 1 L, 3 L", "Sabor", ""),
+    Rubro.PANADERIA: ("Tamaño", "Chica, Mediana, Grande", "Sabor", "Chocolate, Vainilla, Tres leches"),
 }
 VARIANTES_OTRO = ("Opción 1", "Grande, Pequeño", "Opción 2", "")
 

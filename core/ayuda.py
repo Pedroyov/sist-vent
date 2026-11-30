@@ -15,7 +15,7 @@ AYUDA = {
         "Para Administración es obligatorio en el sistema en la nube."], "2.4"),
     "password_change": ("Cambiar contraseña", "Cambia tu clave de ingreso.", [
         "Usa al menos 8 caracteres, mezclando letras y números.",
-        "No uses la misma clave de tu correo o tu banco."], "19.2"),
+        "No uses la misma clave de tu correo o tu banco."], "20.2"),
     # --- Configuración ---
     "core:datos_negocio": ("Datos del negocio", "Lo que sale en tickets y boletas, cómo se cobra y qué funciones usa el negocio.", [
         "Nombre, RUC, dirección, logo y nota al pie del ticket.",
@@ -39,7 +39,7 @@ AYUDA = {
         "Puedes crear un rol nuevo copiando uno parecido."], "3.7"),
     "core:bitacora": ("Bitácora", "Registro de lo delicado: cambios de precio, anulaciones, permisos, cajas corregidas… No se puede borrar ni cambiar.", [
         "Filtra por fecha, tipo o usuario; baja todo en Excel.",
-        "«Verificar» comprueba que nadie haya tocado los registros."], "19.3"),
+        "«Verificar» comprueba que nadie haya tocado los registros."], "20.3"),
     # --- Productos ---
     "productos:lista": ("Catálogo", "Todos tus productos y servicios, con precio y stock.", [
         "Busca, filtra por categoría o por «Por reponer».",
@@ -210,6 +210,22 @@ AYUDA = {
         "Nueva reserva con el celular del cliente; confírmala por WhatsApp.",
         "Cuando llegan, «Llegó» abre su mesa. Baja el día en Excel o imprímelo."], "16.1"),
     "reservas:nueva": ("Nueva reserva", "Toma una reserva: día, hora, personas y mesa.", [], "16.2"),
+    "encargos:lista": ("Pedidos y órdenes", "Lo que se encargó con fecha de entrega: pedidos (tortas, confecciones) u órdenes de servicio (reparaciones, costura, lavado).", [
+        "Arriba: por entregar, para hoy, listos y atrasados.",
+        "Marca «En proceso» y «Listo»; con «Avisar» le llega el WhatsApp de que ya puede recoger.",
+        "«Entregar» cobra solo lo que falta: el adelanto ya está en la caja."], "19.1"),
+    "encargos:nuevo": ("Nuevo pedido u orden", "Anota al cliente, la fecha de entrega, lo acordado y, si deja, el adelanto.", [
+        "Con el celular, el nombre sale solo si ya es cliente.",
+        "El precio se puede cambiar: vale lo acordado con el cliente.",
+        "Al guardar, entrega el comprobante de recepción (ticket u hoja A4)."], "19.2"),
+    "encargos:editar": ("Cambiar pedido u orden", "Corrige la fecha, el detalle o lo acordado mientras no se entregue.", [
+        "El total no puede quedar por debajo de lo ya adelantado."], "19.2"),
+    "encargos:detalle": ("Pedido u orden", "Todo el encargo: estado, lo acordado, adelantos y comprobante.", [
+        "Cambia el estado con los botones Recibido, En proceso y Listo.",
+        "Agrega otro adelanto o anula uno mal cobrado (con motivo).",
+        "Cancelar: devuelve el adelanto o el negocio se lo queda."], "19.3"),
+    "encargos:entregar": ("Entregar", "Registra la venta por el total: lo adelantado ya está en la caja y aquí se cobra el resto.", [
+        "El stock de los productos sale al entregar."], "19.4"),
     "citas:agenda": ("Agenda de citas", "Las citas del día por persona que atiende.", [
         "Toca un espacio libre para agendar; toca una cita para confirmarla, atenderla o cobrarla.",
         "Baja el día en Excel."], "17.2"),
@@ -246,6 +262,14 @@ AYUDA = {
 # Paso a paso y «Ojo» de las pantallas donde se hace un trabajo y es fácil equivocarse: {clave: ([pasos], [ojo])}.
 # Las claves también deben estar en AYUDA. Pasos cortos (3 a 5); en «Ojo», el error más común y cómo evitarlo.
 GUIA = {
+    "encargos:nuevo": ([
+        "Escribe el celular: si ya es cliente, el nombre sale solo.",
+        "Elige la fecha de entrega (o toca Hoy, Mañana…) y la hora si la acordaron.",
+        "Busca y agrega lo que encarga; en el detalle anota la dedicatoria, medida o color. Ajusta el precio si es otro.",
+        "En una orden de servicio, escribe el equipo o prenda y cómo lo recibes (falla, rayones, lo que deja).",
+        "Si deja adelanto, escríbelo y elige cómo paga. Guardar e imprime el comprobante."], [
+        "Si dice «Abre tu caja», el adelanto no se pudo cobrar y no se guardó nada: abre tu caja y vuelve a guardar.",
+        "Si el producto no aparece, créalo primero en Productos (puede ser un servicio de precio variable)."]),
     "productos:menu": ([
         "Cada mañana: «Empezar de cero» si el menú cambia todo.",
         "En cada tipo de menú, toca los platos de hoy o escribe uno nuevo (entrada, segundo, bebida, postre).",

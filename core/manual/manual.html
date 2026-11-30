@@ -1,6 +1,6 @@
 <section id="s-1" class="level1">
 <h1>1. Qué es y cómo está organizado</h1>
-<p>El sistema sirve para vender y controlar un negocio pequeño: restaurantes, tiendas y bodegas, librerías, tiendas de ropa, peluquerías y, con el módulo Cobranzas, academias, gimnasios y talleres que cobran mensualidades.</p>
+<p>El sistema sirve para vender y controlar un negocio pequeño: restaurantes, tiendas y bodegas, librerías, tiendas de ropa, peluquerías, panaderías y pastelerías, talleres y servicio técnico y, con el módulo Cobranzas, academias, gimnasios y talleres que cobran mensualidades.</p>
 <p>Funciona <strong>en internet</strong>, desde el navegador (Chrome) de una PC y de los celulares del personal. <strong>No hay que instalar nada</strong>: se entra con la dirección web del negocio (capítulo 2).</p>
 <section id="s-1-1" class="level2">
 <h2>1.1 Cómo leer este manual</h2>
@@ -33,7 +33,7 @@
 <tbody>
 <tr class="odd">
 <td>Atención</td>
-<td>Mesas, Reservas, Citas, Delivery, Pantalla de cocina, Vender, Cobranzas, Caja</td>
+<td>Mesas, Reservas, Citas, Pedidos, Órdenes de servicio, Delivery, Pantalla de cocina, Vender, Cobranzas, Caja</td>
 <td>Mozos, cocina, cajero</td>
 </tr>
 <tr class="even">
@@ -631,11 +631,32 @@
 <td>Citas y agenda</td>
 <td>Peluquerías, spas y consultorios: personal con horarios y días libres, citas por servicio y horarios libres (capítulo 17)</td>
 </tr>
+<tr class="even">
+<td>Pedidos por encargo</td>
+<td>Pastelerías, confecciones, librerías: pedidos con fecha de entrega y adelanto (capítulo 19)</td>
+</tr>
+<tr class="odd">
+<td>Órdenes de servicio</td>
+<td>Talleres, servicio técnico, lavanderías y costura: se recibe el equipo o la prenda, se sigue el trabajo y se avisa cuando está listo (capítulo 19)</td>
+</tr>
 </tbody>
 </table></div>
 <p>Productos y el registro de ventas siempre están activos.</p>
 <p>Arriba aparece <strong>Recomendado para «tipo de negocio»</strong>: qué módulos suele usar ese rubro. El botón <strong>Usar lo recomendado</strong> enciende esos y apaga los que no corresponden, <strong>solo si no tienen datos</strong>; lo opcional queda como está. Para encender o apagar uno a mano, usa su interruptor y pulsa <strong>Guardar módulos</strong>.</p>
 <p>Cambiar el tipo de negocio en Datos del negocio <strong>no enciende módulos</strong>: solo ajusta las funciones y avisa qué módulos se recomiendan. Los módulos los enciende únicamente el administrador principal, desde aquí.</p>
+<section id="plan-contratado" class="level3">
+<h3>Plan contratado</h3>
+<p>Arriba de todo está el <strong>Plan contratado</strong>: <strong>Básico</strong>, <strong>Medio</strong> o <strong>Total</strong>, según el tipo de negocio. Cada plan trae lo del anterior y suma más; en cada cuadro se ve qué agrega. Al pulsar <strong>Guardar plan</strong> se encienden los módulos y funciones del plan y se apagan los demás <strong>sin borrar nada</strong>: si el negocio sube de plan, todo vuelve tal como estaba.</p>
+<figure>
+<img src="/static/manual/capturas/142_plan_contratado.jpg" loading="lazy" alt="" /><figcaption>Plan contratado: Básico, Medio o Total, con lo que suma cada uno.</figcaption>
+</figure>
+<ul>
+<li><strong>Usuarios incluidos</strong>: si el plan tiene un límite, escríbelo. Cuando ya están todos, el sistema no deja crear otro usuario activo hasta desactivar uno. El administrador principal no cuenta. Vacío = sin límite.</li>
+<li><strong>Sin plan</strong> deja todo a mano, como antes.</li>
+<li>Con plan, el negocio <strong>ve</strong> en Datos del negocio las funciones que su plan no trae, pero no las puede marcar: dicen <strong>Disponible en el plan Medio</strong> (o Total). Tampoco puede cambiar su tipo de negocio. Las funciones que ningún plan de su rubro trae las decide el negocio.</li>
+<li>Después de elegir el plan se puede encender a mano algún módulo extra con su interruptor.</li>
+</ul>
+</section>
 </section>
 <section id="s-3-5" class="level2">
 <h2>3.5 Tipo de negocio, funciones y palabras</h2>
@@ -693,6 +714,18 @@
 <td>Servicios</td>
 </tr>
 <tr class="odd">
+<td>Panadería / pastelería</td>
+<td>Mostrador, Caja, Reportes, Pedidos</td>
+<td>Clientes, Facturación, Compras, Delivery</td>
+<td>Variantes, Agotados</td>
+</tr>
+<tr class="even">
+<td>Taller / servicio técnico / lavandería</td>
+<td>Órdenes de servicio, Clientes, Caja, Reportes</td>
+<td>Mostrador, Facturación, Compras, Delivery, Pedidos</td>
+<td>Servicios</td>
+</tr>
+<tr class="odd">
 <td>Otro</td>
 <td>Mostrador, Caja, Reportes</td>
 <td>Todo lo demás</td>
@@ -718,7 +751,10 @@
 <li><strong>Monedero:</strong> un % de cada compra pagada vuelve al cliente como saldo a favor para su próxima compra. Ver 12.6.</li>
 <li><strong>Control de ingreso (gimnasios):</strong> con Cobranzas, en la puerta se busca al socio (o su QR) y sale si puede entrar; planes con número de clases. Ver 15.10.</li>
 </ul>
-<p>Las siete últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan.</p>
+<p>Las siete últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
+<figure>
+<img src="/static/manual/capturas/143_funciones_plan.jpg" loading="lazy" alt="" /><figcaption>Con plan, lo que no incluye se ve con candado y no se puede marcar.</figcaption>
+</figure>
 <p>Lo desmarcado desaparece de las pantallas (por ejemplo, ya no se ofrece “Combo” al crear un producto), pero <strong>no se borra nada</strong>. Al cambiar el tipo de negocio, el sistema marca las funciones que ese rubro suele usar y oculta las demás <strong>solo si no se están usando</strong> (si ya hay combos, Combos se queda), y muestra un mensaje con lo que cambió.</p>
 <p>Algunas palabras del menú también cambian según el negocio:</p>
 <div class="table-responsive"><table class="table table-sm table-bordered">
@@ -744,6 +780,10 @@
 <tr class="odd">
 <td>Academia / gimnasio</td>
 <td>Cobranzas → <strong>Mensualidades</strong>; Inscritos → <strong>Alumnos y socios</strong></td>
+</tr>
+<tr class="even">
+<td>Taller / servicio técnico</td>
+<td>Productos → <strong>Servicios y repuestos</strong>; Vender → <strong>Cobrar</strong></td>
 </tr>
 </tbody>
 </table></div>
@@ -1268,7 +1308,7 @@
 <ul>
 <li><strong>Efectivo en el cajón</strong>: con cuánto abriste, las ventas en efectivo, los pagos de deudas y de cuotas en efectivo, los egresos y cuánto <strong>debe haber</strong>.</li>
 <li><strong>Ventas del turno</strong> por método de pago (Yape, tarjeta…). Lo que no es efectivo no está en el cajón: revísalo en tu app o en el voucher.</li>
-<li><strong>De dónde entró</strong>: ventas, pagos de fiado, cuotas y otros ingresos, cada uno con su total y por método (efectivo, Yape, Plin, tarjeta). Al tocar una fila se ve el detalle: qué cliente pagó su fiado, qué cuota, quién lo cobró. Con el <strong>cierre ciego</strong>, el cajero solo ve cuántas operaciones hubo de cada tipo; los montos los ve quien supervisa las cajas (en todo momento) y el cajero al cerrar.</li>
+<li><strong>De dónde entró</strong>: ventas, pagos de fiado, cuotas, adelantos de pedidos y otros ingresos, cada uno con su total y por método (efectivo, Yape, Plin, tarjeta). Al tocar una fila se ve el detalle: qué cliente pagó su fiado, qué cuota, quién lo cobró. Con el <strong>cierre ciego</strong>, el cajero solo ve cuántas operaciones hubo de cada tipo; los montos los ve quien supervisa las cajas (en todo momento) y el cajero al cerrar.</li>
 <li><strong>Ingresos y egresos</strong> con hora, detalle y monto.</li>
 </ul>
 <figure>
@@ -1368,7 +1408,7 @@
 </figure>
 <p><strong>Se contó mal el efectivo.</strong> Se escribe lo que realmente había y el motivo. El sistema recalcula la diferencia; el conteo original se sigue viendo tachado, con quién lo corrigió y por qué.</p>
 <p><strong>Se cerró por error (reabrir).</strong> Vuelve a dejar la caja abierta para el mismo cajero, con un motivo. El cierre anterior queda guardado en la caja («Reabierta por… antes había contado S/ …»). Lo que se retiró al cerrar ya salió del cajón, así que se anota solo como retiro para que el nuevo cierre cuadre. Si no se puede (otro día, o alguien más ya abrió ese cajón), el sistema dice por qué. <strong>Un cajón, un turno abierto a la vez</strong>: si otro vendedor ya tomó el cajón, quien cerró por error abre una caja nueva cuando el cajón esté libre; en los reportes sus ventas del día suman igual.</p>
-<p>Todo queda en la <strong>bitácora</strong> (19.3) con quién lo hizo, cuándo y el motivo.</p>
+<p>Todo queda en la <strong>bitácora</strong> (20.3) con quién lo hizo, cuándo y el motivo.</p>
 </section>
 <section id="s-6-7" class="level2">
 <h2>6.7 Gastos</h2>
@@ -1947,7 +1987,7 @@
 <ul>
 <li><strong>Registrar pago</strong>: monto, método y, si paga con Yape, Plin, tarjeta o transferencia, el <strong>N° de operación</strong> (para conciliar, 6.9). El pago se aplica a las deudas más antiguas primero y, si es en efectivo, entra al arqueo de tu caja. Un pago mal registrado se puede anular con motivo.</li>
 </ul>
-<p>En la ficha, Administración ve también las últimas entradas de la <strong>bitácora</strong> de ese cliente: cambios de su límite de crédito, ventas que pasaron el límite y deuda marcada incobrable (19.3). - <strong>Recordar deuda</strong>: abre WhatsApp con el mensaje del saldo listo. - <strong>Estado de cuenta</strong>: lo imprime. - <strong>Incobrable</strong>: 12.5. - <strong>Editar</strong>: corrige sus datos y su límite.</p>
+<p>En la ficha, Administración ve también las últimas entradas de la <strong>bitácora</strong> de ese cliente: cambios de su límite de crédito, ventas que pasaron el límite y deuda marcada incobrable (20.3). - <strong>Recordar deuda</strong>: abre WhatsApp con el mensaje del saldo listo. - <strong>Estado de cuenta</strong>: lo imprime. - <strong>Incobrable</strong>: 12.5. - <strong>Editar</strong>: corrige sus datos y su límite.</p>
 <p><strong>Saldo a favor.</strong> Si el cliente tiene saldo a favor (por una devolución), la ficha muestra la tarjeta <strong>Saldo a favor</strong> con el monto y sus movimientos: de qué devolución vino y en qué venta se usó. Si el cliente prefiere su dinero, <strong>Devolverlo en efectivo</strong> lo saca de tu caja (tiene que estar abierta) como egreso «Devolución»; pide el permiso de devolver y queda en la bitácora. El Inicio de Reportes muestra el total de saldo a favor de todos los clientes (lo que el negocio les debe).</p>
 <figure>
 <img src="/static/manual/capturas/97_cliente_saldo_a_favor.jpg" loading="lazy" alt="" /><figcaption>La tarjeta Saldo a favor en la ficha del cliente.</figcaption>
@@ -3071,9 +3111,105 @@
 </section>
 </section>
 <section id="s-19" class="level1">
-<h1>19. Copias de seguridad y problemas frecuentes</h1>
+<h1>19. Pedidos y órdenes de servicio</h1>
+<p>Para lo que se <strong>encarga hoy y se entrega otro día</strong>:</p>
+<ul>
+<li><strong>Pedidos</strong> (módulo Pedidos por encargo): tortas y bocaditos, confecciones, libros o impresiones por pedido.</li>
+<li><strong>Órdenes de servicio</strong> (módulo Órdenes de servicio): reparaciones, servicio técnico, costura, lavandería. Además del pedido, se anota <strong>el equipo o la prenda</strong> y <strong>cómo se recibe</strong> (falla, rayones, lo que deja el cliente), y <strong>quién lo hace</strong>.</li>
+</ul>
+<p>Los dos funcionan igual: se anota lo acordado y su precio, el cliente deja un <strong>adelanto</strong> si quiere (entra a la caja en ese momento) y al entregar <strong>solo se cobra lo que falta</strong>. Se ven en <strong>Atención → Pedidos</strong> u <strong>Órdenes de servicio</strong>.</p>
 <section id="s-19-1" class="level2">
-<h2>19.1 Copias de seguridad</h2>
+<h2>19.1 La lista</h2>
+<figure>
+<img src="/static/manual/capturas/137_pedidos_lista.jpg" loading="lazy" alt="" /><figcaption>Pedidos por entregar: la fecha a la izquierda, el estado y lo que falta pagar.</figcaption>
+</figure>
+<p>Arriba se elige qué ver: <strong>Por entregar</strong>, <strong>Para hoy</strong>, <strong>Listos</strong>, <strong>Atrasados</strong> (pasó la fecha y no está listo) y <strong>Entregados y cancelados</strong>. Se busca por nombre, celular, número o equipo, y se baja en <strong>Excel</strong> o se imprime.</p>
+<p>En cada uno se ve la fecha de entrega (en azul si es hoy, en rojo si está atrasado), el estado (<strong>Recibido</strong>, <strong>En proceso</strong>, <strong>Listo</strong>), cuánto adelantó y cuánto falta. Desde la lista misma se marca <strong>En proceso</strong> o <strong>Listo</strong>; cuando está listo aparecen <strong>Avisar</strong> (abre WhatsApp con el mensaje «ya está listo para recoger» y el saldo) y <strong>Entregar</strong>.</p>
+<p>En el <strong>Inicio</strong> salen las tarjetas de lo que se entrega hoy y los avisos de lo atrasado y lo listo por entregar.</p>
+</section>
+<section id="s-19-2" class="level2">
+<h2>19.2 Tomar un pedido o una orden</h2>
+<p><strong>Nuevo pedido</strong> (o <strong>Nueva orden</strong>):</p>
+<ol type="1">
+<li>Escribe el <strong>celular</strong>: si ya es cliente, el nombre sale solo.</li>
+<li>Elige la <strong>fecha de entrega</strong> (o toca <strong>Hoy</strong>, <strong>Mañana</strong>, <strong>Pasado</strong>, <strong>+1 semana</strong>) y la hora si la acordaron.</li>
+<li>En una orden: el <strong>equipo o prenda</strong>, <strong>cómo se recibe</strong> y <strong>quién lo hace</strong>.</li>
+<li>Busca y agrega lo que encarga. En cada línea, el <strong>detalle</strong> (dedicatoria, medida, color) y el <strong>precio</strong>: se puede cambiar, vale lo acordado con el cliente.</li>
+<li>Si deja <strong>adelanto</strong>, escribe el monto (o toca <strong>Mitad</strong> o <strong>Todo</strong>) y cómo paga.</li>
+<li><strong>Guardar</strong>. Sale el aviso para entregar el <strong>comprobante de recepción</strong>: <strong>Ticket</strong> (ticketera) u <strong>Hoja A4</strong>.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/138_orden_nueva.jpg" loading="lazy" alt="" /><figcaption>Nueva orden de servicio: el equipo, cómo se recibe, el trabajo y el adelanto.</figcaption>
+</figure>
+<p>Lo que se encarga tiene que estar en Productos (puede ser un servicio, como «Reparación», con el precio que se acuerde). El stock <strong>sale al entregar</strong>, no al tomar el pedido.</p>
+<p>Si el adelanto no se puede cobrar (por ejemplo, tu caja no está abierta), no se guarda nada: abre tu caja y vuelve a guardar.</p>
+<p>Mientras no se entregue, <strong>Cambiar</strong> corrige la fecha, los datos o lo acordado. El total no puede quedar por debajo de lo ya adelantado.</p>
+</section>
+<section id="s-19-3" class="level2">
+<h2>19.3 El pedido: estado, adelantos y comprobante</h2>
+<figure>
+<img src="/static/manual/capturas/139_pedido_detalle.jpg" loading="lazy" alt="" /><figcaption>El pedido: estado, detalle, adelantos y comprobante.</figcaption>
+</figure>
+<ul>
+<li><strong>Recibido / En proceso / Listo</strong>: toca el estado que corresponde. Si se marcó por error, se vuelve atrás.</li>
+<li><strong>Adelantos</strong>: cada uno con su número, fecha, método y quién lo cobró. Se puede agregar otro (el cliente paga una parte más) o <strong>anular</strong> uno mal cobrado, con su motivo. Si era efectivo de una caja ya cerrada, la devolución sale de tu caja abierta.</li>
+<li><strong>Comprobante de recepción</strong>: en ticket o en hoja A4, con lo acordado, el adelanto y el saldo. No es comprobante de pago: la boleta o factura se hace al entregar.</li>
+<li><strong>Cancelar</strong>: con el motivo. Si hay adelanto, se elige <strong>devolverlo</strong> (se anula; si era efectivo de una caja cerrada, sale de la caja abierta) o que <strong>el negocio se quede con él</strong> (sigue contando como cobrado). Con adelanto, lo cancela quien puede cobrar.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/140_recepcion_a4.jpg" loading="lazy" alt="" /><figcaption>Comprobante de recepción en hoja A4.</figcaption>
+</figure>
+<p>La hoja A4 tiene arriba el logo, el RUC y la dirección del negocio y abajo quién la generó y cuándo. <strong>Imprimir o guardar PDF</strong> abre la ventana de impresión del navegador; ahí se puede elegir «Guardar como PDF» para mandarla por WhatsApp o correo.</p>
+</section>
+<section id="s-19-4" class="level2">
+<h2>19.4 Entregar y cobrar</h2>
+<p><strong>Entregar y cobrar</strong> muestra el total, lo que ya adelantó y <strong>lo que falta</strong>. Elige cómo paga (en efectivo, escribe con cuánto paga y sale el vuelto) y pulsa <strong>Entregar</strong>. Si ya pagó todo con el adelanto, solo se confirma.</p>
+<figure>
+<img src="/static/manual/capturas/141_entregar.jpg" loading="lazy" alt="" /><figcaption>Entregar: solo se cobra lo que falta.</figcaption>
+</figure>
+<p>Se registra <strong>una venta por el total</strong>, con dos pagos: <strong>Adelanto</strong> (lo que ya estaba en la caja; no vuelve a sumar) y el resto. Sale el ticket de venta y, si el negocio usa facturación, la boleta o factura como en cualquier venta. Si la orden tenía a alguien en <strong>quién lo hace</strong> y el negocio usa «Quién atendió la venta», la venta sale a su nombre (comisiones).</p>
+<p>Si se anula esa venta, el pedido vuelve a <strong>Listo</strong> con sus adelantos.</p>
+<p><strong>En la caja y en los reportes:</strong> los adelantos entran al efectivo esperado del turno (línea «Adelantos de pedidos y órdenes»), salen en <strong>De dónde entró</strong> (6.2) y en el <strong>Dinero del día</strong> como «Adelantos de pedidos y órdenes», y se concilian con Yape y bancos como cualquier cobro. En <strong>Ventas</strong> el pedido cuenta el día que se entrega.</p>
+</section>
+<section id="s-19-5" class="level2">
+<h2>19.5 Quién puede hacer qué</h2>
+<div class="table-responsive"><table class="table table-sm table-bordered">
+<thead>
+<tr class="header">
+<th>Permiso</th>
+<th>Cajero</th>
+<th>Vendedor</th>
+<th>Profesional</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Ver pedidos / órdenes</td>
+<td>Sí</td>
+<td>Sí</td>
+<td>Órdenes</td>
+</tr>
+<tr class="even">
+<td>Tomar, cambiar y cancelar; cambiar el estado</td>
+<td>Sí</td>
+<td>Sí</td>
+<td>Órdenes</td>
+</tr>
+<tr class="odd">
+<td>Cobrar adelantos y entregar</td>
+<td>Sí</td>
+<td>No</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div>
+<p>Se cambia en <strong>Configuración → Roles y permisos</strong>.</p>
+</section>
+</section>
+<section id="s-20" class="level1">
+<h1>20. Copias de seguridad y problemas frecuentes</h1>
+<section id="s-20-1" class="level2">
+<h2>20.1 Copias de seguridad</h2>
 <ul>
 <li>Los datos están en el <strong>servidor</strong>, no en la PC del local: si una PC o un celular se malogra o se pierde, no se pierde nada. Basta con entrar desde otro equipo.</li>
 <li>Las <strong>copias de seguridad</strong> del servidor las hace el soporte técnico todos los días. Si necesitas recuperar algo (por ejemplo, se borró por error), pídelo indicando la fecha y la hora aproximada.</li>
@@ -3081,8 +3217,8 @@
 <li>Cuando el sistema se actualiza, el soporte técnico hace una copia antes. No tienes que hacer nada: al entrar verás la versión nueva.</li>
 </ul>
 </section>
-<section id="s-19-2" class="level2">
-<h2>19.2 Cuidar las cuentas</h2>
+<section id="s-20-2" class="level2">
+<h2>20.2 Cuidar las cuentas</h2>
 <ul>
 <li>Cada persona usa <strong>su propio usuario</strong>. No compartan contraseñas: todo queda registrado a nombre de quien entró.</li>
 <li>Como el sistema está en internet, usa contraseñas que no sean fáciles de adivinar (no “123456” ni el nombre del negocio).</li>
@@ -3091,8 +3227,8 @@
 <li>Las cuentas de Administración entran con el <strong>código del celular</strong> (2.4). Guarda los códigos de respaldo fuera del celular.</li>
 </ul>
 </section>
-<section id="s-19-3" class="level2">
-<h2>19.3 Bitácora</h2>
+<section id="s-20-3" class="level2">
+<h2>20.3 Bitácora</h2>
 <p><strong>Configuración → Bitácora</strong> (solo Administración) es el registro de todo lo delicado que se hizo en el sistema, con fecha, usuario y desde dónde: anulaciones de ventas, compras, pagos y gastos; cambios de precio y de costo; descuentos, precios cambiados al vender y cortesías; diferencias de caja, cajas cerradas por otra persona, cajas reabiertas, salidas agregadas y conteos corregidos; ajustes y mermas de stock; cambios de límite de crédito y deudas incobrables; conciliaciones y cobros que no llegaron; usuarios, roles, permisos, módulos y configuración; ingresos de Administración, bloqueos por intentos fallidos y cambios del código del celular. Las ventas normales no se anotan: ya están en Ventas.</p>
 <figure>
 <img src="/static/manual/capturas/76_bitacora.jpg" loading="lazy" alt="" /><figcaption>Bitácora: cada acción delicada con quién, cuándo y el detalle.</figcaption>
@@ -3103,8 +3239,8 @@
 <li>En la ficha de cada producto y de cada cliente, Administración ve sus últimas entradas.</li>
 </ul>
 </section>
-<section id="s-19-4" class="level2">
-<h2>19.4 Problemas frecuentes</h2>
+<section id="s-20-4" class="level2">
+<h2>20.4 Problemas frecuentes</h2>
 <div class="table-responsive"><table class="table table-sm table-bordered">
 <colgroup>
 <col />
@@ -3212,6 +3348,18 @@
 <tr class="even">
 <td>Alguien olvidó cerrar su caja</td>
 <td>Administración la cierra desde Caja → Ver todas las cajas</td>
+</tr>
+<tr class="odd">
+<td>Una función dice «Disponible en el plan…»</td>
+<td>El plan contratado no la incluye (3.4): pide al proveedor del sistema subir de plan</td>
+</tr>
+<tr class="even">
+<td>No me deja crear otro usuario</td>
+<td>El plan tiene un límite de usuarios (3.4): desactiva a quien ya no use el sistema o pide ampliar el plan</td>
+</tr>
+<tr class="odd">
+<td>Al guardar un pedido dice «Abre tu caja»</td>
+<td>El adelanto entra a la caja: abre tu caja y vuelve a guardar (19.2)</td>
 </tr>
 </tbody>
 </table></div>

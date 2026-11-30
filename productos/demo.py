@@ -13,6 +13,8 @@ NEGOCIOS = {
     Rubro.LIBRERIA: ("Librería El Estudiante", "Todo para el cole y la oficina"),
     Rubro.PELUQUERIA: ("Estilo & Belleza", "Peluquería y spa"),
     Rubro.ACADEMIA: ("Centro Vida Activa", "Gimnasio, natación e idiomas"),
+    Rubro.PANADERIA: ("Panadería Santa Rosa", "Pan caliente y tortas por encargo"),
+    Rubro.TALLER: ("TecniFix", "Servicio técnico, costura y lavandería"),
 }
 
 # (categoría, nombre, precio, costo, stock, unidad, código, {opciones: (lista1, lista2)} o servicio en minutos)
@@ -213,6 +215,36 @@ CATALOGOS = {
         ("Tienda", "Lentes de natación", "35.00", "16.00", 6, "UND", "", None),
         ("Tienda", "Proteína whey (porción)", "8.00", "4.50", 40, "UND", "", None),
         ("Tienda", "Candado para casillero", "15.00", "7.00", 10, "UND", "", None),
+    ],
+    Rubro.PANADERIA: [
+        ("Panes", "Pan francés", "0.30", "0.15", None, "UND", "", None),
+        ("Panes", "Pan de yema", "0.40", "0.18", None, "UND", "", None),
+        ("Panes", "Ciabatta", "0.50", "0.22", None, "UND", "", None),
+        ("Tortas", "Torta de chocolate", "45.00", "20.00", 3, "UND", "", ("Chica, Mediana, Grande", "", "45, 70, 110")),
+        ("Tortas", "Torta tres leches", "50.00", "22.00", 2, "UND", "", ("Chica, Mediana, Grande", "", "50, 80, 120")),
+        ("Tortas", "Torta personalizada (por kilo)", "60.00", "25.00", None, "KG", "", None),
+        ("Bocaditos", "Ciento de bocaditos dulces", "65.00", "30.00", None, "UND", "", None),
+        ("Bocaditos", "Ciento de bocaditos salados", "75.00", "35.00", None, "UND", "", None),
+        ("Postres", "Alfajor", "2.50", "1.00", 30, "UND", "", None),
+        ("Postres", "Porción de torta", "6.00", "2.50", 16, "UND", "", None),
+        ("Postres", "Pie de limón (porción)", "6.50", "2.80", 10, "UND", "", None),
+        ("Bebidas", "Café pasado", "4.00", "1.00", None, "UND", "", None),
+        ("Bebidas", "Chicha morada 1 L", "8.00", "3.00", 10, "UND", "", None),
+    ],
+    Rubro.TALLER: [
+        ("Reparaciones", "Diagnóstico", "20.00", None, None, "SRV", "", None),
+        ("Reparaciones", "Cambio de pantalla de celular", "150.00", None, None, "SRV", "", None),
+        ("Reparaciones", "Cambio de batería", "80.00", None, None, "SRV", "", None),
+        ("Mantenimiento", "Mantenimiento de laptop", "70.00", None, None, "SRV", "", None),
+        ("Mantenimiento", "Formateo e instalación", "50.00", None, None, "SRV", "", None),
+        ("Lavandería", "Lavado por kilo", "6.00", None, None, "SRV", "", None),
+        ("Lavandería", "Lavado de terno al seco", "25.00", None, None, "SRV", "", None),
+        ("Costura", "Basta de pantalón", "10.00", None, None, "SRV", "", None),
+        ("Costura", "Cambio de cierre", "12.00", None, None, "SRV", "", None),
+        ("Costura", "Ajuste de prenda", "18.00", None, None, "SRV", "", None),
+        ("Repuestos y accesorios", "Cargador USB-C", "35.00", "18.00", 6, "UND", "", None),
+        ("Repuestos y accesorios", "Mica de vidrio", "15.00", "4.00", 25, "UND", "", None),
+        ("Repuestos y accesorios", "Pasta térmica", "10.00", "4.00", 8, "UND", "", None),
     ],
 }
 

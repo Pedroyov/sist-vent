@@ -29,6 +29,7 @@ urlpatterns = [
     path("reservas/", include("reservas.urls")),
     path("citas/", include("citas.urls")),
     path("compras/", include("compras.urls")),
+    path("encargos/", include("encargos.urls")),
     path("impresion/", include("impresion.urls")),
     path("carta/", carta_views.carta, name="carta"),  # carta digital: pública, sin usuario
     path("", include("core.urls")),

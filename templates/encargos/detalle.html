@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}{{ e.numero_str }}{% endblock %}
+{% block page_title %}{{ e.get_tipo_display }} {{ e.numero_str }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'encargos:lista' clase %}">{{ titulo }}</a></li><li class="breadcrumb-item active">{{ e.numero_str }}</li>{% endblock %}
+{% block content %}
+{% if nuevo %}
+<div class="alert alert-success d-flex flex-wrap gap-2 align-items-center">
+  <span class="me-auto"><i class="bi bi-check-circle me-1"></i>Listo. Entrega el comprobante al cliente.</span>
+  <a href="{% url 'encargos:recepcion' e.pk %}?formato=ticket" class="btn btn-sm btn-success"><i class="bi bi-receipt"></i> Ticket</a>
+  <a href="{% url 'encargos:recepcion' e.pk %}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-text"></i> Hoja A4</a>
+</div>
+{% endif %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <h4 class="mb-0 me-auto">{{ e.nombre }}</h4>
+          {% include "encargos/partials/estado.html" %}
+          {% if e.atrasado %}<span class="badge text-bg-danger">Atrasado</span>{% endif %}
+        </div>
+        <div class="row g-2 small">
+          <div class="col-6"><div class="text-body-secondary">Entrega</div><strong>{{ e.fecha_entrega|date:"D d/m/Y" }}{% if e.hora_entrega %} · {{ e.hora_entrega|time:"H:i" }}{% endif %}</strong></div>
+          <div class="col-6"><div class="text-body-secondary">Celular</div>{% if e.telefono %}{{ e.telefono }}{% else %}—{% endif %}</div>
+          <div class="col-6"><div class="text-body-secondary">Recibido</div>{{ e.creado|date:"d/m/Y H:i" }} · {{ e.creado_por.first_name|default:e.creado_por.username }}</div>
+          {% if e.es_servicio %}<div class="col-6"><div class="text-body-secondary">Quién lo hace</div>{{ e.tecnico|default:"Sin asignar" }}</div>{% endif %}
+        </div>
+        {% if e.es_servicio and e.equipo or e.detalle %}
+        <div class="border rounded p-2 mt-3 small"><strong>{{ e.equipo }}</strong>{% if e.detalle %}<div class="mt-1" style="white-space: pre-line">{{ e.detalle }}</div>{% endif %}</div>
+        {% endif %}
+        {% if e.nota %}<div class="small mt-2"><i class="bi bi-sticky me-1"></i>{{ e.nota }}</div>{% endif %}
+        {% if e.estado == "CAN" %}<div class="alert alert-danger small py-2 mt-3 mb-0">Cancelado el {{ e.cancelado_en|date:"d/m/Y H:i" }}: {{ e.motivo_cancelacion }}{% if e.adelanto_retenido %} · el negocio se quedó con el adelanto{% endif %}</div>{% endif %}
+        {% if e.venta %}<div class="small mt-3"><i class="bi bi-receipt me-1"></i>Entregado el {{ e.entregado_en|date:"d/m/Y H:i" }} · <a href="{% url 'ventas:ticket' e.venta.pk %}">Venta {{ e.venta.numero_str }}</a></div>{% endif %}
+      </div>
+      {% if e.abierto %}
+      <div class="card-footer d-flex flex-wrap gap-2">
+        {% if puede_gestionar %}
+        <form method="post" action="{% url 'encargos:estado' e.pk %}" class="btn-group" role="group" aria-label="Estado">{% csrf_token %}
+          {% for c, n in estados %}<button name="estado" value="{{ c }}" class="btn btn-sm {% if e.estado == c %}btn-secondary{% else %}btn-outline-secondary{% endif %}">{{ n }}</button>{% endfor %}
+        </form>
+        {% endif %}
+        {% if wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-success"><i class="bi bi-whatsapp"></i> Avisar que está listo</a>{% endif %}
+        {% if puede_cobrar %}<a href="{% url 'encargos:entregar' e.pk %}" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-box-arrow-right"></i> Entregar y cobrar</a>{% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0 me-auto"><i class="bi bi-list-check me-1"></i> Detalle</h3>
+        {% if e.abierto and puede_gestionar %}<a href="{% url 'encargos:editar' e.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i> Cambiar</a>{% endif %}</div>
+      <ul class="list-group list-group-flush">
+        {% for i in items %}<li class="list-group-item d-flex gap-2"><span class="flex-grow-1">{{ i.cantidad|cantidad }} × {{ i.descripcion }}{% if i.detalle %}<span class="d-block small text-body-secondary">{{ i.detalle }}</span>{% endif %}</span><span class="text-nowrap">{{ i.subtotal|soles }}</span></li>{% endfor %}
+        <li class="list-group-item d-flex fw-bold"><span class="me-auto">Total</span>{{ e.total|soles }}</li>
+        {% if e.adelantado %}<li class="list-group-item d-flex"><span class="me-auto">Adelantado</span>− {{ e.adelantado|soles }}</li>{% endif %}
+        {% if e.abierto %}<li class="list-group-item d-flex fs-5"><span class="me-auto">Falta pagar</span><strong>{{ e.saldo|soles }}</strong></li>{% endif %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-cash-coin me-1"></i> Adelantos</h3></div>
+      {% if adelantos %}
+      <ul class="list-group list-group-flush">
+        {% for a in adelantos %}
+        <li class="list-group-item small {% if a.anulado %}text-body-secondary{% endif %}">
+          <div class="d-flex"><span class="{% if a.anulado %}text-decoration-line-through{% endif %}">{{ a.numero }} · {{ a.fecha|date:"d/m H:i" }} · {{ a.get_metodo_display }}{% if a.referencia %} ({{ a.referencia }}){% endif %}</span>
+            <strong class="ms-auto {% if a.anulado %}text-decoration-line-through{% endif %}">{{ a.monto|soles }}</strong></div>
+          <div class="text-body-secondary">Cobró {{ a.usuario.first_name|default:a.usuario.username }}{% if a.anulado %} · anulado: {{ a.motivo_anulacion }}{% endif %}</div>
+          {% if not a.anulado and e.abierto and puede_cobrar %}
+          <details class="mt-1"><summary class="text-danger">Anular</summary>
+            <form method="post" action="{% url 'encargos:anular_adelanto' a.pk %}" class="d-flex gap-1 mt-1">{% csrf_token %}
+              <input name="motivo" class="form-control form-control-sm" placeholder="Motivo" required maxlength="200">
+              <button class="btn btn-sm btn-outline-danger">Anular</button></form>
+          </details>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<div class="card-body small text-body-secondary">Sin adelantos.</div>{% endif %}
+      {% if e.abierto and puede_cobrar and e.saldo %}
+      <form method="post" action="{% url 'encargos:adelanto' e.pk %}" class="card-footer">{% csrf_token %}
+        <div class="d-flex gap-2 mb-2">
+          <input type="number" name="monto" step="0.10" min="0.01" max="{{ e.saldo|stringformat:'s' }}" inputmode="decimal" class="form-control text-end" placeholder="Monto" required aria-label="Monto">
+          <button class="btn btn-outline-primary text-nowrap"><i class="bi bi-plus-lg"></i> Adelanto</button>
+        </div>
+        <div class="d-flex flex-wrap gap-1">{% for k, n in metodos %}<input type="radio" class="btn-check" name="metodo" value="{{ k }}" id="m-{{ k }}" {% if forloop.first %}checked{% endif %}><label class="btn btn-sm btn-outline-secondary" for="m-{{ k }}">{{ n }}</label>{% endfor %}</div>
+        <input name="referencia" class="form-control form-control-sm mt-2" placeholder="N° de operación (Yape, Plin…)" maxlength="60">
+      </form>
+      {% endif %}
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-printer me-1"></i> Comprobante de recepción</h3></div>
+      <div class="card-body d-flex gap-2">
+        <a href="{% url 'encargos:recepcion' e.pk %}?formato=ticket" class="btn btn-outline-secondary flex-fill"><i class="bi bi-receipt"></i> Ticket</a>
+        <a href="{% url 'encargos:recepcion' e.pk %}" class="btn btn-outline-secondary flex-fill"><i class="bi bi-file-earmark-text"></i> Hoja A4</a>
+      </div>
+    </div>
+
+    {% if e.abierto and puede_gestionar %}
+    <details class="card mb-3">
+      <summary class="card-header text-danger" style="cursor: pointer"><i class="bi bi-x-circle me-1"></i> Cancelar {{ e.get_tipo_display|lower }}</summary>
+      <form method="post" action="{% url 'encargos:cancelar' e.pk %}" class="card-body">{% csrf_token %}
+        <input name="motivo" class="form-control mb-2" placeholder="Motivo (el cliente desistió…)" required maxlength="200">
+        {% if e.adelantado %}
+        <div class="form-check"><input class="form-check-input" type="radio" name="adelanto" value="devolver" id="ad-dev" checked><label class="form-check-label" for="ad-dev">Devolver el adelanto ({{ e.adelantado|soles }})</label></div>
+        <div class="form-check mb-2"><input class="form-check-input" type="radio" name="adelanto" value="retener" id="ad-ret"><label class="form-check-label" for="ad-ret">El negocio se queda con el adelanto</label></div>
+        {% endif %}
+        <button class="btn btn-outline-danger w-100">Cancelar {{ e.get_tipo_display|lower }}</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

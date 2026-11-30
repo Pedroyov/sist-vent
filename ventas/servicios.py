@@ -132,10 +132,12 @@ def armar_lineas(items, desde_pedido=False, cliente_id=None, puede_cambiar_preci
 def registrar_venta(usuario, items, pagos, descuento=0, cliente_nombre="", cliente_documento="", nota="",
                     token=None, puede_cambiar_precio=False, puede_descontar=None, propina=0, atendio=None, despues=None,
                     desde_pedido=False, cliente_id=None, puede_fiar=False, puede_exceder_limite=False,
-                    descuento_motivo="", descuento_por=None):
+                    descuento_motivo="", descuento_por=None, adelanto=None):
     """items: [{"variante": id, "cantidad": "2", "precio": "3.50"}]; pagos: [{"metodo": "EFE", "monto": "20"}].
     El monto de efectivo es lo que entregó el cliente: el vuelto sale de ahí.
-    `despues(venta)` se ejecuta dentro de la misma transacción (por ejemplo, para marcar la mesa como cobrada)."""
+    `despues(venta)` se ejecuta dentro de la misma transacción (por ejemplo, para marcar la mesa como cobrada).
+    `adelanto`: lo que el cliente ya dejó a cuenta de un encargo (entró a la caja al recibirlo): se registra como pago
+    «Adelanto» y no vuelve a sumar al efectivo."""
     if puede_descontar is None:
         puede_descontar = puede_cambiar_precio
     if token:
@@ -169,12 +171,17 @@ def registrar_venta(usuario, items, pagos, descuento=0, cliente_nombre="", clien
         if metodo not in MetodoPago.values:
             raise VentaInvalida("Método de pago no válido.")
         monto = dinero(_dec(p.get("monto") or 0, "Monto"))
+        if metodo == MetodoPago.ADELANTO:
+            raise VentaInvalida("Método de pago no válido.")  # solo llega por `adelanto`, desde un encargo
         if monto > 0 and metodo not in ajustes.metodos_aceptados and metodo != MetodoPago.SALDO:
             raise VentaInvalida(f"El negocio no acepta pagos con {MetodoPago(metodo).label}.")
         if monto > 0:
             m = por_metodo.setdefault(metodo, {"monto": CERO, "referencia": ""})
             m["monto"] += monto
             m["referencia"] = (m["referencia"] or str(p.get("referencia") or "").strip())[:60]
+    adelanto = dinero(_dec(adelanto or 0, "Adelanto"))
+    if adelanto > 0:
+        por_metodo[MetodoPago.ADELANTO] = {"monto": adelanto, "referencia": ""}
     for metodo, m in por_metodo.items():
         if error := falta_operacion(metodo, m["referencia"]):
             raise VentaInvalida(error)

@@ -1,0 +1,34 @@
+{% extends "impresion/base.html" %}
+{% load sis %}
+{% block titulo %}{{ e.numero_str }}{% endblock %}
+{% block contenido %}
+<div class="c">
+  {% if NEGOCIO.tiene_logo %}<img src="{{ NEGOCIO.logo_url }}" alt="" class="logo"><br>{% endif %}
+  <span class="grande">{{ NEGOCIO_NOMBRE }}</span><br>
+  {% if NEGOCIO.ruc %}RUC {{ NEGOCIO.ruc }}<br>{% endif %}
+  {% if NEGOCIO.linea_contacto %}{{ NEGOCIO.linea_contacto }}<br>{% endif %}
+</div>
+<div class="linea"></div>
+<div class="c b">{% if e.es_servicio %}ORDEN DE SERVICIO{% else %}PEDIDO{% endif %}<br><span class="grande">{{ e.numero_str }}</span></div>
+{% if e.estado == "CAN" %}<div class="sello">*** CANCELADO ***</div>{% endif %}
+<div>Recibido: {{ e.creado|date:"d/m/Y H:i" }}</div>
+<div>Cliente: {{ e.nombre }}</div>
+{% if e.telefono %}<div>Celular: {{ e.telefono }}</div>{% endif %}
+<div class="b">Entrega: {{ e.fecha_entrega|date:"D d/m/Y" }}{% if e.hora_entrega %} {{ e.hora_entrega|time:"H:i" }}{% endif %}</div>
+{% if e.es_servicio %}<div class="linea"></div><div class="b">{{ e.equipo }}</div>{% if e.detalle %}<div>{{ e.detalle|linebreaksbr }}</div>{% endif %}{% endif %}
+<div class="linea"></div>
+<table>
+  {% for i in items %}<tr><td colspan="2">{{ i.descripcion }}{% if i.detalle %} ({{ i.detalle }}){% endif %}</td></tr>
+  <tr><td>&nbsp;{{ i.cantidad|cantidad }} x {{ i.precio }}</td><td class="r">{{ i.subtotal }}</td></tr>{% endfor %}
+</table>
+<div class="linea"></div>
+<table>
+  <tr class="b"><td>TOTAL</td><td class="r">S/ {{ e.total }}</td></tr>
+  {% for a in adelantos %}<tr><td>Adelanto ({{ a.get_metodo_display }})</td><td class="r">-{{ a.monto }}</td></tr>{% endfor %}
+  <tr class="b"><td>SALDO</td><td class="r">S/ {{ e.saldo }}</td></tr>
+</table>
+{% if e.nota %}<div class="linea"></div><div>{{ e.nota }}</div>{% endif %}
+<div class="linea"></div>
+<div class="c">Presente este ticket para recoger.<br>No es comprobante de pago.</div>
+{% endblock %}
+{% block volver %}<a href="{% url 'encargos:detalle' e.pk %}">Volver</a>{% endblock %}

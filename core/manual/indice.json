@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 26 de noviembre de 2026 (segundo paso, bloqueo, impresión automática)",
+"fecha": "Actualizado: 29 de noviembre de 2026 (planes, pedidos y órdenes de servicio)",
 "indice": [
 {
 "id": "s-1",
@@ -669,27 +669,57 @@
 {
 "id": "s-19",
 "nivel": 1,
-"texto": "19. Copias de seguridad y problemas frecuentes"
+"texto": "19. Pedidos y órdenes de servicio"
 },
 {
 "id": "s-19-1",
 "nivel": 2,
-"texto": "19.1 Copias de seguridad"
+"texto": "19.1 La lista"
 },
 {
 "id": "s-19-2",
 "nivel": 2,
-"texto": "19.2 Cuidar las cuentas"
+"texto": "19.2 Tomar un pedido o una orden"
 },
 {
 "id": "s-19-3",
 "nivel": 2,
-"texto": "19.3 Bitácora"
+"texto": "19.3 El pedido: estado, adelantos y comprobante"
 },
 {
 "id": "s-19-4",
 "nivel": 2,
-"texto": "19.4 Problemas frecuentes"
+"texto": "19.4 Entregar y cobrar"
+},
+{
+"id": "s-19-5",
+"nivel": 2,
+"texto": "19.5 Quién puede hacer qué"
+},
+{
+"id": "s-20",
+"nivel": 1,
+"texto": "20. Copias de seguridad y problemas frecuentes"
+},
+{
+"id": "s-20-1",
+"nivel": 2,
+"texto": "20.1 Copias de seguridad"
+},
+{
+"id": "s-20-2",
+"nivel": 2,
+"texto": "20.2 Cuidar las cuentas"
+},
+{
+"id": "s-20-3",
+"nivel": 2,
+"texto": "20.3 Bitácora"
+},
+{
+"id": "s-20-4",
+"nivel": 2,
+"texto": "20.4 Problemas frecuentes"
 }
 ]
 }

@@ -20,7 +20,7 @@
         </li>
 
         {# ---------- Atención: lo del día a día ---------- #}
-        {% if P.mesas_atender or P.mesas_cobrar or P.mesas_cocina or P.delivery_atender or P.delivery_cobrar or P.ventas_vender or P.caja_usar or P.caja_ver or P.cobranzas_ver or P.reservas_ver or P.citas_ver or P.citas_gestionar or P.citas_mi_agenda or P.delivery_repartir or P.cobranzas_ingreso %}
+        {% if P.mesas_atender or P.mesas_cobrar or P.mesas_cocina or P.delivery_atender or P.delivery_cobrar or P.ventas_vender or P.caja_usar or P.caja_ver or P.cobranzas_ver or P.reservas_ver or P.citas_ver or P.citas_gestionar or P.citas_mi_agenda or P.delivery_repartir or P.cobranzas_ingreso or P.pedidos_ver or P.ordenes_ver %}
         <li class="nav-header">ATENCIÓN</li>
         {% endif %}
         {% if P.mesas_atender or P.mesas_cobrar %}
@@ -44,6 +44,22 @@
           <a href="{% url 'reservas:agenda' %}" class="nav-link {% if ns == 'reservas' %}active{% endif %}">
             <i class="nav-icon bi bi-calendar-event"></i>
             <p>Reservas</p>
+          </a>
+        </li>
+        {% endif %}
+        {% if P.pedidos_ver %}
+        <li class="nav-item">
+          <a href="{% url 'encargos:lista' 'pedidos' %}" class="nav-link {% if ns == 'encargos' and clase == 'pedidos' %}active{% endif %}">
+            <i class="nav-icon bi bi-bag-check"></i>
+            <p>Pedidos</p>
+          </a>
+        </li>
+        {% endif %}
+        {% if P.ordenes_ver %}
+        <li class="nav-item">
+          <a href="{% url 'encargos:lista' 'ordenes' %}" class="nav-link {% if ns == 'encargos' and clase == 'ordenes' %}active{% endif %}">
+            <i class="nav-icon bi bi-tools"></i>
+            <p>Órdenes de servicio</p>
           </a>
         </li>
         {% endif %}

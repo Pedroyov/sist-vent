@@ -1,6 +1,7 @@
 """Conciliación de cobros electrónicos (Yape, Plin, tarjeta, transferencia) por día y por método.
 
-El sistema suma lo que se registró ese día con ese método —ventas vigentes, pagos de fiado y pagos de cuotas— y quien
+El sistema suma lo que se registró ese día con ese método —ventas vigentes, pagos de fiado, pagos de cuotas y adelantos de
+encargos— y quien
 concilia escribe lo que muestra el banco o la app. Si no cuadra, se revisan las operaciones y se marca cuál no llegó:
 queda como faltante de quien la cobró (Reportes → Control). Funciona con o sin el módulo Caja.
 """
@@ -32,6 +33,7 @@ def _fuentes():
     """(tipo, pagos vigentes, campo de fecha, campo de quien cobró, relaciones) de todo lo que entra por un método."""
     from clientes.models import Abono
     from cobranzas.models import Pago as PagoCuotas
+    from encargos.models import Adelanto
 
     from .models import Pago, Venta
 
@@ -39,7 +41,15 @@ def _fuentes():
         (NoLlego.Tipo.VENTA, Pago.objects.filter(venta__estado=Venta.Estado.PAGADA), "venta__fecha", "venta__usuario", ("venta", "venta__usuario")),
         (NoLlego.Tipo.ABONO, Abono.objects.filter(anulado=False), "fecha", "usuario", ("cliente", "usuario")),
         (NoLlego.Tipo.CUOTA, PagoCuotas.objects.filter(anulado=False), "fecha", "usuario", ("cliente", "usuario")),
+        (NoLlego.Tipo.ADELANTO, Adelanto.objects.filter(anulado=False), "fecha", "usuario", ("encargo", "usuario")),
     ]
+
+
+def _quien_paga(p):
+    """Texto corto del cobro (pago de fiado, de cuotas o adelanto) para las listas."""
+    if hasattr(p, "encargo_id") and not hasattr(p, "cliente_id"):
+        return f"{p.numero} · {p.encargo.numero_str} {p.encargo.nombre}"
+    return f"{p.numero} · {p.cliente.nombre}"
 
 
 def metodos_visibles(con_movimiento=()):
@@ -105,6 +115,9 @@ def operaciones(dia, metodo):
             elif tipo == NoLlego.Tipo.ABONO:
                 d = {"fecha": p.fecha, "usuario": p.usuario, "descripcion": f"Pago de fiado {p.numero} · {p.cliente.nombre}",
                      "url": reverse("clientes:detalle", args=[p.cliente_id])}
+            elif tipo == NoLlego.Tipo.ADELANTO:
+                d = {"fecha": p.fecha, "usuario": p.usuario, "descripcion": f"Adelanto {_quien_paga(p)}",
+                     "url": reverse("encargos:detalle", args=[p.encargo_id])}
             else:
                 d = {"fecha": p.fecha, "usuario": p.usuario, "descripcion": f"Cuotas {p.numero} · {p.cliente.nombre}",
                      "url": reverse("clientes:detalle", args=[p.cliente_id])}
@@ -214,8 +227,10 @@ def para_reportes(desde, hasta):
             "diferencia": sum((f["dif"] for f in por_metodo), CERO), "no_llego": sum((f["total"] for f in por_cajero), CERO)}
 
 
-ORIGENES = [(NoLlego.Tipo.VENTA, "Ventas"), (NoLlego.Tipo.ABONO, "Pagos de fiado"), (NoLlego.Tipo.CUOTA, "Cuotas y mensualidades")]
-SESION = {NoLlego.Tipo.VENTA: "venta__sesion_caja", NoLlego.Tipo.ABONO: "sesion_caja", NoLlego.Tipo.CUOTA: "sesion_caja"}
+ORIGENES = [(NoLlego.Tipo.VENTA, "Ventas"), (NoLlego.Tipo.ABONO, "Pagos de fiado"), (NoLlego.Tipo.CUOTA, "Cuotas y mensualidades"),
+            (NoLlego.Tipo.ADELANTO, "Adelantos de pedidos y órdenes")]
+SESION = {NoLlego.Tipo.VENTA: "venta__sesion_caja", NoLlego.Tipo.ABONO: "sesion_caja", NoLlego.Tipo.CUOTA: "sesion_caja",
+          NoLlego.Tipo.ADELANTO: "sesion_caja"}
 
 
 def de_donde(desde=None, hasta=None, sesion=None):
@@ -236,7 +251,7 @@ def de_donde(desde=None, hasta=None, sesion=None):
         detalle = []
         if tipo != NoLlego.Tipo.VENTA:
             for p in qs.select_related(*rel).order_by("-fecha")[:60]:
-                detalle.append({"fecha": p.fecha, "texto": f"{p.numero} · {p.cliente.nombre}", "metodo": p.get_metodo_display(),
+                detalle.append({"fecha": p.fecha, "texto": _quien_paga(p), "metodo": p.get_metodo_display(),
                                 "quien": p.usuario, "monto": p.monto})
         filas.append({"tipo": tipo, "nombre": dict(ORIGENES)[tipo], "celdas": celdas, "detalle": detalle,
                       "n": sum(c["n"] for c in celdas.values())})

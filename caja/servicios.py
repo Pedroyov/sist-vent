@@ -194,8 +194,9 @@ def sencillo_anterior(usuario):
 
 
 def calcular(sesion):
-    """Resumen del turno. El efectivo esperado = inicial + efectivo de ventas, pagos de deudas y de cuotas + ingresos − egresos."""
-    from ventas.models import MetodoPago, Pago, Venta
+    """Resumen del turno. El efectivo esperado = inicial + efectivo de ventas, pagos de deudas, de cuotas y adelantos de
+    encargos + ingresos − egresos."""
+    from ventas.models import NO_ES_DINERO, MetodoPago, Pago, Venta
 
     ventas = Venta.objects.filter(sesion_caja=sesion, estado=Venta.Estado.PAGADA)
     v = ventas.aggregate(n=Count("id"), total=Sum("total"), propinas=Sum("propina"))
@@ -214,20 +215,26 @@ def calcular(sesion):
 
     cuotas = {p["metodo"]: p["t"] for p in PagoCuotas.objects.filter(sesion_caja=sesion, anulado=False).values("metodo").annotate(t=Sum("monto"))}
     cuotas_efectivo = cuotas.get(MetodoPago.EFECTIVO, CERO)
+    from encargos.models import Adelanto
+
+    adelantos = {a["metodo"]: a["t"] for a in Adelanto.objects.filter(sesion_caja=sesion, anulado=False).values("metodo").annotate(t=Sum("monto"))}
+    adelantos_efectivo = adelantos.get(MetodoPago.EFECTIVO, CERO)
     movs = sesion.movimientos.values("tipo").annotate(t=Sum("monto"))
     ingresos = sum((m["t"] for m in movs if m["tipo"] == MovimientoCaja.Tipo.INGRESO), CERO)
     egresos = sum((m["t"] for m in movs if m["tipo"] == MovimientoCaja.Tipo.EGRESO), CERO)
     resultado = {
         "inicial": sesion.monto_inicial, "n_ventas": v["n"] or 0, "total_ventas": v["total"] or CERO,
         "propinas": v["propinas"] or CERO, "metodos": metodos, "efectivo_ventas": efectivo_ventas,
-        "otros_medios": sum((m["total"] for m in metodos if m["codigo"] not in (MetodoPago.EFECTIVO, MetodoPago.CREDITO, MetodoPago.SALDO)), CERO)
+        "otros_medios": sum((m["total"] for m in metodos if m["codigo"] != MetodoPago.EFECTIVO and m["codigo"] not in NO_ES_DINERO), CERO)
                         + sum((t for k, t in abonos.items() if k != MetodoPago.EFECTIVO), CERO)
-                        + sum((t for k, t in cuotas.items() if k != MetodoPago.EFECTIVO), CERO),
+                        + sum((t for k, t in cuotas.items() if k != MetodoPago.EFECTIVO), CERO)
+                        + sum((t for k, t in adelantos.items() if k != MetodoPago.EFECTIVO), CERO),
         "fiado": sum((m["total"] for m in metodos if m["codigo"] == MetodoPago.CREDITO), CERO),
         "abonos": sum(abonos.values(), CERO), "abonos_efectivo": abonos_efectivo,
         "cuotas": sum(cuotas.values(), CERO), "cuotas_efectivo": cuotas_efectivo,
+        "adelantos": sum(adelantos.values(), CERO), "adelantos_efectivo": adelantos_efectivo,
         "ingresos": ingresos, "egresos": egresos,
-        "esperado": sesion.monto_inicial + efectivo_ventas + abonos_efectivo + cuotas_efectivo + ingresos - egresos,
+        "esperado": sesion.monto_inicial + efectivo_ventas + abonos_efectivo + cuotas_efectivo + adelantos_efectivo + ingresos - egresos,
         "anuladas": Venta.objects.filter(sesion_caja=sesion, estado=Venta.Estado.ANULADA).count(),
     }
     # Las sumas de la base de datos pueden traer decimales de más (357.2000000): todo a céntimos

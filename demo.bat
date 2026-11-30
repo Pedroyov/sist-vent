@@ -2,7 +2,7 @@
 REM Abre una DEMO con datos de ejemplo, igual que las demos de Render. Hay una base por tipo de negocio
 REM (db_demo_tie.sqlite3, db_demo_pel.sqlite3...): cambiar de negocio no borra las otras. Tu base real (db.sqlite3) no se toca.
 REM   demo.bat            tienda / bodega
-REM   demo.bat pel        peluqueria  (tie tienda, res restaurante, rop ropa, lib libreria, pel peluqueria, aca academia o gimnasio)
+REM   demo.bat pel        peluqueria  (tie tienda, res restaurante, rop ropa, lib libreria, pel peluqueria, aca academia o gimnasio, pan panaderia, tal taller)
 REM   demo.bat pel nuevo  vuelve a generar los datos de ejemplo de ese negocio (con las fechas de hoy)
 REM   demo.bat pel red    tambien desde celulares conectados al mismo WiFi
 REM Se abre una demo a la vez. Como en Render, no se pueden cambiar claves, usuarios ni modulos.
@@ -20,6 +20,8 @@ for %%a in (%*) do (
   if /i "%%a"=="lib" set RUBRO=LIB
   if /i "%%a"=="pel" set RUBRO=PEL
   if /i "%%a"=="aca" set RUBRO=ACA
+  if /i "%%a"=="pan" set RUBRO=PAN
+  if /i "%%a"=="tal" set RUBRO=TAL
 )
 set BASE=db_demo_%RUBRO%.sqlite3
 set DATABASE_URL=sqlite:///%BASE%

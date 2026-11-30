@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% load sis crispy_forms_tags %}
+{% block title %}{% if e %}Editar {{ e.numero_str }}{% else %}{{ nuevo }}{% endif %}{% endblock %}
+{% block page_title %}{% if e %}Editar {{ e.numero_str }}{% else %}{{ nuevo }}{% endif %}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'encargos:lista' clase %}">{{ titulo }}</a></li><li class="breadcrumb-item active">{% if e %}Editar{% else %}Nuevo{% endif %}</li>{% endblock %}
+
+{% block content %}
+<form method="post" novalidate id="f-encargo">
+  {% csrf_token %}{{ form.items }}
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="card mb-0 mb-lg-3">
+        <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-person me-1"></i> Cliente y entrega</h3></div>
+        <div class="card-body">
+          {{ form.telefono|as_crispy_field }}
+          <div class="small mb-2 mt-n2" id="tel-info" data-url="{% url 'clientes:celular' %}"></div>
+          {{ form.nombre|as_crispy_field }}
+          <div class="row g-2">
+            <div class="col-7">{{ form.fecha_entrega|as_crispy_field }}</div>
+            <div class="col-5">{{ form.hora_entrega|as_crispy_field }}</div>
+          </div>
+          <div class="d-flex flex-wrap gap-1 mb-3" id="atajos-dia">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-dias="0">Hoy</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-dias="1">Mañana</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-dias="2">Pasado</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-dias="7">+1 semana</button>
+          </div>
+          {% if servicio %}
+          {{ form.equipo|as_crispy_field }}
+          {{ form.detalle|as_crispy_field }}
+          {{ form.tecnico|as_crispy_field }}
+          {% endif %}
+          {{ form.nota|as_crispy_field }}
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-list-check me-1"></i> {% if servicio %}Trabajo y repuestos{% else %}Lo que encarga{% endif %}</h3></div>
+        <div class="card-body pb-2 position-relative">
+          <div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="search" id="buscar" class="form-control" placeholder="Buscar {% if servicio %}servicio o repuesto{% else %}producto{% endif %}" autocomplete="off"></div>
+          <div id="resultados" class="list-group position-absolute start-0 end-0 mx-3 shadow d-none" style="z-index: 10"></div>
+        </div>
+        <div id="vacio" class="card-body small text-body-secondary py-2">Busca y toca para agregar. El precio se puede cambiar: es el acordado con el cliente.</div>
+        <div id="lineas" class="list-group list-group-flush"></div>
+        <div class="card-footer d-flex"><span>Total</span><strong class="ms-auto fs-5 total">S/ 0.00</strong></div>
+      </div>
+      {% if cobrar %}
+      <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-cash-coin me-1"></i> Adelanto <span class="small text-body-secondary fw-normal">(opcional)</span></h3></div>
+        <div class="card-body">
+          <div class="row g-2 align-items-end">
+            <div class="col-5">{{ form.adelanto|as_crispy_field }}</div>
+            <div class="col-7 d-flex flex-wrap gap-1 mb-3" id="adel-rapido"></div>
+          </div>
+          <div class="d-flex flex-wrap gap-1 mb-2">{% for r in form.metodo %}{{ r.tag }}<label class="btn btn-sm btn-outline-primary" for="{{ r.id_for_label }}">{{ r.choice_label }}</label>{% endfor %}</div>
+          <div id="c-ref" class="d-none">{{ form.referencia|as_crispy_field }}</div>
+        </div>
+      </div>
+      {% endif %}
+      <div class="d-none d-lg-flex gap-2 justify-content-end mb-3">
+        <a href="{% if e %}{% url 'encargos:detalle' e.pk %}{% else %}{% url 'encargos:lista' clase %}{% endif %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>{% if e %}Guardar cambios{% else %}Guardar{% endif %}</button>
+      </div>
+    </div>
+  </div>
+  <div class="d-lg-none fixed-bottom bg-body border-top barra-fija px-3 pt-2 no-print">
+    <div class="d-flex align-items-center gap-2">
+      <span class="small text-nowrap">Total <strong class="fs-5 total">S/ 0.00</strong></span>
+      <button class="btn btn-primary ms-auto text-nowrap"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+    </div>
+  </div>
+</form>
+{{ catalogo|json_script:"d-catalogo" }}{{ items_previos|json_script:"d-previos" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var CAT = JSON.parse(document.getElementById("d-catalogo").textContent);
+  var $ = function (id) { return document.getElementById(id); };
+  var lineas = [];
+  try { lineas = JSON.parse(JSON.parse(document.getElementById("d-previos").textContent)) || []; } catch (e) { lineas = []; }
+  var cent = function (x) { var n = parseFloat(String(x || "").replace(",", ".")); return isFinite(n) ? n : 0; };
+  var soles = function (n) { return "S/ " + n.toFixed(2); };
+  var esc = function (t) { var d = document.createElement("div"); d.textContent = t; return d.innerHTML; };
+  lineas.forEach(function (l) { var p = CAT.find(function (x) { return x.id === l.variante; }); l.n = p ? p.n : "(ya no está en el catálogo)"; l.f = p ? p.f : true; });
+  function total() { return lineas.reduce(function (a, l) { return a + Math.round(cent(l.cantidad) * cent(l.precio) * 100) / 100; }, 0); }
+  function guardar() {
+    $("id_items").value = JSON.stringify(lineas.map(function (l) { return {variante: l.variante, cantidad: l.cantidad, precio: l.precio, detalle: l.detalle || ""}; }));
+    var t = total();
+    document.querySelectorAll(".total").forEach(function (e) { e.textContent = soles(t); });
+    var r = $("adel-rapido");
+    if (r) r.innerHTML = t > 0 ? [0.5, 1].map(function (f) { var m = Math.round(t * f * 10) / 10; return '<button type="button" class="btn btn-sm btn-outline-secondary" data-m="' + m.toFixed(2) + '">' + (f === 1 ? "Todo " : "Mitad ") + soles(m) + "</button>"; }).join("") : "";
+  }
+  function pintar() {
+    var h = "";
+    lineas.forEach(function (l, i) {
+      var sub = Math.round(cent(l.cantidad) * cent(l.precio) * 100) / 100;
+      h += '<div class="list-group-item" data-fila="' + i + '"><div class="d-flex align-items-center gap-2"><strong class="min-w-0">' + esc(l.n) + '</strong>' +
+           '<button type="button" class="btn btn-sm btn-link text-danger p-0 ms-auto" data-quitar="' + i + '" aria-label="Quitar"><i class="bi bi-x-lg"></i></button></div>' +
+           '<input class="form-control form-control-sm mt-1" data-i="' + i + '" data-k="detalle" value="' + esc(l.detalle || "") + '" maxlength="150" placeholder="{% if servicio %}Detalle (opcional){% else %}Detalle: dedicatoria, medida, color…{% endif %}" aria-label="Detalle">' +
+           '<div class="row g-2 mt-1 align-items-end small"><div class="col-4"><label class="text-body-secondary">Cantidad</label><input type="number" min="0" step="' + (l.f ? "0.001" : "1") + '" inputmode="decimal" class="form-control form-control-sm text-end" data-i="' + i + '" data-k="cantidad" value="' + esc(String(l.cantidad)) + '"></div>' +
+           '<div class="col-4"><label class="text-body-secondary">Precio c/u</label><input type="number" min="0" step="0.10" inputmode="decimal" class="form-control form-control-sm text-end" data-i="' + i + '" data-k="precio" value="' + esc(String(l.precio)) + '"></div>' +
+           '<div class="col-4 text-end"><div class="text-body-secondary">Importe</div><div class="fw-semibold fs-6 sub">' + soles(sub) + '</div></div></div></div>';
+    });
+    $("lineas").innerHTML = h;
+    $("vacio").classList.toggle("d-none", lineas.length > 0);
+    guardar();
+  }
+  $("buscar").addEventListener("input", function () {
+    var q = this.value.trim().toLowerCase(), r = $("resultados");
+    if (!q) { r.classList.add("d-none"); return; }
+    var exacto = CAT.filter(function (p) { return p.c && p.c.toLowerCase() === q; });
+    var hall = exacto.length ? exacto : CAT.filter(function (p) { return q.split(/\s+/).every(function (w) { return p.n.toLowerCase().indexOf(w) >= 0; }); }).slice(0, 8);
+    r.innerHTML = hall.length ? hall.map(function (p) { return '<button type="button" class="list-group-item list-group-item-action d-flex" data-id="' + p.id + '"><span>' + esc(p.n) + '</span><span class="ms-auto small text-body-secondary">S/ ' + p.p + '</span></button>'; }).join("")
+                            : '<div class="list-group-item small text-body-secondary">No está. Créalo primero en {{ T.productos }}.</div>';
+    r.classList.remove("d-none");
+  });
+  $("buscar").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); var b = $("resultados").querySelector("[data-id]"); if (b) b.click(); }
+  });
+  $("resultados").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-id]"); if (!b) return;
+    var p = CAT.find(function (x) { return x.id === parseInt(b.dataset.id, 10); });
+    lineas.push({variante: p.id, n: p.n, f: p.f, cantidad: 1, precio: p.p, detalle: ""});
+    $("buscar").value = ""; $("resultados").classList.add("d-none"); pintar();
+  });
+  $("lineas").addEventListener("input", function (e) {
+    var i = e.target.dataset.i, k = e.target.dataset.k; if (i === undefined) return;
+    lineas[i][k] = e.target.value;
+    e.target.closest("[data-fila]").querySelector(".sub").textContent = soles(Math.round(cent(lineas[i].cantidad) * cent(lineas[i].precio) * 100) / 100);
+    guardar();
+  });
+  $("lineas").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-quitar]"); if (b) { lineas.splice(parseInt(b.dataset.quitar, 10), 1); pintar(); }
+  });
+  var r = $("adel-rapido");
+  if (r) r.addEventListener("click", function (e) { var b = e.target.closest("[data-m]"); if (b) $("id_adelanto").value = b.dataset.m; });
+  function ref() {
+    var c = document.querySelector("[name=metodo]:checked"), box = $("c-ref");
+    if (box) box.classList.toggle("d-none", !c || c.value === "EFE");
+  }
+  document.querySelectorAll("[name=metodo]").forEach(function (x) { x.addEventListener("change", ref); }); ref();
+  var fecha = $("id_fecha_entrega");
+  document.querySelectorAll("#atajos-dia [data-dias]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var d = new Date(); d.setDate(d.getDate() + parseInt(b.dataset.dias, 10));
+      fecha.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    });
+  });
+  // Al escribir el celular: el nombre si ya es cliente
+  var tel = $("id_telefono"), info = $("tel-info"), nombre = $("id_nombre"), t;
+  tel.addEventListener("input", function () {
+    clearTimeout(t);
+    var n = tel.value.replace(/\D/g, "");
+    if (n.length < 9) { info.textContent = ""; return; }
+    t = setTimeout(function () {
+      fetch(info.dataset.url + "?tel=" + encodeURIComponent(n), {credentials: "same-origin"}).then(function (r) { return r.json(); }).then(function (d) {
+        if (!d.conocido) { info.className = "small mb-2 mt-n2 text-body-secondary"; info.textContent = "Cliente nuevo."; return; }
+        if (!nombre.value) nombre.value = d.nombre;
+        info.className = "small mb-2 mt-n2 text-success";
+        info.textContent = "Cliente conocido" + (d.encargos ? " · " + d.encargos + " encargo" + (d.encargos > 1 ? "s" : "") + " antes" : "") + (d.debe ? " · debe S/ " + d.debe : "");
+      });
+    }, 300);
+  });
+  $("f-encargo").addEventListener("submit", function (e) {
+    if (!lineas.length) { e.preventDefault(); $("vacio").className = "card-body small text-danger py-2"; $("vacio").textContent = "Agrega al menos un producto o servicio."; $("buscar").focus(); return; }
+    guardar();
+    document.querySelectorAll("#f-encargo button").forEach(function (b) { if (!b.type || b.type === "submit") b.disabled = true; });
+  });
+  pintar();
+})();
+</script>
+{% endblock %}

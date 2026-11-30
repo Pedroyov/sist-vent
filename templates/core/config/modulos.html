@@ -5,6 +5,42 @@
 {% block breadcrumb %}<li class="breadcrumb-item active">Módulos</li>{% endblock %}
 
 {% block content %}
+{# ---------- Plan contratado ---------- #}
+<div class="card card-outline card-primary mb-4">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-award me-1"></i> Plan contratado</h3></div>
+  <form method="post">{% csrf_token %}<input type="hidden" name="accion" value="plan">
+    <div class="card-body">
+      <div class="row g-3 mb-2">
+        {% for p in planes %}
+        <div class="col-md-4">
+          <label class="d-block border rounded p-3 h-100 {% if ajustes.plan == p.codigo %}border-primary bg-primary-subtle{% endif %}" style="cursor: pointer">
+            <input class="form-check-input me-1" type="radio" name="plan" value="{{ p.codigo }}" {% if ajustes.plan == p.codigo %}checked{% endif %}>
+            <strong>{{ p.nombre }}</strong>{% if not forloop.first %} <span class="small text-body-secondary">(todo lo anterior +)</span>{% endif %}
+            {% if p.modulos %}<div class="small mt-2">{{ p.modulos|join:", " }}</div>{% endif %}
+            {% if p.funciones %}<div class="small text-body-secondary mt-1">{{ p.funciones|join:", " }}</div>{% endif %}
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="row g-3 align-items-end">
+        <div class="col-sm-6">
+          <div class="form-check"><input class="form-check-input" type="radio" name="plan" value="" id="plan-libre" {% if not ajustes.plan %}checked{% endif %}>
+            <label class="form-check-label small" for="plan-libre">Sin plan: módulos y funciones a mano</label></div>
+        </div>
+        <div class="col-sm-3">
+          <label class="form-label small mb-1" for="usuarios_max">Usuarios incluidos</label>
+          <input type="number" min="0" max="999" class="form-control" name="usuarios_max" id="usuarios_max" value="{{ ajustes.usuarios_max|default:'' }}" placeholder="Sin límite">
+        </div>
+        <div class="col-sm-3 small text-body-secondary">Activos ahora: {{ usuarios_activos }}</div>
+      </div>
+    </div>
+    <div class="card-footer d-flex flex-wrap gap-2 justify-content-between align-items-center">
+      <span class="small text-body-secondary">Para «{{ rubro }}». Al cambiar de plan no se borra nada.</span>
+      <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar plan</button>
+    </div>
+  </form>
+</div>
+
 {# ---------- Lo recomendado para el tipo de negocio ---------- #}
 <div class="card card-outline card-info mb-4">
   <div class="card-body d-flex flex-wrap gap-3 align-items-center">

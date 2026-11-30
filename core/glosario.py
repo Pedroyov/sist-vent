@@ -19,6 +19,7 @@ POR_RUBRO = {
     Rubro.PELUQUERIA: {"productos": "Servicios y productos", "vender": "Cobrar", "cobranzas": "Paquetes",
                        "inscritos": "Con paquete", "inscribir": "Vender paquete", "planes": "Paquetes"},
     Rubro.ACADEMIA: {"cobranzas": "Mensualidades", "inscritos": "Alumnos y socios"},
+    Rubro.TALLER: {"productos": "Servicios y repuestos", "vender": "Cobrar"},
 }
 
 

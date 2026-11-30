@@ -51,6 +51,12 @@ MODULOS = [
     ("citas", "Citas y agenda", "bi-calendar2-week",
      "Para peluquerías, spas y consultorios: personal con horarios y días libres, citas por servicio, horarios libres y la "
      "próxima hora disponible; cada trabajador ve su agenda y comparte sus horarios.", None),
+    ("pedidos", "Pedidos por encargo", "bi-bag-check",
+     "Para pastelerías, confecciones y librerías: pedidos con fecha de entrega y adelanto. El adelanto entra a la caja y al "
+     "entregar se cobra solo el resto.", None),
+    ("ordenes", "Órdenes de servicio", "bi-tools",
+     "Para talleres, servicio técnico, lavanderías y costura: se recibe el equipo o la prenda con su detalle, se sigue el "
+     "trabajo (en proceso, listo) y se avisa por WhatsApp cuando está listo.", None),
 ]
 MODULOS_BASE = ("config", "productos", "ventas", "personal")
 NECESITA = {m[0]: m[4] for m in MODULOS}
@@ -93,6 +99,14 @@ PERMISOS = [
     ("citas.gestionar", "citas", "Agendar, cambiar, confirmar y cancelar citas de cualquiera; marcar atendidas", [CAJERO]),
     ("citas.mi_agenda", "citas", "Ver su propia agenda y compartir sus horarios libres (quien atiende)", [PROFESIONAL]),
     ("citas.agendar_propias", "citas", "Agendar sus propias citas en sus horarios libres (quien atiende)", []),
+
+    ("pedidos.ver", "pedidos", "Ver los pedidos por encargo y sus fechas de entrega", [CAJERO, VENDEDOR]),
+    ("pedidos.gestionar", "pedidos", "Tomar, cambiar y cancelar pedidos por encargo; cambiar su estado", [CAJERO, VENDEDOR]),
+    ("pedidos.cobrar", "pedidos", "Cobrar adelantos y entregar pedidos (cobra el resto)", [CAJERO]),
+
+    ("ordenes.ver", "ordenes", "Ver las órdenes de servicio y su estado", [CAJERO, VENDEDOR, PROFESIONAL]),
+    ("ordenes.gestionar", "ordenes", "Recibir equipos o prendas, cambiar y cancelar órdenes; cambiar su estado", [CAJERO, VENDEDOR, PROFESIONAL]),
+    ("ordenes.cobrar", "ordenes", "Cobrar adelantos y entregar órdenes (cobra el resto)", [CAJERO]),
 
     ("reportes.ver", "reportes", "Ver los reportes del negocio", []),
 

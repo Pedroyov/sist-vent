@@ -17,12 +17,14 @@ class Rubro(models.TextChoices):
     LIBRERIA = "LIB", "Librería / útiles escolares"
     PELUQUERIA = "PEL", "Peluquería / barbería / spa"
     ACADEMIA = "ACA", "Academia / gimnasio / taller"
+    PANADERIA = "PAN", "Panadería / pastelería"
+    TALLER = "TAL", "Taller / servicio técnico / lavandería"
     OTRO = "OTR", "Otro"
 
 
 def modulos_inactivos_iniciales():
     """Lo de restaurante empieza apagado (Mesas se activa al elegir ese rubro)."""
-    return ["mesas", "cocina", "delivery", "facturacion", "cobranzas", "reservas", "citas", "compras"]
+    return ["mesas", "cocina", "delivery", "facturacion", "cobranzas", "reservas", "citas", "compras", "pedidos", "ordenes"]
 
 
 def funciones_inactivas_iniciales():
@@ -59,6 +61,14 @@ class Ajustes(models.Model):
     funciones_inactivas = models.JSONField("funciones avanzadas ocultas", default=funciones_inactivas_iniciales, blank=True)
 
     # --- Datos del negocio (Configuración → Datos del negocio) ---
+    class Plan(models.TextChoices):
+        LIBRE = "", "Sin plan (todo a mano)"
+        BASICO = "BAS", "Básico"
+        MEDIO = "MED", "Medio"
+        TOTAL = "TOT", "Total"
+
+    plan = models.CharField("plan contratado", max_length=3, choices=Plan.choices, default="", blank=True)
+    usuarios_max = models.PositiveSmallIntegerField("usuarios incluidos", default=0, blank=True)
     rubro = models.CharField("rubro", max_length=3, choices=Rubro.choices, default=Rubro.TIENDA)
     nombre = models.CharField("nombre comercial", max_length=150, blank=True,
                               help_text='Como aparece en tickets y comprobantes. Ej.: "Bazar Santa Rosa".')
@@ -149,7 +159,7 @@ class Ajustes(models.Model):
         from ventas.models import MetodoPago
 
         elegidos = set(self.metodos_pago or MetodoPago.values) | {MetodoPago.EFECTIVO}
-        return [m for m in MetodoPago.values if m in elegidos]
+        return [m for m in MetodoPago.values if m in elegidos and m != MetodoPago.ADELANTO]  # el adelanto no se elige: sale solo al entregar
 
     # --- módulos que antes eran ajustes: se leen igual (NEGOCIO.cocina_pantalla, NEGOCIO.delivery_activo) ---
     def tiene_modulo(self, codigo):

@@ -34,7 +34,11 @@ def cargar_personal(rubro):
         for nombre, color in (("Carlos (moto)", "#fd7e14"), ("Jhon (bici)", "#198754")):
             Persona.objects.get_or_create(nombre=nombre, defaults={"color": color, "reparte": True, "atiende_citas": False, "orden": 9,
                                                                    "usuario": carlos if nombre.startswith("Carlos") else None})
-    elif rubro in (Rubro.TIENDA, Rubro.ROPA, Rubro.LIBRERIA) and "vendedor" in u:
+    elif rubro == Rubro.TALLER:  # quienes hacen los trabajos de las órdenes de servicio
+        for i, (nombre, color) in enumerate((("Marco (técnico)", "#0d6efd"), ("Doris (costura)", "#d63384"))):
+            Persona.objects.get_or_create(nombre=nombre, defaults={"color": color, "orden": i, "atiende_citas": False,
+                                                                   "usuario": u.get("vendedor") if i == 0 else None})
+    elif rubro in (Rubro.TIENDA, Rubro.ROPA, Rubro.LIBRERIA, Rubro.PANADERIA) and "vendedor" in u:
         Persona.objects.get_or_create(usuario=u["vendedor"], defaults={"nombre": "Ana", "color": "#d63384", "atiende_citas": False})
         if rubro == Rubro.TIENDA:
             Persona.objects.get_or_create(nombre="Beto (moto)", defaults={"color": "#fd7e14", "reparte": True, "atiende_citas": False,

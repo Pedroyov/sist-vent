@@ -241,7 +241,8 @@ def datos_negocio(request):
     rubro_antes = ajustes.rubro
     from .permisos import acceso_total
 
-    form = DatosNegocioForm(request.POST or None, request.FILES or None, instance=ajustes, puede_seguridad=acceso_total(request.user))
+    form = DatosNegocioForm(request.POST or None, request.FILES or None, instance=ajustes, puede_seguridad=acceso_total(request.user),
+                            es_superusuario=request.user.is_superuser)
     if request.method == "POST" and form.is_valid():
         from .bitacora import anotar, cambios_form
 
@@ -262,7 +263,15 @@ def datos_negocio(request):
         if not a.logo and a.version_logo:
             a.version_logo = 0
             a.save(update_fields=["version_logo"])
-        if a.rubro != rubro_antes:  # otro tipo de negocio: se ajustan las funciones (lo que ya se usa no se apaga)
+        if a.rubro != rubro_antes and a.plan:  # con plan: módulos y funciones del mismo plan para el nuevo tipo de negocio
+            from .planes import aplicar_plan
+
+            encendidas, apagadas = aplicar_plan(a, a.plan)
+            if encendidas or apagadas:
+                messages.info(request, f"Plan {a.get_plan_display()} para {a.get_rubro_display().lower()}:"
+                              + (f" se activó {', '.join(encendidas)}." if encendidas else "")
+                              + (f" Se apagó {', '.join(apagadas)} (sus datos se conservan)." if apagadas else ""))
+        elif a.rubro != rubro_antes:  # otro tipo de negocio: se ajustan las funciones (lo que ya se usa no se apaga)
             from .rubros import aplicar
 
             encendidas, apagadas = aplicar(a)
@@ -270,7 +279,7 @@ def datos_negocio(request):
                 messages.info(request, f"Ajustado para {a.get_rubro_display().lower()}:"
                               + (f" se activó {', '.join(encendidas)}." if encendidas else "")
                               + (f" Se ocultó {', '.join(apagadas)} (no se estaba usando)." if apagadas else ""))
-        if a.rubro != rubro_antes:
+        if a.rubro != rubro_antes and not a.plan:
             # Los módulos no cambian solos: los decide el administrador principal (pueden ser parte del plan contratado).
             from .permisos import NOMBRE_MODULO
             from .rubros import perfil
@@ -311,6 +320,28 @@ def modulos(request):
     from .models import Ajustes
 
     ajustes = Ajustes.cargar()
+    if request.method == "POST" and request.POST.get("accion") == "plan":
+        from .bitacora import anotar
+        from .planes import aplicar_plan
+        from .utils import entero
+
+        plan = request.POST.get("plan", "")
+        if plan not in Ajustes.Plan.values:
+            messages.error(request, "Elige un plan.")
+            return redirect("core:modulos")
+        antes = (ajustes.get_plan_display(), ajustes.usuarios_max)
+        ajustes.usuarios_max = max(0, min(entero(request.POST.get("usuarios_max")) or 0, 999))
+        ajustes.save(update_fields=["usuarios_max"])
+        encendidos, apagados = aplicar_plan(ajustes, plan)
+        if antes != (ajustes.get_plan_display(), ajustes.usuarios_max) or encendidos or apagados:
+            anotar("config.modulos", f"Plan {ajustes.get_plan_display()}"
+                   + (f", hasta {ajustes.usuarios_max} usuarios" if ajustes.usuarios_max else "")
+                   + (f"; se activó {', '.join(encendidos)}" if encendidos else "") + (f"; se apagó {', '.join(apagados)}" if apagados else ""),
+                   antes={"plan": antes[0], "usuarios": antes[1]}, despues={"plan": ajustes.get_plan_display(), "usuarios": ajustes.usuarios_max})
+        messages.success(request, f"Plan guardado: {ajustes.get_plan_display()}."
+                         + (f" Se activó: {', '.join(encendidos)}." if encendidos else "")
+                         + (f" Se apagó: {', '.join(apagados)} (sus datos se conservan)." if apagados else ""))
+        return redirect("core:modulos")
     if request.method == "POST" and request.POST.get("accion") == "recomendado":
         from .bitacora import anotar
         from .rubros import aplicar
@@ -344,8 +375,11 @@ def modulos(request):
     from .rubros import perfil
 
     p = perfil(ajustes.rubro)
+    from .planes import resumen, usuarios_activos
+
     return render(request, "core/config/modulos.html", {
-        "rubro": ajustes.get_rubro_display(),
+        "rubro": ajustes.get_rubro_display(), "ajustes": ajustes, "planes": resumen(ajustes.rubro), "opciones_plan": Ajustes.Plan.choices,
+        "usuarios_activos": usuarios_activos(),
         "recomendado": [NOMBRE_MODULO[m[0]] for m in MODULOS if m[0] in p["encendido"]],
         "opcional": [NOMBRE_MODULO[m[0]] for m in MODULOS if m[0] in p["opcional"]],
         "difiere": any((m[0] in p["encendido"]) == (m[0] in inactivos) for m in MODULOS if m[0] in p["encendido"]),

@@ -112,7 +112,7 @@ def cuenta(request, pk):
     pend = list(pendientes(c))
     wa_cuotas = [q for q in pend if q.vence <= hoy + timedelta(days=Config.cargar().dias_aviso)] or pend[:3]
     from core.models import Ajustes
-    from ventas.models import MetodoPago
+    from ventas.models import NO_ES_DINERO, MetodoPago
 
     aj = Ajustes.cargar()
     aceptados = aj.metodos_aceptados
@@ -132,7 +132,7 @@ def cuenta(request, pk):
         "c": c, "inscripciones": inscripciones, "pendientes": pend, "hoy": hoy,
         "total": sum((q.falta for q in pend), CERO), "vencido": sum((q.falta for q in pend if q.vence < hoy), CERO),
         "pagos": c.pagos_cobranza.select_related("usuario").prefetch_related("detalles__cuota")[:30],
-        "metodos": [(k, v) for k, v in MetodoPago.choices if k in aceptados and k not in (MetodoPago.CREDITO, MetodoPago.SALDO)],
+        "metodos": [(k, v) for k, v in MetodoPago.choices if k in aceptados and k not in NO_ES_DINERO],
         "wa": enlace_whatsapp(c, wa_cuotas, hoy) if wa_cuotas else "",
         "planes_activos": Plan.objects.filter(activo=True).exists(),
     })

@@ -33,6 +33,10 @@ class MetodoPago(models.TextChoices):
     TRANSFERENCIA = "TRA", "Transferencia"
     CREDITO = "CRE", "Fiado"
     SALDO = "SAL", "Saldo a favor"  # dinero que el cliente ya dejó antes (clientes.saldo): no entra a la caja ni al banco
+    ADELANTO = "ADE", "Adelanto"  # lo que dejó a cuenta de un pedido u orden (encargos): ya entró a la caja al recibirlo
+
+
+NO_ES_DINERO = (MetodoPago.CREDITO, MetodoPago.SALDO, MetodoPago.ADELANTO)  # al vender, no entra dinero por estos métodos
 
 
 class Venta(models.Model):
@@ -195,6 +199,7 @@ class NoLlego(models.Model):
         VENTA = "venta", "Venta"
         ABONO = "abono", "Pago de fiado"
         CUOTA = "cuota", "Pago de cuotas"
+        ADELANTO = "adela", "Adelanto de encargo"
 
     conciliacion = models.ForeignKey(Conciliacion, on_delete=models.PROTECT, related_name="no_llegaron")
     tipo = models.CharField(max_length=5, choices=Tipo.choices)

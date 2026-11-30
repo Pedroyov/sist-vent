@@ -296,3 +296,67 @@ class FechasYAdminTests(TestCase):
         finally:
             importlib.reload(config.urls)
             clear_url_caches()
+
+
+class PlanesTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import Group, User
+
+        self.su = User.objects.create_user("su", password="x-clave-123", is_superuser=True)
+        self.jefe = User.objects.create_user("jefe", password="x-clave-123")
+        self.jefe.groups.add(Group.objects.get(name="Administración"))
+
+    def test_cada_plan_suma_al_anterior(self):
+        from core.models import Rubro
+        from core.planes import ORDEN, incluye
+
+        for rubro in Rubro.values:
+            previo = (set(), set())
+            for plan in ORDEN:
+                m, f = incluye(rubro, plan)
+                self.assertTrue(previo[0] <= m and previo[1] <= f, (rubro, plan))
+                previo = (m, f)
+
+    def test_aplicar_plan_apaga_sin_borrar_y_bloquea_funciones(self):
+        from core.models import Ajustes, Rubro
+        from core.planes import aplicar_plan, bloqueadas
+
+        a = Ajustes.cargar()
+        a.rubro = Rubro.RESTAURANTE
+        a.save()
+        aplicar_plan(a, "BAS")
+        a.refresh_from_db()
+        self.assertIn("cocina", a.modulos_inactivos)
+        self.assertNotIn("mesas", a.modulos_inactivos)
+        self.assertFalse(a.usa("combos"))
+        self.assertEqual(bloqueadas(a)["combos"], "Medio")
+        # Administración ve la función, pero no la puede marcar
+        self.client.force_login(self.jefe)
+        r = self.client.get(reverse("core:datos_negocio"))
+        self.assertContains(r, "Disponible en el plan Medio")
+        aplicar_plan(a, "TOT")
+        a.refresh_from_db()
+        self.assertTrue(a.usa("combos") and a.tiene_modulo("cocina"))
+        self.assertEqual(bloqueadas(a), {})
+        aplicar_plan(a, "")
+        self.assertEqual(bloqueadas(Ajustes.cargar()), {})
+
+    def test_solo_el_superusuario_elige_el_plan(self):
+        from core.models import Ajustes
+
+        self.client.force_login(self.jefe)
+        self.assertEqual(self.client.post(reverse("core:modulos"), {"accion": "plan", "plan": "TOT"}).status_code, 403)
+        self.client.force_login(self.su)
+        self.client.post(reverse("core:modulos"), {"accion": "plan", "plan": "MED", "usuarios_max": "3"})
+        a = Ajustes.cargar()
+        self.assertEqual((a.plan, a.usuarios_max), ("MED", 3))
+        self.assertContains(self.client.get(reverse("core:modulos")), "Plan contratado")
+
+    def test_limite_de_usuarios(self):
+        from core.models import Ajustes
+
+        Ajustes.objects.filter(pk=Ajustes.cargar().pk).update(usuarios_max=1)
+        self.client.force_login(self.jefe)  # jefe ya es 1 usuario activo (el superusuario no cuenta)
+        r = self.client.post(reverse("core:usuario_nuevo"), {"username": "nuevo", "first_name": "N", "last_name": "U", "is_active": "on",
+                                                            "rol": ["Cajero"], "password1": "Clave-segura-123", "password2": "Clave-segura-123"})
+        self.assertContains(r, "Tu plan incluye 1 usuarios")

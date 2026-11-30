@@ -136,13 +136,14 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Ubicación del delivery** – El enlace de ubicación que manda el cliente por WhatsApp (Google Maps, Waze) queda en el pedido: botón de ubicación exacta, QR en la hoja del repartidor y mensaje listo para mandarle
 - [x] **Gimnasios** – Planes trimestral, semestral, anual, pase diario y paquete de clases; control de ingreso en la puerta (DNI o QR del carné, verde/amarillo/rojo, clases que quedan, dejar pasar con motivo); congelar la membresía; subir el precio de un plan a los inscritos con aviso por WhatsApp
 - [x] **Cambiar precios en bloque** – Por categoría, proveedor o nombre: %, soles o % sobre el costo, con redondeo; ver cómo queda, aplicar a los elegidos y deshacer. Al comprar más caro, sugiere el precio que mantiene la ganancia
-- [x] **Repartidor** – Rol propio: en su celular solo sus pedidos (ubicación, cobrar, vuelto, aviso al asignar), entregado con cómo pagó o «no se pudo entregar»; caja recibe lo que trae y cobra todo de una vez; faltantes a su nombre
-- [x] **De dónde entró el dinero** – En la caja (en vivo) y en Dinero del día: ventas, pagos de fiado, cuotas y otros ingresos, por método y con detalle
+- [x] **Planes por negocio** – Básico, Medio o Total según el tipo de negocio: el administrador principal lo elige y enciende o apaga módulos y funciones de golpe, sin borrar nada; el cliente ve lo que su plan no trae con candado («Disponible en el plan…»); límite de usuarios opcional
+- [x] **Pedidos y órdenes de servicio** – Para pastelerías, confecciones, talleres, servicio técnico y lavanderías: lo que se encarga con fecha de entrega y adelanto (entra a la caja), estados Recibido / En proceso / Listo, aviso por WhatsApp, comprobante de recepción en ticket u hoja A4, y al entregar se cobra solo lo que falta. Rubros nuevos: panadería/pastelería y taller/servicio técnico/lavandería
+- [x] **Documentos A4** – Una plantilla común para hojas A4 con logo, RUC y pie (quién la generó y cuándo); se imprimen o se guardan como PDF desde el navegador, y si el servidor tiene weasyprint se descargan en PDF
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo
 
-Doble clic en `demo.bat` (bodega) o, en una ventana de comandos, `demo.bat pel` (TIE tienda, RES restaurante, ROP ropa, LIB librería, PEL peluquería, ACA academia o gimnasio). Cada negocio tiene su propia base (`db_demo_pel.sqlite3`…), así que cambiar de negocio no borra las demás; `demo.bat pel nuevo` la vuelve a generar con las fechas de hoy. Funciona como las demos de Render (modo demo: la pantalla de ingreso muestra los usuarios de prueba). **Tu base real (`db.sqlite3`) no se toca.**
+Doble clic en `demo.bat` (bodega) o, en una ventana de comandos, `demo.bat pel` (TIE tienda, RES restaurante, ROP ropa, LIB librería, PEL peluquería, ACA academia o gimnasio, PAN panadería, TAL taller). Cada negocio tiene su propia base (`db_demo_pel.sqlite3`…), así que cambiar de negocio no borra las demás; `demo.bat pel nuevo` la vuelve a generar con las fechas de hoy. Funciona como las demos de Render (modo demo: la pantalla de ingreso muestra los usuarios de prueba). **Tu base real (`db.sqlite3`) no se toca.**
 
 Usuarios (clave `demo1234`): `admin` (administrador principal: módulos del sistema), `gerente` (Administración), `cajero`, `vendedor`.
 Para regenerar los datos de un negocio con las fechas de hoy: `demo.bat pel nuevo`.

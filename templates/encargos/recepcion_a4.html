@@ -1,0 +1,38 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}{{ e.numero_str }}{% endblock %}
+{% block tipo_doc %}{% if e.es_servicio %}Orden de servicio{% else %}Pedido{% endif %}{% endblock %}
+{% block numero_doc %}{{ e.numero_str }}{% endblock %}
+{% block fecha_doc %}<div class="nota">Recibido el {{ e.creado|date:"d/m/Y H:i" }}</div>{% endblock %}
+{% block contenido %}
+{% if e.estado == "CAN" %}<p><span class="sello">Cancelado</span> {{ e.motivo_cancelacion }}</p>{% endif %}
+<div class="datos">
+  <div><div class="et">Cliente</div>{{ e.nombre }}</div>
+  <div><div class="et">Celular</div>{{ e.telefono|default:"—" }}</div>
+  <div><div class="et">Entrega</div><strong>{{ e.fecha_entrega|date:"l d/m/Y" }}{% if e.hora_entrega %} · {{ e.hora_entrega|time:"H:i" }}{% endif %}</strong></div>
+  <div><div class="et">Atendió</div>{{ e.creado_por.get_full_name|default:e.creado_por.username }}</div>
+  {% if e.es_servicio and e.tecnico %}<div><div class="et">Quién lo hace</div>{{ e.tecnico }}</div>{% endif %}
+</div>
+{% if e.es_servicio %}
+<h2>Lo que se recibe</h2>
+<div class="caja"><strong>{{ e.equipo|default:"—" }}</strong>{% if e.detalle %}
+{{ e.detalle }}{% endif %}</div>
+{% endif %}
+<h2>{% if e.es_servicio %}Trabajo acordado{% else %}Detalle del pedido{% endif %}</h2>
+<table class="tabla">
+  <thead><tr><th>Descripción</th><th class="r">Cant.</th><th class="r">P. unit.</th><th class="r">Importe</th></tr></thead>
+  <tbody>
+  {% for i in items %}<tr><td>{{ i.descripcion }}{% if i.detalle %}<div class="nota">{{ i.detalle }}</div>{% endif %}</td>
+    <td class="r">{{ i.cantidad|cantidad }}</td><td class="r">{{ i.precio }}</td><td class="r">{{ i.subtotal }}</td></tr>{% endfor %}
+  </tbody>
+  <tfoot>
+    <tr class="total"><td colspan="3">Total</td><td class="r">{{ e.total|soles }}</td></tr>
+    {% for a in adelantos %}<tr><td colspan="3">Adelanto {{ a.fecha|date:"d/m/Y" }} · {{ a.get_metodo_display }}</td><td class="r">− {{ a.monto|soles }}</td></tr>{% endfor %}
+    <tr><td colspan="3">Saldo por pagar al recoger</td><td class="r">{{ e.saldo|soles }}</td></tr>
+  </tfoot>
+</table>
+{% if e.nota %}<p class="nota">Nota: {{ e.nota }}</p>{% endif %}
+<p class="nota">Presente este comprobante para recoger{% if e.es_servicio %} su equipo o prenda{% endif %}. Este documento no es un comprobante de pago.</p>
+<div class="firmas"><div>Cliente</div><div>{{ NEGOCIO_NOMBRE }}</div></div>
+{% endblock %}
+{% block volver %}<a href="{% url 'encargos:detalle' e.pk %}">Volver</a>{% endblock %}

@@ -66,6 +66,6 @@ class AbonoForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from ventas.models import MetodoPago
+        from ventas.models import NO_ES_DINERO, MetodoPago
 
-        self.fields["metodo"].choices = [(k, v) for k, v in MetodoPago.choices if k not in (MetodoPago.CREDITO, MetodoPago.SALDO)]
+        self.fields["metodo"].choices = [(k, v) for k, v in MetodoPago.choices if k not in NO_ES_DINERO]

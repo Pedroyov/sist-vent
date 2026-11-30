@@ -31,21 +31,26 @@ CODIGOS_FUNCIONES = [f[0] for f in FUNCIONES]
 
 # encendido: módulos que vienen activos; opcional: se ofrecen; funciones: las avanzadas que vienen activas
 PERFILES = {
-    Rubro.TIENDA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery"},
+    Rubro.TIENDA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos"},
                    "funciones": {"variantes"}, "nivel_pedido": 1},
-    Rubro.ROPA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery"},
+    Rubro.ROPA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos", "ordenes"},
                  "funciones": {"variantes"}, "nivel_pedido": 1},
-    Rubro.LIBRERIA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery"},
+    Rubro.LIBRERIA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos"},
                      "funciones": {"variantes", "combos"}, "nivel_pedido": 1},
     Rubro.RESTAURANTE: {"encendido": {"mesas", "caja", "reportes"},
-                        "opcional": {"mostrador", "cocina", "delivery", "clientes", "facturacion", "reservas", "compras"},
+                        "opcional": {"mostrador", "cocina", "delivery", "clientes", "facturacion", "reservas", "compras", "pedidos"},
                         "funciones": {"variantes", "combos", "agotados", "menu"}, "nivel_pedido": 2},
     Rubro.PELUQUERIA: {"encendido": {"mostrador", "caja", "clientes", "reportes"}, "opcional": {"facturacion", "cobranzas", "citas", "compras"},
                        "funciones": {"servicios", "variantes"}, "nivel_pedido": 1},
     Rubro.ACADEMIA: {"encendido": {"cobranzas", "clientes", "caja", "reportes"}, "opcional": {"mostrador", "facturacion", "compras"},
                      "funciones": {"servicios"}, "nivel_pedido": 1},
+    Rubro.PANADERIA: {"encendido": {"mostrador", "caja", "reportes", "pedidos"}, "opcional": {"clientes", "facturacion", "compras", "delivery"},
+                      "funciones": {"variantes", "agotados"}, "nivel_pedido": 1},
+    Rubro.TALLER: {"encendido": {"ordenes", "clientes", "caja", "reportes"}, "opcional": {"mostrador", "facturacion", "compras", "delivery", "pedidos"},
+                   "funciones": {"servicios"}, "nivel_pedido": 1},
     Rubro.OTRO: {"encendido": {"mostrador", "caja", "reportes"},
-                 "opcional": {"clientes", "facturacion", "delivery", "mesas", "cocina", "cobranzas", "reservas", "citas", "compras"},
+                 "opcional": {"clientes", "facturacion", "delivery", "mesas", "cocina", "cobranzas", "reservas", "citas", "compras",
+                              "pedidos", "ordenes"},
                  "funciones": {"variantes", "combos", "servicios"}, "nivel_pedido": 1},
 }
 
@@ -134,6 +139,10 @@ def modulo_en_uso(codigo):
         from compras.models import Compra
 
         return Compra.objects.exists()
+    if codigo in ("pedidos", "ordenes"):
+        from encargos.models import Encargo
+
+        return Encargo.objects.filter(tipo=Encargo.Tipo.PEDIDO if codigo == "pedidos" else Encargo.Tipo.SERVICIO).exists()
     return False
 
 

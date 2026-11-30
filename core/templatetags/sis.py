@@ -82,6 +82,15 @@ def whatsapp(telefono):
 
 
 @register.filter
+def clave(diccionario, k):
+    """{{ dic|clave:"x" }} → el valor de la clave (o "" si no está)."""
+    try:
+        return diccionario.get(k, "")
+    except AttributeError:
+        return ""
+
+
+@register.filter
 def index(lista, i):
     """{{ lista|index:0 }} → el elemento i de una lista (o "" si no existe)."""
     try:

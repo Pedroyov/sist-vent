@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block page_title %}{{ titulo }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">{{ titulo }}</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+  <form method="get" class="flex-grow-1" style="min-width: 220px">
+    <div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+      <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Nombre, celular o N°{% if servicio %}, equipo{% endif %}"></div>
+  </form>
+  {% include "partials/exportar.html" %}
+  {% if puede_gestionar %}<a href="{% url 'encargos:nuevo' clase %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>{{ nuevo }}</a>{% endif %}
+</div>
+
+{% if q %}
+<div class="d-flex align-items-center mb-2"><h5 class="mb-0">Resultados de «{{ q }}»</h5><a href="{% url 'encargos:lista' clase %}" class="ms-auto small">Volver</a></div>
+{% else %}
+<ul class="nav nav-pills flex-nowrap overflow-auto mb-3 small no-print">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'abiertos' %}active{% endif %}" href="?ver=abiertos">Por entregar <span class="badge text-bg-light border">{{ c.abiertos }}</span></a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'hoy' %}active{% endif %}" href="?ver=hoy">Para hoy <span class="badge text-bg-light border">{{ c.hoy }}</span></a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'listos' %}active{% endif %}" href="?ver=listos">Listos <span class="badge text-bg-light border">{{ c.listos }}</span></a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'atrasados' %}active{% endif %}" href="?ver=atrasados">Atrasados {% if c.atrasados %}<span class="badge text-bg-danger">{{ c.atrasados }}</span>{% endif %}</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'cerrados' %}active{% endif %}" href="?ver=cerrados">Entregados y cancelados</a></li>
+</ul>
+{% endif %}
+
+<div class="card">
+  {% if encargos %}
+  <ul class="list-group list-group-flush">
+    {% for e in encargos %}
+    <li class="list-group-item py-3 {% if not e.abierto %}bg-body-tertiary{% endif %}">
+      <div class="d-flex gap-3">
+        <div class="text-center" style="min-width: 3.4rem">
+          <div class="fw-bold lh-1 {% if e.es_atrasado %}text-danger{% elif e.fecha_entrega == hoy %}text-primary{% endif %}" style="font-size: 1.5rem">{{ e.fecha_entrega|date:"j" }}</div>
+          <div class="small text-uppercase {% if e.fecha_entrega == hoy %}text-primary fw-semibold{% else %}text-body-secondary{% endif %}">{% if e.fecha_entrega == hoy %}hoy{% else %}{{ e.fecha_entrega|date:"D" }}{% endif %}</div>
+          {% if e.hora_entrega %}<div class="small text-body-secondary">{{ e.hora_entrega|time:"H:i" }}</div>{% endif %}
+        </div>
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{% url 'encargos:detalle' e.pk %}" class="fw-semibold text-decoration-none">{{ e.nombre }}</a>
+            <span class="small text-body-secondary">{{ e.numero_str }}</span>
+            {% include "encargos/partials/estado.html" %}
+            {% if e.es_atrasado %}<span class="badge text-bg-danger">Atrasado</span>{% endif %}
+          </div>
+          {% if e.equipo %}<div class="small text-truncate">{{ e.equipo }}</div>{% endif %}
+          <div class="small text-body-secondary">Total {{ e.total|soles }}{% if e.adelantado %} · adelantó {{ e.adelantado|soles }}{% endif %}{% if e.abierto and e.saldo %} · <span class="text-body-emphasis fw-semibold">falta {{ e.saldo|soles }}</span>{% endif %}{% if e.tecnico %} · {{ e.tecnico }}{% endif %}</div>
+          {% if e.abierto %}<div class="d-flex flex-wrap gap-1 mt-2 no-print">
+            {% if puede_gestionar and e.estado != "LIS" %}
+            <form method="post" action="{% url 'encargos:estado' e.pk %}">{% csrf_token %}<input type="hidden" name="next" value="lista"><input type="hidden" name="ver" value="{{ ver }}">
+              {% if e.estado == "PEN" %}<button name="estado" value="PRO" class="btn btn-sm btn-outline-secondary">En proceso</button>{% endif %}
+              <button name="estado" value="LIS" class="btn btn-sm btn-outline-success"><i class="bi bi-check2"></i> Listo</button></form>
+            {% endif %}
+            {% if e.wa %}<a href="{{ e.wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success"><i class="bi bi-whatsapp"></i> Avisar</a>{% endif %}
+            {% if puede_cobrar and e.estado == "LIS" %}<a href="{% url 'encargos:entregar' e.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-right"></i> Entregar</a>{% endif %}
+          </div>{% endif %}
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card-body text-center text-body-secondary py-5"><i class="bi bi-{% if servicio %}tools{% else %}bag-check{% endif %} fs-1 d-block mb-2"></i>
+    {% if q %}No se encontró nada.{% elif ver == "cerrados" %}Todavía no hay entregados ni cancelados.{% else %}No hay nada por entregar aquí.{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

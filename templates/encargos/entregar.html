@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Entregar {{ e.numero_str }}{% endblock %}
+{% block page_title %}Entregar {{ e.numero_str }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'encargos:lista' clase %}">{{ titulo }}</a></li><li class="breadcrumb-item"><a href="{% url 'encargos:detalle' e.pk %}">{{ e.numero_str }}</a></li><li class="breadcrumb-item active">Entregar</li>{% endblock %}
+{% block content %}
+<div class="row"><div class="col-lg-7 col-xl-6">
+<form method="post" class="card card-outline card-primary mb-4" id="f-entregar">{% csrf_token %}<input type="hidden" name="token" value="{{ token }}">
+  <div class="card-body">
+    {% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
+    <div class="fw-semibold mb-2">{{ e.nombre }}{% if e.equipo %} · {{ e.equipo }}{% endif %}</div>
+    <ul class="list-group mb-3">
+      {% for i in items %}<li class="list-group-item d-flex small"><span class="me-auto pe-2">{{ i.cantidad|cantidad }} × {{ i.descripcion }}</span>{{ i.subtotal|soles }}</li>{% endfor %}
+      <li class="list-group-item d-flex"><span class="me-auto">Total</span><strong>{{ e.total|soles }}</strong></li>
+      {% if e.adelantado %}<li class="list-group-item d-flex text-success"><span class="me-auto">Ya adelantó</span>− {{ e.adelantado|soles }}</li>{% endif %}
+      <li class="list-group-item d-flex fs-4"><span class="me-auto">A cobrar</span><strong>{{ e.saldo|soles }}</strong></li>
+    </ul>
+    {% if e.saldo %}
+    <label class="form-label">Cómo paga</label>
+    <div class="d-flex flex-wrap gap-1 mb-3">{% for k, n in metodos %}<input type="radio" class="btn-check" name="metodo" value="{{ k }}" id="m-{{ k }}" {% if forloop.first %}checked{% endif %}><label class="btn btn-outline-primary" for="m-{{ k }}">{{ n }}</label>{% endfor %}</div>
+    <div class="row g-2">
+      <div class="col-6" id="c-recibido"><label class="form-label" for="monto">Recibe</label>
+        <input type="number" name="monto" id="monto" step="0.10" min="0" inputmode="decimal" class="form-control form-control-lg text-end" value="{{ e.saldo|stringformat:'s' }}" data-saldo="{{ e.saldo|stringformat:'s' }}"></div>
+      <div class="col-6 d-flex align-items-end"><div class="fs-5 mb-2" id="vuelto"></div></div>
+      <div class="col-12 d-none" id="c-ref"><input name="referencia" class="form-control" placeholder="N° de operación" maxlength="60"></div>
+    </div>
+    {% else %}
+    <div class="alert alert-success py-2 mb-0"><i class="bi bi-check-circle me-1"></i>Está pagado completo con el adelanto.</div>
+    {% endif %}
+  </div>
+  <div class="card-footer d-flex gap-2 justify-content-end">
+    <a href="{% url 'encargos:detalle' e.pk %}" class="btn btn-outline-secondary">Volver</a>
+    <button class="btn btn-primary"><i class="bi bi-box-arrow-right me-1"></i>Entregar{% if e.saldo %} y cobrar{% endif %}</button>
+  </div>
+</form>
+</div></div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var monto = document.getElementById("monto"); if (!monto) return;
+  var saldo = parseFloat(monto.dataset.saldo), v = document.getElementById("vuelto"), ref = document.getElementById("c-ref");
+  function revisar() {
+    var m = document.querySelector("[name=metodo]:checked"), efe = m && m.value === "EFE";
+    if (!efe) monto.value = saldo.toFixed(2);
+    monto.readOnly = !efe;
+    ref.classList.toggle("d-none", efe);
+    var r = parseFloat(String(monto.value).replace(",", ".")) || 0;
+    v.textContent = efe && r > saldo ? "Vuelto S/ " + (r - saldo).toFixed(2) : "";
+  }
+  document.querySelectorAll("[name=metodo]").forEach(function (x) { x.addEventListener("change", revisar); });
+  monto.addEventListener("input", revisar); revisar();
+  document.getElementById("f-entregar").addEventListener("submit", function () { this.querySelector("button:not([type=button])").disabled = true; });
+})();
+</script>
+{% endblock %}

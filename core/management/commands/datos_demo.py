@@ -57,7 +57,14 @@ class Command(BaseCommand):
             a.modulos_inactivos = [m for m in a.modulos_inactivos if m != "citas"]
         elif "citas" not in a.modulos_inactivos:
             a.modulos_inactivos.append("citas")
-        if rubro in (Rubro.TIENDA, Rubro.ROPA, Rubro.LIBRERIA, Rubro.RESTAURANTE):  # quien compra mercadería o insumos registra sus compras
+        encargos = {Rubro.PANADERIA: "pedidos", Rubro.TALLER: "ordenes"}.get(rubro)
+        a.modulos_inactivos = [m for m in a.modulos_inactivos if m != encargos]
+        for m in ("pedidos", "ordenes"):
+            if m != encargos and m not in a.modulos_inactivos:
+                a.modulos_inactivos.append(m)
+        if rubro == Rubro.TALLER:  # el taller recibe y cobra con sus clientes
+            a.modulos_inactivos = [m for m in a.modulos_inactivos if m != "clientes"]
+        if rubro in (Rubro.TIENDA, Rubro.ROPA, Rubro.LIBRERIA, Rubro.RESTAURANTE, Rubro.PANADERIA):  # quien compra mercadería o insumos registra sus compras
             a.modulos_inactivos = [m for m in a.modulos_inactivos if m != "compras"]
         elif "compras" not in a.modulos_inactivos:
             a.modulos_inactivos.append("compras")
@@ -128,6 +135,10 @@ class Command(BaseCommand):
         from personal.demo import cargar_personal
 
         cargar_personal(rubro)  # después de las mesas: ahí se crea el usuario del mozo
+        if rubro in (Rubro.PANADERIA, Rubro.TALLER):
+            from encargos.demo import cargar_encargos
+
+            cargar_encargos(rubro)  # después del personal: el técnico de las órdenes
         from facturacion.demo import cargar_comprobantes
 
         cargar_comprobantes()

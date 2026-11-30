@@ -207,7 +207,7 @@ def registrar_abono(cliente, monto, metodo, usuario, nota="", referencia=""):
         raise ClienteError("Monto no válido.")
     if monto <= 0:
         raise ClienteError("El monto debe ser mayor que cero.")
-    if metodo not in MetodoPago.values or metodo == MetodoPago.CREDITO:
+    if metodo not in MetodoPago.values or metodo in (MetodoPago.CREDITO, MetodoPago.ADELANTO):
         raise ClienteError("Método de pago no válido.")
     from ventas.servicios import falta_operacion
 
@@ -420,8 +420,18 @@ def historial(telefono=None, cliente=None):
                 p = Persona.objects.filter(pk=pid, activo=True).first()
                 if p:
                     datos["preferido"] = {"id": p.pk, "nombre": p.nombre, "veces": n, "de": sum(veces.values())}
+    if "pedidos" in modulos or "ordenes" in modulos:
+        from encargos.models import Encargo
+
+        f = _filtro_tel("telefono", telefono)
+        if f:
+            qs = Encargo.objects.filter(**f).exclude(estado=Encargo.Estado.CANCELADO)
+            datos["encargos"] = qs.count()
+            ultimo = qs.order_by("-creado").first()
+            if ultimo:
+                ultimos.append((ultimo.creado, ultimo.nombre))
     datos["no_vino"] = datos["no_vino_reservas"] + datos["no_vino_citas"]
     if not datos["nombre"] and ultimos:
         datos["nombre"] = max(ultimos, key=lambda x: x[0])[1]
-    datos["conocido"] = bool(cliente or datos["pedidos"] or datos["reservas"] or datos["citas"])
+    datos["conocido"] = bool(cliente or datos["pedidos"] or datos["reservas"] or datos["citas"] or datos.get("encargos"))
     return datos

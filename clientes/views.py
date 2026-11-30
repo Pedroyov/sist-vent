@@ -270,7 +270,7 @@ def buscar(request):
 
 
 @permiso_requerido("clientes.ver", "delivery.atender", "reservas.gestionar", "citas.gestionar", "citas.agendar_propias",
-                   "cobranzas.inscribir", "ventas.vender")
+                   "cobranzas.inscribir", "ventas.vender", "pedidos.gestionar", "ordenes.gestionar")
 def celular(request):
     """Por el celular: quién es y todo lo que hizo (pedidos, reservas, citas, si no vino, si debe). Lo usan todos los módulos."""
     from django.http import JsonResponse

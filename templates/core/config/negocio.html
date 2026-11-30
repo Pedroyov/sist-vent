@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags %}
+{% load crispy_forms_tags sis %}
 
 {% block title %}Datos del negocio{% endblock %}
 {% block page_title %}Datos del negocio{% endblock %}
@@ -82,13 +82,16 @@
         <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-puzzle me-1"></i> Funciones</h3></div>
         <div class="card-body">
           <p class="small text-body-secondary">{{ form.funciones.help_text }} Al cambiar el tipo de negocio se marcan las que suele usar.</p>
-          {% for c in form.funciones %}
-          <div class="form-check mb-2">
-            {{ c.tag }}
+          {% if c.plan %}<p class="small mb-3"><i class="bi bi-award me-1 text-primary"></i>Plan <strong>{{ c.get_plan_display }}</strong>{% if c.usuarios_max %} · hasta {{ c.usuarios_max }} usuarios{% endif %}</p>{% endif %}
+          {% for c in form.funciones %}{% with bloq=form.bloqueadas|clave:c.data.value %}
+          <div class="form-check mb-2{% if bloq %} opacity-75{% endif %}">
+            {% if bloq %}<input type="checkbox" class="form-check-input" id="{{ c.id_for_label }}" {% if c.data.selected %}checked{% endif %} disabled>
+            {% else %}{{ c.tag }}{% endif %}
             <label class="form-check-label" for="{{ c.id_for_label }}"><strong>{{ c.choice_label }}</strong>
+              {% if bloq %}<span class="badge text-bg-light border ms-1"><i class="bi bi-lock me-1"></i>Disponible en el plan {{ bloq }}</span>{% endif %}
               <span class="d-block small text-body-secondary">{% for k, t in form.explicacion_funciones.items %}{% if k == c.data.value %}{{ t }}{% endif %}{% endfor %}</span></label>
           </div>
-          {% endfor %}
+          {% endwith %}{% endfor %}
         </div>
       </div>
       {% if form.nivel_pedido or P.mod_delivery %}
