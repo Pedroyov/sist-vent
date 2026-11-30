@@ -22,6 +22,9 @@ AYUDA = {
         "Métodos de pago que aceptas, descuentos, propina, días para devolver y para pagar el fiado.",
         "Papel de la ticketera (80, 76, 58 mm u hoja A4) y Funciones (variantes, combos, promociones…).",
         "Cambiar el tipo de negocio no enciende módulos: eso lo hace el administrador principal."], "3.1"),
+    "reservar_qr": ("Página para reservar", "El enlace y el QR de la página donde tus clientes piden cita o reservan mesa, sin usuario.", [
+        "Pega el enlace en tu WhatsApp, Instagram o Facebook; imprime el QR para el mostrador.",
+        "Lo que piden llega «Por confirmar» a Citas o Reservas: confírmalo por WhatsApp."], "16.8"),
     "core:modulos": ("Módulos", "Enciende o apaga partes enteras del sistema (mesas, caja, clientes, facturación…). Solo el administrador principal.", [
         "«Usar lo recomendado» deja los módulos típicos de tu tipo de negocio.",
         "Un módulo con datos no se apaga solo: así no se pierde nada."], "3.4"),
@@ -88,6 +91,13 @@ AYUDA = {
     "productos:promocion_nueva": ("Nueva promoción", "Crea una promoción.", [
         "Elige el tipo, en qué productos o categorías y cuándo vale (fechas, días, horario)."], "4.12"),
     "productos:promocion_editar": ("Editar promoción", "Cambia o desactiva una promoción (no se borra).", [], "4.12"),
+    "productos:etiquetas": ("Etiquetas con código de barras", "Imprime etiquetas con nombre, precio y código para pegar en los productos.", [
+        "Marca cuántas de cada producto y elige el tamaño: hoja A4 o rollo de etiquetas.",
+        "«Darles un código» crea uno a los que no tienen (empieza con 20, solo sirve en tu negocio).",
+        "El lector de Vender lee estas etiquetas igual que las de fábrica."], "4.15"),
+    "productos:vencimientos": ("Vencimientos", "Los lotes vencidos y los que vencen pronto, para venderlos primero o darlos de baja.", [
+        "Rojo: ya venció. Amarillo: vence en los próximos días.",
+        "«Dar de baja» saca del stock lo vencido (queda como merma en Movimientos)."], "4.16"),
     # --- Vender ---
     "ventas:pos": ("Vender", "El punto de venta: arma la venta y cóbrala.", [
         "Busca por nombre o lee el código de barras; toca para agregar.",
@@ -167,7 +177,11 @@ AYUDA = {
     # --- Clientes ---
     "clientes:lista": ("Clientes", "Tus clientes, lo que deben y con qué lista de precios compran.", [
         "Filtra los que deben o tienen fiado vencido; baja en Excel.",
-        "Toca uno para ver su ficha y registrar pagos."], "12.1"),
+        "Toca uno para ver su ficha y registrar pagos.",
+        "«No volvieron»: los que venían y hace tiempo no vienen, para invitarlos por WhatsApp."], "12.1"),
+    "clientes:no_vuelven": ("No volvieron", "Clientes que venían (2 veces o más) y hace tiempo no vienen: compras, citas, ingresos, pedidos o reservas.", [
+        "Elige desde hace cuánto: 30, 60, 90 días o 6 meses.",
+        "«Invitar» abre WhatsApp con un saludo listo (y el enlace para reservar, si lo usas)."], "12.7"),
     "clientes:nuevo": ("Nuevo cliente", "Registra un cliente (para fiar, facturar o recordarlo).", [
         "Con RUC, el sistema valida el número.",
         "Límite y días para pagar si se le fía."], "12.1"),
@@ -196,7 +210,8 @@ AYUDA = {
         "Inscribe a alguien nuevo en un plan."], "15.1"),
     "cobranzas:inscritos": ("Inscritos", "Todas las personas inscritas y su situación; se baja en Excel.", [], "15.6"),
     "cobranzas:morosos": ("Morosos", "Quién debe cuotas vencidas, con recordatorio por WhatsApp.", [], "15.7"),
-    "cobranzas:planes": ("Planes", "Los planes (mensualidad, curso, membresía) con su precio y cuotas.", [], "15.2"),
+    "cobranzas:planes": ("Planes", "Los planes (mensualidad, curso, membresía) con su precio y cuotas.", [
+        "Paquete de sesiones (5 masajes, 10 terapias): pago único, con sesiones y el servicio."], "15.2"),
     "cobranzas:reporte": ("Reporte de cobranzas", "Lo cobrado y lo pendiente del periodo; se imprime o baja en Excel.", [], "15.9"),
     "cobranzas:ingreso": ("Ingreso de socios", "En la puerta: busca al socio por DNI, nombre o el QR de su carné y mira si puede entrar.", [
         "Verde: al día, pulsa «Registrar ingreso». Amarillo: vence pronto o está en tolerancia. Rojo: venció, debe o ya usó sus clases.",
@@ -204,28 +219,32 @@ AYUDA = {
         "«Dejar pasar igual» pide un motivo y queda en la bitácora.",
     ], "15.10"),
     "cobranzas:cuenta": ("Cuenta de la persona", "Sus cuotas, pagos y lo que debe.", [
-        "Cobrar una o varias cuotas; imprimir recibo."], "15.5"),
+        "Cobrar una o varias cuotas; imprimir recibo.",
+        "Con un paquete de sesiones: «Registrar sesión» descuenta una y muestra cuántas le quedan."], "15.5"),
     # --- Reservas y citas ---
     "reservas:agenda": ("Reservas", "Las reservas del día y de los próximos días.", [
         "Nueva reserva con el celular del cliente; confírmala por WhatsApp.",
         "Cuando llegan, «Llegó» abre su mesa. Baja el día en Excel o imprímelo."], "16.1"),
     "reservas:nueva": ("Nueva reserva", "Toma una reserva: día, hora, personas y mesa.", [], "16.2"),
-    "encargos:lista": ("Pedidos y órdenes", "Lo que se encargó con fecha de entrega: pedidos (tortas, confecciones) u órdenes de servicio (reparaciones, costura, lavado).", [
+    "encargos:lista": ("Pedidos, órdenes y cotizaciones", "Lo que se encargó con fecha de entrega (pedidos, órdenes de servicio) y los presupuestos (cotizaciones).", [
+        "Cotizaciones: vigentes, vencidas y vendidas; desde una se vende o se pasa a pedido.",
         "Arriba: por entregar, para hoy, listos y atrasados.",
         "Marca «En proceso» y «Listo»; con «Avisar» le llega el WhatsApp de que ya puede recoger.",
         "«Entregar» cobra solo lo que falta: el adelanto ya está en la caja."], "19.1"),
-    "encargos:nuevo": ("Nuevo pedido u orden", "Anota al cliente, la fecha de entrega, lo acordado y, si deja, el adelanto.", [
+    "encargos:nuevo": ("Nuevo pedido, orden o cotización", "Anota al cliente, la fecha (de entrega o hasta cuándo vale la cotización) y lo acordado.", [
         "Con el celular, el nombre sale solo si ya es cliente.",
         "El precio se puede cambiar: vale lo acordado con el cliente.",
         "Al guardar, entrega el comprobante de recepción (ticket u hoja A4)."], "19.2"),
     "encargos:editar": ("Cambiar pedido u orden", "Corrige la fecha, el detalle o lo acordado mientras no se entregue.", [
         "El total no puede quedar por debajo de lo ya adelantado."], "19.2"),
-    "encargos:detalle": ("Pedido u orden", "Todo el encargo: estado, lo acordado, adelantos y comprobante.", [
+    "encargos:detalle": ("Pedido, orden o cotización", "Todo el encargo: estado, lo acordado, adelantos y comprobante.", [
         "Cambia el estado con los botones Recibido, En proceso y Listo.",
-        "Agrega otro adelanto o anula uno mal cobrado (con motivo).",
-        "Cancelar: devuelve el adelanto o el negocio se lo queda."], "19.3"),
+        "Agrega otro adelanto (con boleta o factura, si lo usas) o anula uno mal cobrado (con motivo).",
+        "Cancelar: devolver el adelanto, dejarlo como saldo a favor del cliente o que el negocio se lo quede.",
+        "Cotización: envíala por WhatsApp, véndela o pásala a pedido."], "19.3"),
     "encargos:entregar": ("Entregar", "Registra la venta por el total: lo adelantado ya está en la caja y aquí se cobra el resto.", [
-        "El stock de los productos sale al entregar."], "19.4"),
+        "El stock de los productos sale al entregar.",
+        "Puedes dar boleta o factura (descuenta las de los adelantos) y fiar lo que falta a un cliente registrado."], "19.4"),
     "citas:agenda": ("Agenda de citas", "Las citas del día por persona que atiende.", [
         "Toca un espacio libre para agendar; toca una cita para confirmarla, atenderla o cobrarla.",
         "Baja el día en Excel."], "17.2"),
@@ -234,7 +253,8 @@ AYUDA = {
     "citas:nueva": ("Nueva cita", "Agenda una cita: servicio, quién atiende, día y hora.", [], "17.3"),
     "citas:horarios": ("Horarios", "Los días y horas en que atiende cada persona, y sus ausencias.", [], "17.1"),
     "citas:por_cobrar": ("Servicios por cobrar", "Lo que ya se atendió y falta cobrar en caja.", [
-        "«Cobrar» lleva los servicios a Vender; «Ya cobrado» si se cobró aparte."], "17.5"),
+        "«Cobrar» lleva los servicios a Vender; «Ya cobrado» si se cobró aparte.",
+        "«Con su paquete» usa una sesión del paquete que ya pagó (Cobranzas): no pasa por caja."], "17.5"),
     # --- Compras ---
     "compras:lista": ("Compras", "Las compras a proveedores del periodo, con lo pagado y lo que falta.", [
         "Nueva compra suma el stock y actualiza el costo promedio.",

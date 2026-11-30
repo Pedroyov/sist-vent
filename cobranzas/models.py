@@ -75,6 +75,9 @@ class Plan(models.Model):
         "clases o ingresos por periodo", default=0, validators=[MaxValueValidator(999)],
         help_text="Con Control de ingreso: cuántas veces puede entrar en cada periodo pagado (12 clases al mes, paquete de 10). "
                   "0 = sin límite.")
+    servicio = models.ForeignKey("productos.Variante", on_delete=models.SET_NULL, null=True, blank=True, related_name="paquetes",
+                                 verbose_name="servicio del paquete",
+                                 help_text="Paquete de sesiones: cada cita de este servicio usa una.")
     descripcion = models.CharField("descripción", max_length=200, blank=True, help_text="Horario, sede o lo que incluye.")
     activo = models.BooleanField(default=True, help_text="Si lo desactivas, ya no se puede inscribir a nadie nuevo (los inscritos siguen).")
     orden = models.PositiveSmallIntegerField(default=0)

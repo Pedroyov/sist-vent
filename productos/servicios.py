@@ -8,10 +8,12 @@ from .models import CERO, MovimientoStock, Variante
 T = MovimientoStock.Tipo
 
 
-def mover_stock(variante, cantidad, tipo, usuario=None, nota="", costo_unitario=None, referencia=""):
+def mover_stock(variante, cantidad, tipo, usuario=None, nota="", costo_unitario=None, referencia="", lote=None, de_lote=None):
     """Suma (o resta, si es negativa) la cantidad al stock y lo anota en el kardex.
     El stock puede quedar negativo: es mejor dejar vender y corregir con un conteo que trabar la caja.
-    Un ingreso con costo actualiza el costo por promedio ponderado (lo que ya había a su costo + lo que entra al suyo)."""
+    Un ingreso con costo actualiza el costo por promedio ponderado (lo que ya había a su costo + lo que entra al suyo).
+    Productos que se vencen: `lote` = {"codigo", "vence"} crea el lote de lo que entra; las salidas descuentan primero del
+    lote que vence antes (o de `de_lote`, para dar de baja uno vencido)."""
     cantidad = Decimal(cantidad)
     with transaction.atomic():
         v = Variante.objects.select_for_update().select_related("producto").get(pk=variante.pk)
@@ -26,6 +28,8 @@ def mover_stock(variante, cantidad, tipo, usuario=None, nota="", costo_unitario=
             variante=v, tipo=tipo, cantidad=cantidad, saldo=v.stock, costo_unitario=costo_unitario,
             nota=nota[:200], referencia=referencia[:60], usuario=usuario,
         )
+        if v.producto.vence:
+            _lotes(v, cantidad, mov, lote, de_lote)
         if tipo in (T.AJUSTE, T.SALIDA):
             from core.bitacora import anotar
 
@@ -37,6 +41,50 @@ def mover_stock(variante, cantidad, tipo, usuario=None, nota="", costo_unitario=
     if "costo" in campos:
         variante.costo = v.costo
     return mov
+
+
+def _lotes(v, cantidad, mov, lote=None, de_lote=None):
+    """Lleva los lotes junto con el stock. Entra con lote: lote nuevo. Sale: primero `de_lote`, luego el que vence antes.
+    Vuelve algo sin lote (una venta anulada, una devolución): regresa al lote que vence antes (de donde salió)."""
+    from .models import Lote
+
+    if cantidad > 0 and lote and lote.get("vence"):
+        Lote.objects.create(variante=v, codigo=str(lote.get("codigo") or "")[:40], vence=lote["vence"], inicial=cantidad,
+                            cantidad=cantidad, movimiento=mov)
+        return
+    lotes = list(Lote.objects.select_for_update().filter(variante=v).order_by("vence", "id"))
+    if not lotes:
+        return
+    if cantidad > 0:
+        destino = next((l for l in lotes if l.cantidad < l.inicial), lotes[0])
+        destino.cantidad += cantidad
+        destino.save(update_fields=["cantidad"])
+        return
+    falta = -cantidad
+    if de_lote is not None:
+        lotes.sort(key=lambda l: l.pk != de_lote.pk)
+    for l in lotes:
+        if falta <= 0:
+            break
+        if l.cantidad <= 0:
+            continue
+        toma = min(l.cantidad, falta)
+        l.cantidad -= toma
+        falta -= toma
+        l.save(update_fields=["cantidad"])
+
+
+def por_vencer(dias=30, hoy=None):
+    """Lotes con algo que queda y que vencen dentro de `dias` (o ya vencieron), el más urgente primero."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from .models import Lote
+
+    hoy = hoy or timezone.localdate()
+    return (Lote.objects.filter(cantidad__gt=0, vence__lte=hoy + timedelta(days=dias), variante__activa=True, variante__producto__activo=True)
+            .select_related("variante__producto").order_by("vence", "id"))
 
 
 def costo_promedio(stock, costo, cantidad, costo_nuevo):

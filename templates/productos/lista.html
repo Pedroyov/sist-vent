@@ -13,6 +13,7 @@
   {% endif %}
   <a href="{% url 'productos:exportar' %}?{{ query.urlencode }}" id="btn-exportar" class="btn btn-outline-success ms-sm-auto"><i class="bi bi-file-earmark-excel me-1"></i>Exportar</a>
   <a href="{% url 'productos:inventario' %}?{{ query.urlencode }}" id="btn-inventario" class="btn btn-outline-secondary" title="Inventario en hoja A4 / PDF"><i class="bi bi-file-earmark-pdf me-1"></i>Inventario</a>
+  <a href="{% url 'productos:etiquetas' %}?{{ query.urlencode }}" id="btn-etiquetas" class="btn btn-outline-secondary" title="Etiquetas de precio con código de barras"><i class="bi bi-upc-scan me-1"></i>Etiquetas</a>
 </div>
 
 {% if n_reponer and f.estado != "reponer" %}
@@ -73,6 +74,7 @@
     var params = new URLSearchParams(new FormData(document.getElementById("filtros")));
     document.getElementById("btn-exportar").href = "{% url 'productos:exportar' %}?" + params.toString();
     document.getElementById("btn-inventario").href = "{% url 'productos:inventario' %}?" + params.toString();
+    document.getElementById("btn-etiquetas").href = "{% url 'productos:etiquetas' %}?" + params.toString();
   });
   // Lectora de código de barras: escribe el código y da Enter. Si hay un solo resultado, abre el producto.
   document.getElementById("q").addEventListener("keydown", function (e) {

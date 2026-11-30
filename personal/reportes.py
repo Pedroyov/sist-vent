@@ -1,8 +1,8 @@
 """Reporte de Personal: uno solo para todos los negocios.
 
 Junta lo que hace cada persona según los módulos que use el negocio:
-- **Cobró en caja** (siempre): todo lo que cobró con su usuario: ventas, y también cuotas (Cobranzas) y pagos de
-  deudas (Clientes), con el detalle de cada uno y el ticket promedio de sus ventas.
+- **Cobró en caja** (siempre): todo lo que cobró con su usuario: ventas, y también cuotas (Cobranzas), pagos de
+  deudas (Clientes) y adelantos de pedidos y órdenes (Encargos), con el detalle de cada uno y el ticket promedio de sus ventas.
 - **Atendió** (Mesas o la función «Quién atendió»): ventas que atendió como mozo o vendedor, y las propinas.
 - **Servicios** (Citas): servicios hechos, clientes, sin cita, no vino, ocupación y lo que más hizo; y el **tiempo real por
   servicio** (solo lo que se marcó con Empezar y Terminar, con un solo servicio en esa atención) frente al del catálogo.
@@ -28,6 +28,7 @@ CERO = Decimal("0")
 def _fila(clave, nombre, persona=None):
     return {"clave": clave, "nombre": nombre, "persona": persona, "color": persona.color if persona else "#adb5bd",
             "cobro_n": 0, "cobro": CERO, "ventas_n": 0, "ventas": CERO, "cuotas_n": 0, "cuotas": CERO, "deudas_n": 0, "deudas": CERO,
+            "adelantos_n": 0, "adelantos": CERO,
             "atendio_n": 0, "atendio": CERO, "propinas": CERO,
             "servicios": 0, "servicios_total": CERO, "clientes": set(), "sin_cita": 0, "no_vino": 0, "minutos": 0,
             "por_servicio": Counter(), "entregas": 0}
@@ -95,6 +96,10 @@ def reporte(desde, hasta, modulos, comisiones=False, atendio=False):
         from clientes.models import Abono
 
         cobros.append(("deudas", Abono))
+    if "pedidos" in modulos or "ordenes" in modulos:
+        from encargos.models import Adelanto
+
+        cobros.append(("adelantos", Adelanto))
     for campo, modelo in cobros:
         for p in (modelo.objects.filter(anulado=False, **dias("fecha", desde, hasta)).exclude(metodo__in=["INC", "DEV"])
                   .select_related("usuario")):  # incobrables y devoluciones no son dinero cobrado
@@ -150,8 +155,8 @@ def reporte(desde, hasta, modulos, comisiones=False, atendio=False):
 
     lista = []
     for f in filas.values():
-        f["cobro_n"] = f["ventas_n"] + f["cuotas_n"] + f["deudas_n"]
-        f["cobro"] = f["ventas"] + f["cuotas"] + f["deudas"]
+        f["cobro_n"] = f["ventas_n"] + f["cuotas_n"] + f["deudas_n"] + f["adelantos_n"]
+        f["cobro"] = f["ventas"] + f["cuotas"] + f["deudas"] + f["adelantos"]
         f["promedio"] = (f["ventas"] / f["ventas_n"]).quantize(Decimal("0.01")) if f["ventas_n"] else None
         f["clientes"] = len(f["clientes"])
         f["top"] = f["por_servicio"].most_common(3)
@@ -166,7 +171,7 @@ def reporte(desde, hasta, modulos, comisiones=False, atendio=False):
     maximo = max((f["generado"] or f["cobro"] for f in lista), default=0) or 1
     for f in lista:
         f["pct"] = round(float(f["generado"] or f["cobro"]) / float(maximo) * 100, 1)
-    ver = {"cuotas": "cobranzas" in modulos, "deudas": "clientes" in modulos, "atendio": con_atendio, "propinas": "mesas" in modulos, "servicios": "citas" in modulos,
+    ver = {"cuotas": "cobranzas" in modulos, "deudas": "clientes" in modulos, "adelantos": "pedidos" in modulos or "ordenes" in modulos, "atendio": con_atendio, "propinas": "mesas" in modulos, "servicios": "citas" in modulos,
            "ocupacion": "citas" in modulos and ocupacion, "entregas": "delivery" in modulos, "comisiones": comisiones}
     return {"filas": lista, "ver": ver, "tabla": tabla, "columnas": columnas, "tiempos": tiempos,
             "servicios": sum(f["servicios"] for f in lista), "generado": sum((f["generado"] for f in lista), CERO),

@@ -386,3 +386,69 @@ class GimnasioTests(Base):
         beca.refresh_from_db()
         self.assertEqual((ana.precio, beca.precio), (D("100"), D("70")))
         self.assertEqual(ana.cuotas.get(numero=1).monto, D("100"))  # vence hoy y no se pagó: ya con el precio nuevo
+
+
+class PaquetesTests(Base):
+    """Paquete de sesiones (5 masajes): cada sesión se descuenta en la cuenta del cliente o al cobrar su cita."""
+
+    def setUp(self):
+        super().setUp()
+        from productos.models import Producto
+        from productos.servicios import asegurar_variante_unica
+
+        masaje = Producto.objects.create(nombre="Masaje", tipo=Producto.Tipo.SERVICIO, precio=D("60"), maneja_stock=False, duracion_min=60)
+        self.masaje = asegurar_variante_unica(masaje)
+        self.paq = Plan.objects.create(nombre="5 masajes", precio=D("250"), frecuencia=Plan.Frecuencia.UNICO, duracion_dias=90,
+                                       clases=5, servicio=self.masaje)
+        self.insc = inscribir(self.ana, self.paq, self.cajero)
+        cobrar(self.ana, [q.pk for q in pendientes(self.ana)], D("250"), "EFE", self.cajero)
+
+    def test_usar_sesiones_varias_el_mismo_dia_y_se_acaba(self):
+        from .servicios import paquete_para, usar_sesion
+
+        self.assertEqual(paquete_para(self.ana, self.masaje).quedan, 5)
+        for _ in range(5):
+            usar_sesion(self.insc, self.cajero)
+        self.assertIsNone(paquete_para(self.ana, self.masaje))
+        with self.assertRaises(CobranzaError):
+            usar_sesion(self.insc, self.cajero)
+
+    def test_por_cobrar_con_paquete_sin_venta(self):
+        from datetime import time
+
+        from citas.models import Cita
+        from personal.models import Persona
+
+        p = Persona.objects.create(nombre="Rosa")
+        c = Cita.objects.create(profesional=p, fecha=self.hoy, inicio=time(10), fin=time(11), servicio=self.masaje,
+                                servicio_nombre="Masaje", nombre=self.ana.nombre, cliente=self.ana, estado=Cita.Estado.ATENDIDA, creada_por=self.cajero)
+        self.client.force_login(self.cajero)
+        self.assertContains(self.client.get(reverse("citas:por_cobrar")), "Con su paquete (quedan 5)")
+        self.client.post(reverse("citas:con_paquete", args=[c.pk]))
+        c.refresh_from_db()
+        self.assertTrue(c.cobrada)
+        self.assertIsNone(c.venta)
+        self.assertEqual(self.insc.asistencias.count(), 1)
+        # sin Cobranzas no aparece: todo se cobra en Vender
+        a = Ajustes.cargar()
+        a.modulos_inactivos = ["cobranzas"]
+        a.save()
+        c2 = Cita.objects.create(profesional=p, fecha=self.hoy, inicio=time(12), fin=time(13), servicio=self.masaje,
+                                servicio_nombre="Masaje", nombre=self.ana.nombre, cliente=self.ana, estado=Cita.Estado.ATENDIDA, creada_por=self.cajero)
+        self.assertNotContains(self.client.get(reverse("citas:por_cobrar")), "Con su paquete (quedan")
+
+    def test_registrar_sesion_desde_la_cuenta(self):
+        self.client.force_login(self.cajero)
+        self.assertContains(self.client.get(reverse("cobranzas:cuenta", args=[self.ana.pk])), "Registrar sesión")
+        self.client.post(reverse("cobranzas:sesion", args=[self.insc.pk]))
+        self.assertEqual(self.insc.asistencias.count(), 1)
+        self.assertContains(self.client.get(reverse("cobranzas:cuenta", args=[self.ana.pk])), "4 sesiones")
+
+    def test_formulario_del_plan_con_servicio(self):
+        self.client.force_login(self.jefe)
+        r = self.client.get(reverse("cobranzas:plan_nuevo"))
+        self.assertContains(r, "Servicio del paquete")
+        r = self.client.post(reverse("cobranzas:plan_nuevo"), {"nombre": "10 terapias", "precio": "400", "frecuencia": "UNI", "num_cuotas": "1",
+                                                              "matricula": "0", "duracion_dias": "120", "clases": "", "servicio": self.masaje.pk,
+                                                              "activo": "on", "orden": "0"})
+        self.assertContains(r, "necesita cuántas sesiones")

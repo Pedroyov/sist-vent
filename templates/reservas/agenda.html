@@ -86,7 +86,7 @@
                     {% if x.activa and P.reservas_gestionar %}<form method="post" action="{% url 'reservas:accion' x.pk 'cancelar' %}" onsubmit="return confirm('¿Cancelar la reserva de {{ x.nombre|escapejs }}?')">{% csrf_token %}<button class="dropdown-item text-danger"><i class="bi bi-x-circle me-2"></i>Cancelar reserva</button></form>{% endif %}
                     {% if not x.activa and x.estado != "LLE" and P.reservas_gestionar %}<form method="post" action="{% url 'reservas:accion' x.pk 'reabrir' %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-arrow-counterclockwise me-2"></i>Volver a activar</button></form>{% endif %}
                     {% if x.estado == "LLE" and not x.cuenta_id %}<span class="dropdown-item-text small text-body-secondary">Ya llegaron.</span>{% endif %}
-                    <span class="dropdown-item-text small text-body-secondary">Tomada por {{ x.creada_por.first_name|default:x.creada_por.username }} el {{ x.creada_en|date:"d/m H:i" }}</span>
+                    <span class="dropdown-item-text small text-body-secondary">{% if x.creada_por %}Tomada por {{ x.creada_por.first_name|default:x.creada_por.username }}{% else %}Pedida por internet{% endif %} el {{ x.creada_en|date:"d/m H:i" }}</span>
                   </div>
                 </div>
                 {% endif %}

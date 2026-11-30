@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Clientes que no volvieron{% endblock %}
+{% block page_title %}No volvieron{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'clientes:lista' %}">Clientes</a></li><li class="breadcrumb-item active">No volvieron</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <span class="small text-body-secondary">Sin venir hace</span>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Sin venir hace">
+    {% for d in plazos %}<a href="?dias={{ d }}" class="btn {% if d == dias %}btn-primary{% else %}btn-outline-secondary{% endif %}">{% if d < 180 %}{{ d }} días{% else %}6 meses{% endif %}</a>{% endfor %}
+  </div>
+</div>
+<div class="card">
+  {% if filas %}
+  <ul class="list-group list-group-flush">
+    {% for f in filas %}
+    <li class="list-group-item d-flex align-items-center gap-2">
+      <div class="flex-grow-1 min-w-0">
+        <a href="{% url 'clientes:detalle' f.cliente.pk %}" class="fw-semibold text-decoration-none">{{ f.cliente.nombre }}</a>
+        <div class="small text-body-secondary">{{ f.que }} el {{ f.ultima|date:"d/m/Y" }} · hace {{ f.dias }} días · {{ f.veces }} veces{% if f.gastado %} · compró {{ f.gastado|soles }}{% endif %}</div>
+      </div>
+      {% if f.wa %}<a href="{{ f.wa }}" target="_blank" rel="noopener" class="btn btn-success btn-sm text-nowrap"><i class="bi bi-whatsapp me-1"></i>Invitar</a>
+      {% else %}<span class="small text-body-tertiary text-nowrap">Sin celular</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card-body text-center text-body-secondary py-5"><i class="bi bi-emoji-smile display-6"></i><p class="mt-2 mb-0">Nadie que venía ha dejado de venir en ese plazo.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

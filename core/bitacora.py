@@ -70,6 +70,14 @@ ACCIONES = {
     "ingreso.desbloqueado": ("Ingreso desbloqueado (intentos fallidos)", "Ingreso"),
     "ingreso.sin_correo": ("Entró sin código: su usuario no tiene correo", "Ingreso"),
     "ingreso.2fa_quitado": ("Código del celular quitado (Administración o soporte)", "Ingreso"),
+    "encargo.creado": ("Pedido, orden o cotización nueva", "Pedidos y órdenes"),
+    "encargo.modificado": ("Pedido, orden o cotización cambiada", "Pedidos y órdenes"),
+    "encargo.adelanto": ("Adelanto cobrado", "Pedidos y órdenes"),
+    "encargo.adelanto_anulado": ("Adelanto anulado", "Anulaciones"),
+    "encargo.estado": ("Cambio de estado de un pedido u orden", "Pedidos y órdenes"),
+    "encargo.entregado": ("Pedido u orden entregada", "Pedidos y órdenes"),
+    "encargo.cancelado": ("Pedido, orden o cotización cancelada", "Pedidos y órdenes"),
+    "producto.codigo": ("Códigos de barras internos", "Precios y costos"),
 }
 GRUPOS = list(dict.fromkeys(g for _, g in ACCIONES.values()))
 

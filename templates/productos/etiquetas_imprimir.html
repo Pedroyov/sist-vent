@@ -1,0 +1,29 @@
+{% load sis %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Etiquetas · {{ NEGOCIO.nombre_mostrar }}</title>
+<style>
+  @page { size: {{ pagina }}; margin: {% if formato == "a4" %}13mm 7mm{% else %}0{% endif %}; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, Arial, sans-serif; color: #000; background: #e9ecef; }
+  .hoja { display: grid; grid-template-columns: repeat({{ columnas }}, {{ ancho }}); gap: 0; justify-content: center; background: #fff; {% if formato == "a4" %}width: 196mm; margin: 10px auto; padding: 13mm 0;{% endif %} }
+  .et { width: {{ ancho }}; height: {{ alto }}; padding: 1.5mm 2mm; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; break-inside: avoid; {% if formato == "a4" %}outline: 1px dashed #ccc;{% else %}page-break-after: always; margin: 0 auto 6px; background: #fff;{% endif %} }
+  .neg { font-size: 6.5pt; text-transform: uppercase; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nom { font-size: 8pt; font-weight: 600; line-height: 1.1; max-height: 2.3em; overflow: hidden; }
+  .pre { font-size: 13pt; font-weight: 800; }
+  .barras { width: 100%; height: {% if formato == "40x30" %}9mm{% else %}8mm{% endif %}; display: block; }
+  .cod { font-size: 7pt; text-align: center; letter-spacing: .5px; }
+  .acc { text-align: center; margin: 12px; } .acc button { padding: 10px 24px; font-size: 15px; border-radius: 8px; border: 0; background: #0d6efd; color: #fff; cursor: pointer; }
+  @media print { body { background: #fff; } .acc { display: none; } .hoja { margin: 0; padding: 0; width: auto; } .et { outline: none; margin: 0; } }
+</style></head>
+<body>
+<div class="acc"><button onclick="window.print()">Imprimir</button>{% if saltadas %}<p>{{ saltadas }} código{{ saltadas|pluralize }} con letras raras no se pudo dibujar.</p>{% endif %}</div>
+<div class="hoja">
+{% for x in etiquetas %}
+  <div class="et">
+    {% if negocio %}<div class="neg">{{ NEGOCIO.nombre_mostrar }}</div>{% endif %}
+    <div class="nom">{{ x.v.nombre_completo }}</div>
+    {% if precio %}<div class="pre">{{ x.v.precio_venta|soles }}</div>{% endif %}
+    {% if x.barras %}<div>{{ x.barras|safe }}<div class="cod">{{ x.v.codigo }}</div></div>{% endif %}
+  </div>
+{% endfor %}
+</div>
+</body></html>

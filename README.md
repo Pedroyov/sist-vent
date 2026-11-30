@@ -139,6 +139,14 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Planes por negocio** – Básico, Medio o Total según el tipo de negocio: el administrador principal lo elige y enciende o apaga módulos y funciones de golpe, sin borrar nada; el cliente ve lo que su plan no trae con candado («Disponible en el plan…»); límite de usuarios opcional
 - [x] **Pedidos y órdenes de servicio** – Para pastelerías, confecciones, talleres, servicio técnico y lavanderías: lo que se encarga con fecha de entrega y adelanto (entra a la caja), estados Recibido / En proceso / Listo, aviso por WhatsApp, comprobante de recepción en ticket u hoja A4, y al entregar se cobra solo lo que falta. Rubros nuevos: panadería/pastelería y taller/servicio técnico/lavandería
 - [x] **Documentos A4 (PDF)** – Una plantilla común para hojas A4 con logo, RUC y pie (quién la generó y cuándo): cierre de caja con firmas, estado de cuenta del cliente, reporte del periodo, Dinero del día, registro de compras y por pagar, planilla y constancia de pago al personal, inventario valorizado y comprobante de recepción. Se imprimen o se guardan como PDF desde el navegador, y si el servidor tiene weasyprint se descargan en PDF
+- [x] **Cotizaciones** – Presupuestos con «válida hasta», WhatsApp y hoja A4; se venden o pasan a pedido; vigentes, vencidas, vendidas y rechazadas
+- [x] **Boleta o factura por adelanto** – Opcional (apagado): cada adelanto con su comprobante, la entrega descuenta lo facturado (anticipos) y nota de crédito al anular; cancelar con saldo a favor y fiar el resto al entregar
+- [x] **IGV del periodo y adelantos por entregar** – Tarjetas en Reportes (y en Excel y la hoja A4) para conversar con el contador
+- [x] **Etiquetas con código de barras** – Códigos internos EAN-13 (prefijo 20) para lo que no tiene, e impresión en hoja A4 (3 × 8) o rollo 50 × 25 / 40 × 30 mm
+- [x] **Lotes y vencimiento** – Función apagada: lote y vencimiento en cada ingreso, sale primero lo que vence antes, aviso de vencidos y por vencer, dar de baja
+- [x] **Paquetes de sesiones** – Plan de pago único con N sesiones de un servicio: la cita se paga «con su paquete» sin pasar por caja, o «Registrar sesión» en la cuenta
+- [x] **Reservas y citas por internet** – Función apagada: página pública sin usuario (enlace y QR) para pedir cita con horas libres reales o reservar mesa; llega «Por confirmar»; freno por conexión y campo trampa
+- [x] **Clientes que no volvieron** – Los que venían y hace 30, 60, 90 días o 6 meses no vienen (compras, citas, ingresos, pedidos y reservas), con invitación por WhatsApp
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

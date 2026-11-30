@@ -501,3 +501,39 @@ def cortesias_descuentos(desde, hasta):
             "valor_cortesias": sum((i.valor for i in cortesias), CERO),
             "valor_descuentos": c(sum((v.descuento for v in descuentos), CERO)),
             "motivos": sorted([{"etiqueta": k, **v} for k, v in motivos.items()], key=lambda f: -f["valor"])}
+
+
+# --- IGV del periodo (facturación electrónica) ------------------------------------------
+
+def igv(desde, hasta):
+    """Boletas y facturas del periodo con su base e IGV (las notas de crédito restan) y lo vendido sin comprobante
+    (notas de venta). Para el contador y para saber cuánto IGV se cobró. None si no hay comprobantes ni facturación."""
+    from django.db.models import Sum as S
+
+    from core.permisos import modulos_activos
+
+    try:
+        from facturacion.models import Comprobante
+    except LookupError:
+        return None
+    qs = Comprobante.objects.filter(fecha__gte=desde, fecha__lte=hasta).exclude(estado=Comprobante.Estado.RECHAZADO)
+    if "facturacion" not in modulos_activos() and not qs.exists():
+        return None
+    filas = []
+    tot = {k: CERO for k in ("gravada", "exonerada", "inafecta", "igv", "total")}
+    for tipo, nombre, signo in ((Comprobante.Tipo.BOLETA, "Boletas", 1), (Comprobante.Tipo.FACTURA, "Facturas", 1),
+                                (Comprobante.Tipo.NOTA_CREDITO, "Notas de crédito", -1)):
+        r = qs.filter(tipo=tipo).aggregate(n=Count("id"), gravada=S("gravada"), exonerada=S("exonerada"), inafecta=S("inafecta"),
+                                           igv=S("igv"), total=S("total"))
+        if not r["n"]:
+            continue
+        fila = {"nombre": nombre, "n": r["n"], "signo": signo}
+        for k in tot:
+            fila[k] = c(r[k] or 0)
+            tot[k] += signo * fila[k]
+        filas.append(fila)
+    from ventas.models import Venta
+
+    sin = (Venta.objects.filter(estado=Venta.Estado.PAGADA, **dias("fecha", desde, hasta))
+           .exclude(comprobantes__tipo__in=[Comprobante.Tipo.BOLETA, Comprobante.Tipo.FACTURA]).aggregate(t=S("total"), n=Count("id")))
+    return {"filas": filas, "total": {k: c(v) for k, v in tot.items()}, "sin_comprobante": c(sin["t"] or 0), "sin_n": sin["n"]}

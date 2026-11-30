@@ -22,6 +22,8 @@
           {% for c in g.citas %}<li class="d-flex gap-2"><span class="agenda-punto mt-1" style="background: {{ c.profesional.color }}"></span>
             <span class="flex-grow-1">{{ c.servicio_nombre }} <span class="text-body-secondary">· {{ c.profesional.nombre }}{% if c.sin_cita %} · sin cita{% endif %}</span></span>
             <span class="text-nowrap">{% if c.servicio_id %}S/ {{ c.servicio.precio_venta }}{% endif %}</span></li>
+          {% if c.paquete %}<li class="ms-3"><form method="post" action="{% url 'citas:con_paquete' c.pk %}">{% csrf_token %}
+            <button class="btn btn-outline-success btn-sm py-0"><i class="bi bi-box2-heart me-1"></i>Con su paquete (quedan {{ c.paquete.quedan }})</button></form></li>{% endif %}
           {% if c.nota %}<li class="small fst-italic text-body-secondary ms-3">{{ c.nota }}</li>{% endif %}{% endfor %}
         </ul>
       </div>

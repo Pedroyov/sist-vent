@@ -10,6 +10,8 @@ Con esto tendrás **una demo por cada tipo de negocio**, cada una con su direcci
 | Librería | `sistema-ventas-libreria` | `https://sistema-ventas-libreria.onrender.com` |
 | Peluquería / spa | `sistema-ventas-peluqueria` | `https://sistema-ventas-peluqueria.onrender.com` |
 | Academia / gimnasio | `sistema-ventas-academia` | `https://sistema-ventas-academia.onrender.com` |
+| Panadería / pastelería | `sistema-ventas-panaderia` | `https://sistema-ventas-panaderia.onrender.com` |
+| Taller / servicio técnico | `sistema-ventas-taller` | `https://sistema-ventas-taller.onrender.com` |
 
 Si un nombre ya está ocupado, Render le agrega unas letras al final: la dirección real aparece arriba en cada servicio.
 
@@ -38,10 +40,10 @@ El archivo `.gitignore` ya evita que se suban tu `.env`, tu base de datos real y
 1. Crea una cuenta gratis en https://render.com con la opción **GitHub** (así ya quedan conectados).
 2. Pulsa **New → Blueprint**.
 3. Elige tu repositorio `sist-vent` y pulsa **Connect**. Si no aparece, pulsa **Configure GitHub** y dale acceso a ese repositorio.
-4. Render lee el archivo `render.yaml` y muestra los 6 servicios en plan **Free**. Pulsa **Apply** (o **Deploy Blueprint**).
+4. Render lee el archivo `render.yaml` y muestra los 8 servicios en plan **Free**. Pulsa **Apply** (o **Deploy Blueprint**).
 5. Espera de 5 a 10 minutos. Cuando cada uno diga **Live**, arriba aparece su dirección `https://….onrender.com`. Esa es la que envías.
 
-**Si ya tenías la demo del restaurante** creada con este paso: al subir el `render.yaml` nuevo (paso 3), Render agrega solo las 5 demos que faltan y deja la del restaurante como está. Si no aparecen, entra a **Blueprints**, elige el tuyo y pulsa **Manual Sync**.
+**Si ya tenías la demo del restaurante** creada con este paso: al subir el `render.yaml` nuevo (paso 3), Render agrega solo las demos que faltan y deja la del restaurante como está. Si no aparecen, entra a **Blueprints**, elige el tuyo y pulsa **Manual Sync**.
 
 ## 3. Actualizar las demos cuando cambie el sistema
 

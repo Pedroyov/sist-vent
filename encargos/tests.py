@@ -214,3 +214,153 @@ class DocumentoTests(Base):
         self.assertEqual(r["Content-Type"].split(";")[0], "text/html")
         self.assertContains(r, "Imprimir o guardar PDF")
         self.assertNotContains(r, "Descargar PDF")
+
+
+class LoteFinalTests(Base):
+    def setUp(self):
+        super().setUp()
+        Ajustes.objects.filter(pk=1).update(ruc="20123456789", razon_social="MI NEGOCIO SAC")
+
+    def test_entregar_con_boleta(self):
+        from facturacion.servicios import preparar
+
+        p = self.pedido()
+        cobrar_adelanto(p, "40", MetodoPago.EFECTIVO, self.cajero)
+        v = entregar(p, self.cajero, [{"metodo": "EFE", "monto": "50"}], comprobante=preparar({"comprobante": {"tipo": "B"}}))
+        c = v._comprobante
+        self.assertEqual((c.tipo, c.total), ("03", D("90.00")))  # sin anticipos facturados: boleta por el total
+
+    def test_anticipo_con_boleta_y_la_entrega_lo_descuenta(self):
+        from facturacion.models import Config
+        from facturacion.servicios import preparar
+
+        Config.objects.update_or_create(pk=1, defaults={"anticipos": True})
+        p = self.pedido()
+        a = cobrar_adelanto(p, "40", MetodoPago.EFECTIVO, self.cajero, comprobante=preparar({"comprobante": {"tipo": "B"}}))
+        ca = a._comprobante
+        self.assertEqual((ca.tipo, ca.total, ca.venta_id, ca.adelanto_id), ("03", D("40.00"), None, a.pk))
+        self.assertIn("Anticipo", ca.detalle[0]["descripcion"])
+        with self.assertRaisesMessage(EncargoError, "mismo tipo"):
+            entregar(p, self.cajero, [{"metodo": "EFE", "monto": "50"}],
+                     comprobante=preparar({"comprobante": {"tipo": "F", "doc": "20100070970", "nombre": "EMPRESA SAC", "direccion": "Lima"}}))
+        v = entregar(p, self.cajero, [{"metodo": "EFE", "monto": "50"}], comprobante=preparar({"comprobante": {"tipo": "B"}}))
+        c = v._comprobante
+        self.assertEqual(c.total, D("50.00"))  # 90 − 40 ya facturados
+        self.assertTrue(any(i.get("anticipo") for i in c.detalle))
+        from facturacion.conectores import Nubefact
+
+        datos = Nubefact(Config.cargar(), "20123456789").armar(c)
+        self.assertEqual(datos["total_anticipo"], "40.00")
+        self.assertTrue(any(i["anticipo_regularizacion"] for i in datos["items"]))
+
+    def test_anular_el_adelanto_saca_su_nota_de_credito(self):
+        from facturacion.models import Comprobante, Config
+        from facturacion.servicios import preparar
+
+        Config.objects.update_or_create(pk=1, defaults={"anticipos": True})
+        p = self.pedido()
+        a = cobrar_adelanto(p, "30", MetodoPago.EFECTIVO, self.cajero, comprobante=preparar({"comprobante": {"tipo": "B"}}))
+        a = anular_adelanto(a, self.cajero, "Se equivocó")
+        self.assertEqual(len(a._notas), 1)
+        nota = Comprobante.objects.get(tipo="07")
+        self.assertEqual((nota.adelanto_id, nota.modifica.adelanto_id, nota.total), (a.pk, a.pk, D("30.00")))
+
+    def test_cancelar_a_saldo_a_favor(self):
+        from clientes.saldo import saldo_a_favor
+
+        p = self.pedido()
+        cobrar_adelanto(p, "40", MetodoPago.EFECTIVO, self.cajero)
+        p.refresh_from_db()
+        self.assertIsNotNone(p.cliente_id)  # el celular lo registró como cliente
+        cancelar(p, self.cajero, "Ya no lo quiere", a_saldo=True)
+        p.refresh_from_db()
+        self.assertTrue(p.adelanto_a_saldo)
+        self.assertEqual(saldo_a_favor(p.cliente), D("40.00"))
+        self.assertEqual(calcular(self.caja)["esperado"], D("90"))  # el dinero sigue en la caja
+
+    def test_fiar_el_resto_al_entregar(self):
+        p = self.pedido()
+        cobrar_adelanto(p, "40", MetodoPago.EFECTIVO, self.cajero)
+        p.refresh_from_db()
+        p.cliente.limite_credito = D("100")
+        p.cliente.save()
+        v = entregar(p, self.cajero, [{"metodo": "CRE", "monto": "50"}], puede_fiar=True)
+        self.assertEqual(dict(v.pagos.values_list("metodo", "monto")), {"ADE": D("40"), "CRE": D("50")})
+
+    def test_por_entregar_y_cobros_del_cajero(self):
+        from encargos.servicios import por_entregar
+        from personal.reportes import reporte
+
+        p = self.pedido()
+        cobrar_adelanto(p, "40", MetodoPago.EFECTIVO, self.cajero)
+        self.assertEqual(por_entregar()["total"], D("40.00"))
+        fila = next(f for f in reporte(self.hoy, self.hoy, {"pedidos", "caja"})["filas"] if f["nombre"].startswith("Caja"))
+        self.assertEqual((fila["adelantos_n"], fila["adelantos"]), (1, D("40")))
+        entregar(p, self.cajero, [{"metodo": "EFE", "monto": "50"}])
+        self.assertEqual(por_entregar()["total"], D("0.00"))
+
+    def test_igv_del_periodo_en_reportes(self):
+        from reportes.servicios import igv
+
+        registrar_venta(self.cajero, [{"variante": self.va.pk, "cantidad": "1"}], [{"metodo": "EFE", "monto": "15"}])
+        self.client.force_login(self.cajero)
+        from django.contrib.auth.models import User as U
+
+        jefe = U.objects.create_user("jefe", password="x-clave-123")
+        from django.contrib.auth.models import Group as G
+
+        jefe.groups.add(G.objects.get(name="Administración"))
+        import json
+
+        self.client.post(reverse("ventas:registrar"), json.dumps({"items": [{"variante": self.va.pk, "cantidad": "2"}],
+                                                                  "pagos": [{"metodo": "EFE", "monto": "30"}], "comprobante": {"tipo": "B"}}),
+                         content_type="application/json")
+        g = igv(self.hoy, self.hoy)
+        self.assertEqual((g["filas"][0]["nombre"], g["total"]["total"], g["sin_n"]), ("Boletas", D("30.00"), 1))
+        self.client.force_login(jefe)
+        self.assertContains(self.client.get(reverse("reportes:inicio") + "?p=hoy"), "IGV del periodo")
+
+
+class CotizacionTests(Base):
+    def cot(self):
+        return guardar({"nombre": "Colegio San José", "telefono": "987654321", "fecha_entrega": self.hoy + timedelta(days=15)},
+                       [{"variante": self.vt.pk, "cantidad": "3", "precio": "75"}], self.cajero, tipo=Encargo.Tipo.COTIZACION)
+
+    def test_cotizacion_vender_y_pasar_a_pedido(self):
+        from .servicios import a_pedido, mensaje_cotizacion
+
+        c = self.cot()
+        self.assertEqual((c.numero_str, c.total, c.estado_texto), ("CT-00001", D("225"), "Vigente"))
+        self.assertIn("Válida hasta", mensaje_cotizacion(c))
+        with self.assertRaisesMessage(EncargoError, "no recibe adelantos"):
+            cobrar_adelanto(c, "50", MetodoPago.EFECTIVO, self.cajero)
+        p = a_pedido(c, self.cajero, self.hoy + timedelta(days=3))
+        c.refresh_from_db()
+        self.assertEqual((p.numero_str, p.origen_id, p.total, c.estado_texto), ("PE-00001", c.pk, D("225"), "Pasó a pedido"))
+        c2 = self.cot()
+        v = entregar(c2, self.cajero, [{"metodo": "EFE", "monto": "225"}])
+        c2.refresh_from_db()
+        self.assertEqual((c2.estado_texto, v.total), ("Vendida", D("225")))
+        anular_venta(v, self.cajero, "Error")
+        c2.refresh_from_db()
+        self.assertEqual(c2.estado_texto, "Vigente")
+        Encargo.objects.filter(pk=c2.pk).update(fecha_entrega=self.hoy - timedelta(days=1))
+        c2.refresh_from_db()
+        self.assertEqual(c2.estado_texto, "Vencida")
+        self.assertEqual([e.pk for e in lista(Encargo.Tipo.COTIZACION, "atrasados", hoy=self.hoy)], [c2.pk])
+
+    def test_pantallas_y_permisos(self):
+        self.client.force_login(self.vendedor)  # el vendedor cotiza, pero no vende
+        r = self.client.get(reverse("encargos:nuevo", args=["cotizaciones"]))
+        self.assertContains(r, "Válida hasta")
+        self.assertNotContains(r, "Adelanto")
+        c = self.cot()
+        self.assertContains(self.client.get(reverse("encargos:detalle", args=[c.pk])), "Enviar por WhatsApp")
+        self.assertContains(self.client.get(reverse("encargos:detalle", args=[c.pk])), "Pasar a pedido")
+        self.assertEqual(self.client.get(reverse("encargos:entregar", args=[c.pk])).status_code, 403)
+        self.assertContains(self.client.get(reverse("encargos:recepcion", args=[c.pk])), "Cotización válida hasta")
+        self.client.force_login(self.cajero)
+        self.assertContains(self.client.get(reverse("encargos:detalle", args=[c.pk])), "</i> Vender</a>")
+        r = self.client.post(reverse("encargos:a_pedido", args=[c.pk]), {"fecha_entrega": (self.hoy + timedelta(days=2)).isoformat()})
+        p = Encargo.objects.get(tipo=Encargo.Tipo.PEDIDO)
+        self.assertRedirects(r, reverse("encargos:detalle", args=[p.pk]))

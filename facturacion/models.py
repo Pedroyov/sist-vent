@@ -37,6 +37,8 @@ class Config(models.Model):
                                    choices=[("N", "Nota de venta (sin comprobante)"), ("B", "Boleta"), ("F", "Factura")])
     credito_activo = models.BooleanField("permitir facturas al crédito", default=False,
                                         help_text="Para empresas que pagan después (a 30 días, a fin de mes). Necesita el módulo Clientes y fiado.")
+    anticipos = models.BooleanField("boleta o factura por cada adelanto", default=False,
+                                    help_text="Pedidos y órdenes: el comprobante se emite al cobrar el adelanto y el de la entrega lo descuenta.")
     credito_dias = models.PositiveSmallIntegerField("plazo habitual (días)", default=30,
                                                     validators=[MinValueValidator(1), MaxValueValidator(365)],
                                                     help_text="Se propone al cobrar; se puede cambiar en cada factura.")
@@ -76,7 +78,9 @@ class Comprobante(models.Model):
         ACEPTADO = "ACE", "Aceptado por SUNAT"
         RECHAZADO = "REC", "Rechazado"
 
-    venta = models.ForeignKey("ventas.Venta", on_delete=models.PROTECT, related_name="comprobantes")
+    venta = models.ForeignKey("ventas.Venta", on_delete=models.PROTECT, related_name="comprobantes", null=True, blank=True)
+    adelanto = models.ForeignKey("encargos.Adelanto", on_delete=models.PROTECT, related_name="comprobantes", null=True, blank=True,
+                                 help_text="Comprobante del adelanto de un pedido u orden (anticipo), sin venta todavía.")
     tipo = models.CharField(max_length=2, choices=Tipo.choices)
     serie = models.CharField(max_length=4)
     numero = models.PositiveIntegerField()
@@ -138,6 +142,15 @@ class Comprobante(models.Model):
         from datetime import date
 
         return date.fromisoformat(self.cuotas[-1]["fecha"]) if self.cuotas else None
+
+    @property
+    def origen(self):
+        """La venta o el adelanto del comprobante (para la serie de su caja)."""
+        return self.venta or self.adelanto
+
+    @property
+    def es_anticipo(self):
+        return self.adelanto_id is not None
 
     @property
     def es_nota(self):

@@ -20,7 +20,8 @@ from .forms import ConfigForm, EditarInscripcionForm, InscripcionForm, PlanForm
 from .models import CERO, Asistencia, Config, Congelamiento, Cuota, Inscripcion, Pago, PagoCuota, Plan
 from .servicios import (CobranzaError, adelantar, agrupar_por_cliente, al_dia, anular_pago, cambiar_precio, cobrar, codigo_carne,
                         congelar, dar_baja, descongelar, dias_congelados, enlace_whatsapp, estado_ingreso, exonerar, inscribir,
-                        para_ingreso, pendientes, por_codigo, por_vencer, quitar_mora, reactivar, registrar_ingreso, resumen, vencidas)
+                        para_ingreso, pendientes, por_codigo, por_vencer, quitar_mora, reactivar, registrar_ingreso, resumen, usar_sesion,
+                        vencidas)
 
 BC = ("Cobranzas", "cobranzas:inicio")
 
@@ -117,7 +118,7 @@ def cuenta(request, pk):
     aj = Ajustes.cargar()
     aceptados = aj.metodos_aceptados
     cfg = Config.cargar()
-    if aj.usa_ingreso or cfg.congelar_dias:  # gimnasio: hasta cuándo puede entrar, sus ingresos y congelamientos
+    if aj.usa_ingreso or cfg.congelar_dias or any(i.plan.clases for i in inscripciones):  # gimnasio o paquete: vigencia, ingresos, sesiones
         extra = {x.pk: x for x in para_ingreso(c.inscripciones.all())}
         for i in inscripciones:
             x = extra[i.pk]
@@ -471,6 +472,20 @@ def ingreso_registrar(request, pk):
     except CobranzaError as e:
         messages.error(request, str(e))
     return redirect(reverse("cobranzas:ingreso") + f"?q={codigo_carne(insc)}")
+
+
+@permiso_requerido("cobranzas.ingreso")
+@require_POST
+def sesion(request, pk):
+    """Paquete de sesiones (spa, terapias): descuenta una sesión sin pasar por la puerta ni por citas."""
+    insc = get_object_or_404(para_ingreso(Inscripcion.objects.all()), pk=pk)
+    try:
+        usar_sesion(insc, request.user, request.POST.get("nota"))
+        e = estado_ingreso(insc)
+        messages.success(request, f"Sesión registrada. A {insc.quien} le queda{'' if e['quedan'] == 1 else 'n'} {e['quedan']}.")
+    except CobranzaError as e:
+        messages.error(request, str(e))
+    return redirect("cobranzas:cuenta", pk=insc.cliente_id)
 
 
 @permiso_requerido("cobranzas.ver")

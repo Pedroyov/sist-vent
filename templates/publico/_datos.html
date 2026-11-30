@@ -1,0 +1,7 @@
+<div class="trampa" aria-hidden="true"><label>Web <input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
+<div class="mb-3"><label class="form-label" for="p-nombre">Tu nombre</label>
+  <input type="text" name="nombre" id="p-nombre" class="form-control" maxlength="60" required value="{{ datos.nombre|default:'' }}" autocomplete="name"></div>
+<div class="mb-3"><label class="form-label" for="p-tel">Celular</label>
+  <input type="tel" name="telefono" id="p-tel" class="form-control" maxlength="20" required inputmode="tel" placeholder="987 654 321" value="{{ datos.telefono|default:'' }}" autocomplete="tel"></div>
+<div class="mb-3"><label class="form-label" for="p-nota">Nota <span class="text-body-secondary">(opcional)</span></label>
+  <input type="text" name="nota" id="p-nota" class="form-control" maxlength="150" value="{{ datos.nota|default:'' }}"></div>

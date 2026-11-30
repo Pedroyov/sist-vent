@@ -243,3 +243,21 @@ def resumen_dia(fecha):
         "llegaron": sum(1 for r in qs if r.estado == Reserva.Estado.LLEGO),
         "no_vino": sum(1 for r in qs if r.estado == Reserva.Estado.NO_VINO),
     }
+
+
+# --- Reservas pedidas por internet (página pública, core/publico.py) ----------------------------------------------
+
+def pedir_en_linea(fecha, hora, personas, nombre, telefono, nota=""):
+    """La reserva que pide el cliente: sin mesa, «Por confirmar», sin usuario que la tomó."""
+    if len(_telefono(telefono).lstrip("+")) < 9:
+        raise ReservaError("Escribe tu celular para confirmarte la reserva.")
+    if isinstance(fecha, date) and isinstance(hora, time) and timezone.make_aware(datetime.combine(fecha, hora)) < timezone.now() + timedelta(hours=1):
+        raise ReservaError("Por aquí se reserva con al menos una hora de anticipación. Para antes, llámanos o escríbenos.")
+    try:
+        if int(personas) > 30:
+            raise ReservaError("Para grupos de más de 30, escríbenos por WhatsApp.")
+    except (TypeError, ValueError):
+        raise ReservaError("Indica cuántas personas.")
+    nota = _limpio(nota, 150)
+    r, _ = guardar(None, fecha=fecha, hora=hora, personas=personas, nombre=nombre, telefono=telefono, nota=f"Por internet. {nota}".strip())
+    return r

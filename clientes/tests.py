@@ -160,3 +160,32 @@ class CelularTests(TestCase):
         self.assertContains(resp, "En el negocio")
         self.assertContains(resp, "no vino")
         self.assertEqual(Reserva.objects.get().cliente, c)
+
+
+class NoVuelvenTests(TestCase):
+    setUp, vender = FiadoTests.setUp, FiadoTests.vender
+
+    def test_cliente_que_dejo_de_venir(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from ventas.models import Venta
+
+        pedro = Cliente.objects.create(nombre="Pedro Ruiz", telefono="987123456")
+        nuevo = Cliente.objects.create(nombre="Una vez", telefono="987000111")
+        for c, veces in ((self.maria, 2), (pedro, 3), (nuevo, 1)):
+            for _ in range(veces):
+                self.vender(self.cajero, 1, [{"metodo": "EFE", "monto": "10"}], cliente_id=c.pk)
+        hace = timezone.now() - timedelta(days=70)
+        Venta.objects.filter(cliente__in=[pedro, nuevo]).update(fecha=hace)
+        from .servicios import dejaron_de_venir
+
+        filas = dejaron_de_venir(60)
+        self.assertEqual([f["cliente"] for f in filas], [pedro])  # María sí viene; «Una vez» solo vino una vez
+        self.assertEqual((filas[0]["veces"], filas[0]["que"], filas[0]["gastado"]), (3, "Compra", D("30")))
+        self.assertEqual(dejaron_de_venir(90), [])
+        self.client.force_login(self.vendedor)
+        r = self.client.get(reverse("clientes:no_vuelven"))
+        self.assertContains(r, "Pedro Ruiz")
+        self.assertContains(r, "extra%C3%B1amos")

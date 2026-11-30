@@ -819,8 +819,10 @@
 <li><strong>Promociones:</strong> 2×1, 3×2, % de descuento o precio especial, con fechas, días y horario (happy hour). Ver 4.12.</li>
 <li><strong>Monedero:</strong> un % de cada compra pagada vuelve al cliente como saldo a favor para su próxima compra. Ver 12.6.</li>
 <li><strong>Control de ingreso (gimnasios):</strong> con Cobranzas, en la puerta se busca al socio (o su QR) y sale si puede entrar; planes con número de clases. Ver 15.10.</li>
+<li><strong>Lotes y vencimiento:</strong> en los productos que se vencen, cada ingreso guarda su lote y fecha; al vender sale primero lo que vence antes y el sistema avisa lo que está por vencer. Ver 4.16.</li>
+<li><strong>Reservas y citas por internet:</strong> una página sin usuario, con su enlace y QR, donde los clientes piden cita o reservan mesa. Ver 16.8 y 17.9.</li>
 </ul>
-<p>Las siete últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
+<p>Las nueve últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
 <figure>
 <img src="/static/manual/capturas/143_funciones_plan.jpg" loading="lazy" alt="" /><figcaption>Con plan, lo que no incluye se ve con candado y no se puede marcar.</figcaption>
 </figure>
@@ -1301,6 +1303,40 @@
 <p>Cambia también las variantes que tienen precio propio (Personal, Mediano, Familiar). La carta digital y las listas de precios se actualizan solas.</p>
 <p><strong>Si te equivocaste:</strong> abajo están los <strong>últimos cambios en bloque</strong> con <strong>Deshacer</strong>. Los precios vuelven a como estaban, salvo los que alguien cambió después (esos se dejan). Todo queda en la bitácora.</p>
 <p>Para una rebaja de unos días (liquidación, campaña) es mejor una <strong>promoción</strong> (4.12): vuelve sola al precio normal.</p>
+</section>
+<section id="s-4-15" class="level2">
+<h2>4.15 Etiquetas con código de barras</h2>
+<p><strong>Productos → Etiquetas</strong> (botón en el Catálogo). Sirve para pegar en cada producto una etiqueta con su nombre, precio y código de barras, y vender escaneándolo.</p>
+<figure>
+<img src="/static/manual/capturas/150_etiquetas.jpg" loading="lazy" alt="" /><figcaption>Etiquetas: cuántas de cada producto y el papel.</figcaption>
+</figure>
+<ol type="1">
+<li>Si hay productos <strong>sin código</strong>, arriba sale el aviso con <strong>Darles un código</strong> (quien puede editar productos). Cada uno recibe un código que empieza con <strong>20</strong>: sirve solo dentro de tu negocio y no se cruza con los de fábrica. Los que ya tienen código (el de fábrica) no cambian.</li>
+<li>Escribe <strong>cuántas</strong> de cada producto, o toca <strong>1 de cada uno</strong>, <strong>Según stock</strong> o <strong>Ninguno</strong>.</li>
+<li>Elige el <strong>papel</strong>: hoja <strong>A4</strong> (24 etiquetas, 3 × 8, para hojas de etiquetas adhesivas) o rollo de etiquetas de <strong>50 × 25 mm</strong> o <strong>40 × 30 mm</strong> (impresora de etiquetas). Marca si lleva el precio y el nombre del negocio.</li>
+<li><strong>Ver para imprimir</strong> abre la hoja: <strong>Imprimir</strong>.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/151_etiquetas_a4.jpg" loading="lazy" alt="" /><figcaption>Hoja A4 de etiquetas lista para imprimir.</figcaption>
+</figure>
+<p>El lector de códigos de Vender (o la cámara del celular, 7.1) lee estas etiquetas igual que las de fábrica. Si cambias un precio, vuelve a imprimir solo esas etiquetas.</p>
+</section>
+<section id="s-4-16" class="level2">
+<h2>4.16 Lotes y vencimiento</h2>
+<p>Para bodegas, minimarkets, farmacias o panaderías que venden cosas que se vencen. Se enciende en <strong>Datos del negocio → Funciones → Lotes y vencimiento</strong> y luego, en cada producto que se vence, se marca <strong>Se vence (lotes y vencimiento)</strong>.</p>
+<ul>
+<li><strong>Al ingresar mercadería</strong> (una compra, capítulo 18, o un movimiento de ingreso, 4.4) se escribe la <strong>fecha de vencimiento</strong> y, si quieres, el número de lote. Cada ingreso queda como un lote.</li>
+<li><strong>Al vender</strong>, el stock sale primero del lote que <strong>vence antes</strong>. Si se anula una venta, vuelve a su lote.</li>
+<li>La <strong>ficha del producto</strong> muestra sus lotes, cuánto queda de cada uno y cuándo vence (en rojo si ya venció).</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/153_lotes_producto.jpg" loading="lazy" alt="" /><figcaption>Los lotes en la ficha del producto.</figcaption>
+</figure>
+<p><strong>Productos → Vencimientos</strong> muestra los lotes <strong>vencidos</strong> y los que vencen en los próximos 15, 30, 60 o 90 días. En el <strong>Inicio</strong> sale el aviso cuando hay algo vencido o por vencer en 15 días.</p>
+<figure>
+<img src="/static/manual/capturas/152_vencimientos.jpg" loading="lazy" alt="" /><figcaption>Vencimientos: lo vencido y lo que vence pronto.</figcaption>
+</figure>
+<p>Lo vencido se saca con <strong>Dar de baja</strong>: baja del stock y queda como merma en Movimientos de stock. Lo que vence pronto conviene ponerlo adelante o en promoción (4.12).</p>
 </section>
 </section>
 <section id="s-5" class="level1">
@@ -2090,6 +2126,14 @@
 <img src="/static/manual/capturas/105_cliente_monedero.jpg" loading="lazy" alt="" /><figcaption>Saldo a favor con el monedero y su vencimiento.</figcaption>
 </figure>
 </section>
+<section id="s-12-7" class="level2">
+<h2>12.7 Clientes que no volvieron</h2>
+<p><strong>Clientes → No volvieron.</strong> Los clientes que <strong>venían</strong> (2 veces o más) y hace tiempo que no vienen: 30, 60 o 90 días, o 6 meses. La última visita sale de todo el sistema: compras, citas atendidas, ingresos al gimnasio o paquete, pedidos y reservas en las que llegó.</p>
+<figure>
+<img src="/static/manual/capturas/157_no_volvieron.jpg" loading="lazy" alt="" /><figcaption>No volvieron: cuándo vino por última vez, cuántas veces y cuánto compró.</figcaption>
+</figure>
+<p><strong>Invitar</strong> abre WhatsApp con un saludo listo («¡te extrañamos!»). Si el negocio usa la página para reservar (16.8), el mensaje lleva su enlace. Solo salen los clientes registrados y activos.</p>
+</section>
 </section>
 <section id="s-13" class="level1">
 <h1>13. Boletas y facturas electrónicas</h1>
@@ -2487,6 +2531,18 @@
 <p><strong>Si sigue así.</strong> Con <strong>Este mes</strong> (o un periodo que aún no termina), el reporte calcula cuánto se cerraría si se sigue vendiendo al mismo ritmo.</p>
 <p>La hoja <strong>Comparación</strong> del Excel trae lo mismo.</p>
 </section>
+<section id="s-14-4" class="level2">
+<h2>14.4 IGV del periodo y adelantos por entregar</h2>
+<p>En Reportes, antes de <strong>Gastos</strong>, salen dos tarjetas más:</p>
+<ul>
+<li><strong>IGV del periodo</strong> (con boletas o facturas): cuánto se vendió con <strong>boleta</strong> y con <strong>factura</strong>, el IGV de cada una, el total con comprobante, la <strong>base imponible</strong> y aparte lo vendido con <strong>nota de venta</strong> (sin comprobante). Las notas de crédito se restan. Es una guía para conversar con el contador: la declaración la hace él con sus registros.</li>
+<li><strong>Adelantos por entregar</strong> (con Pedidos u Órdenes de servicio): el dinero que los clientes ya dejaron por pedidos que aún no se entregan. Ya está en la caja, pero todavía no es venta: cuenta como venta el día que se entrega (19.4).</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/149_igv.jpg" loading="lazy" alt="" /><figcaption>IGV del periodo.</figcaption>
+</figure>
+<p>Las dos salen también en el <strong>Excel</strong> (hoja «IGV» y fila en el resumen) y en la hoja impresa.</p>
+</section>
 </section>
 <section id="s-15" class="level1">
 <h1>15. Cobranzas: mensualidades y cuotas</h1>
@@ -2548,9 +2604,13 @@
 </tr>
 <tr class="odd">
 <td>Clases o ingresos por periodo</td>
-<td>Con Control de ingreso (15.10): cuántas veces puede entrar en cada periodo pagado (12 clases al mes, paquete de 10). 0 = sin límite</td>
+<td>Con Control de ingreso (15.10) o con Citas: cuántas veces puede entrar o cuántas sesiones trae (12 clases al mes, paquete de 10). 0 = sin límite</td>
 </tr>
 <tr class="even">
+<td>Servicio del paquete</td>
+<td>Con Citas: el servicio de un paquete de sesiones (15.13). Cada cita de ese servicio usa una sesión</td>
+</tr>
+<tr class="odd">
 <td>Descripción</td>
 <td>Horario, sede o lo que incluye</td>
 </tr>
@@ -2757,6 +2817,26 @@
 <img src="/static/manual/capturas/130_plan_precio_avisar.jpg" loading="lazy" alt="" /><figcaption>Precio nuevo de un plan: la lista para avisar a cada inscrito.</figcaption>
 </figure>
 </section>
+<section id="s-15-13" class="level2">
+<h2>15.13 Paquetes de sesiones (spa, terapias, estética)</h2>
+<p>Para vender por adelantado varias sesiones de un servicio: «5 masajes por S/ 250», «10 terapias en 3 meses».</p>
+<ol type="1">
+<li><strong>Cobranzas → Planes → Nuevo plan</strong>: <strong>Pago único</strong>, el precio del paquete, <strong>días de vigencia</strong> (0 = no vence), cuántas sesiones trae en <strong>Clases o ingresos por periodo</strong> y, si el negocio usa Citas, el <strong>Servicio del paquete</strong>.</li>
+<li><strong>Inscribe</strong> al cliente en ese plan y cobra (15.3 y 15.4), como cualquier plan.</li>
+<li>Cada vez que viene, se descuenta una sesión:
+<ul>
+<li><strong>Con Citas:</strong> al terminar la cita, en <strong>Servicios por cobrar</strong> sale <strong>Con su paquete (quedan N)</strong> debajo del servicio. Al tocarlo, se usa una sesión y el servicio sale de la lista <strong>sin pasar por caja</strong> (ya lo pagó).</li>
+<li><strong>Sin Citas:</strong> en su cuenta de Cobranzas, <strong>Registrar sesión</strong>.</li>
+</ul></li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/154_con_paquete.jpg" loading="lazy" alt="" /><figcaption>Servicios por cobrar: el servicio se paga con su paquete.</figcaption>
+</figure>
+<figure>
+<img src="/static/manual/capturas/155_paquete_cuenta.jpg" loading="lazy" alt="" /><figcaption>La cuenta del cliente: cuántas sesiones le quedan y cuándo usó la última.</figcaption>
+</figure>
+<p>A diferencia del gimnasio, puede usar <strong>dos sesiones el mismo día</strong> (dos masajes, o uno para él y otro para su pareja). Cuando se acaban o vence, el botón ya no aparece y se le cobra normal o se le vende otro paquete. Si se apaga Cobranzas, todo se cobra en Vender como siempre.</p>
+</section>
 </section>
 <section id="s-16" class="level1">
 <h1>16. Reservas</h1>
@@ -2932,6 +3012,18 @@
 </tbody>
 </table></div>
 </section>
+<section id="s-16-8" class="level2">
+<h2>16.8 Reservar por internet</h2>
+<p>Con la función <strong>Reservas y citas por internet</strong> (3.5), el negocio tiene una <strong>página para reservar</strong> que el cliente abre en su celular, <strong>sin usuario ni clave</strong>. Se encuentra en <strong>Datos del negocio → Funciones → Enlace y QR de la página para reservar</strong>: ahí está el enlace (para pegar en WhatsApp, Instagram o Facebook) y el QR para imprimir y poner en el mostrador.</p>
+<figure>
+<img src="/static/manual/capturas/161_reservar_qr.jpg" loading="lazy" alt="" /><figcaption>El enlace y el QR de la página para reservar.</figcaption>
+</figure>
+<p>El cliente elige el <strong>día</strong>, la <strong>hora</strong>, <strong>cuántas personas</strong>, y escribe su nombre y <strong>celular</strong> (obligatorio). La reserva llega a <strong>Reservas</strong> como <strong>Por confirmar</strong>, sin mesa, con la nota «Por internet», y en su menú dice «Pedida por internet». Tú la confirmas por WhatsApp (16.3) y le asignas la mesa.</p>
+<figure>
+<img src="/static/manual/capturas/160_reservar_mesa.jpg" loading="lazy" alt="" /><figcaption>La página para reservar mesa, en el celular del cliente.</figcaption>
+</figure>
+<p>Para evitar abusos: se reserva con <strong>al menos una hora</strong> de anticipación y hasta <strong>14 días</strong> adelante, hasta 30 personas, y desde una misma conexión se aceptan como máximo 5 pedidos por hora. Si el negocio tiene Citas y Reservas, la página pregunta primero qué quiere hacer. Si se apaga la función, la página deja de existir.</p>
+</section>
 </section>
 <section id="s-17" class="level1">
 <h1>17. Citas: peluquería, spa y consultorio</h1>
@@ -3069,6 +3161,7 @@
 <ul>
 <li><strong>Cobrar</strong> abre Vender con esos servicios ya cargados. Se pueden agregar productos (un shampoo) y se cobra como siempre. Al confirmar, salen de la lista.</li>
 <li><strong>Ya cobrado</strong> es para lo que se cobró de otra forma o no se cobra (una cortesía). No registra ninguna venta.</li>
+<li><strong>Con su paquete (quedan N)</strong> sale debajo del servicio si el cliente tiene un paquete de sesiones de ese servicio (15.13): usa una sesión y no pasa por caja.</li>
 </ul>
 <figure>
 <img src="/static/manual/capturas/68_vender_servicios.jpg" loading="lazy" alt="" /><figcaption>Vender con los servicios de la clienta ya cargados.</figcaption>
@@ -3132,6 +3225,26 @@
 <h2>17.8 Quién atiende más y comisiones</h2>
 <p>El reporte está en <strong>Reportes → Personal</strong> (14.1), el mismo para todos los negocios: con Citas muestra los servicios de cada persona, sus clientes, sin cita, no vino, ocupación, lo que más hizo y la tabla de servicios por persona. Las comisiones se encienden en Datos del negocio → Funciones → <strong>Comisiones del personal</strong>, y el % se pone en cada persona (3.9).</p>
 </section>
+<section id="s-17-9" class="level2">
+<h2>17.9 Citas por internet</h2>
+<p>Con la función <strong>Reservas y citas por internet</strong> (3.5), tus clientes piden cita desde su celular en la <strong>página para reservar</strong> (el enlace y el QR, en 16.8), sin usuario:</p>
+<ol type="1">
+<li>Eligen el <strong>servicio</strong> (salen los que alguien activo atiende, con su duración y precio).</li>
+<li>Eligen el <strong>día</strong> (hasta 14 días adelante).</li>
+<li>Ven las <strong>horas libres</strong> de ese día, con quien esté libre: salen de los horarios, refrigerios, ausencias y citas de tu personal (17.1), como en la agenda. Se pide con al menos una hora de anticipación.</li>
+<li>Escriben su nombre y <strong>celular</strong> y pulsan <strong>Pedir cita</strong>.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/156_pedir_cita_servicio.jpg" loading="lazy" alt="" /><figcaption>Elegir el servicio.</figcaption>
+</figure>
+<figure>
+<img src="/static/manual/capturas/158_pedir_cita_hora.jpg" loading="lazy" alt="" /><figcaption>Las horas libres del día.</figcaption>
+</figure>
+<figure>
+<img src="/static/manual/capturas/159_pedir_cita_datos.jpg" loading="lazy" alt="" /><figcaption>Sus datos y listo.</figcaption>
+</figure>
+<p>La cita entra a la agenda <strong>Por confirmar</strong>, a nombre de quien tenga menos citas ese día, con la nota «Por internet»; en la cita dice <strong>Agendada por: El cliente, por internet</strong>. Si dos personas eligen la misma hora a la vez, la segunda ve «Esa hora ya se ocupó» y elige otra. Confírmala por WhatsApp (17.4); si no te conviene, cámbiala de persona u hora como cualquier cita.</p>
+</section>
 </section>
 <section id="s-18" class="level1">
 <h1>18. Compras y proveedores</h1>
@@ -3181,8 +3294,8 @@
 </section>
 </section>
 <section id="s-19" class="level1">
-<h1>19. Pedidos y órdenes de servicio</h1>
-<p>Para lo que se <strong>encarga hoy y se entrega otro día</strong>:</p>
+<h1>19. Pedidos, órdenes de servicio y cotizaciones</h1>
+<p>Para lo que se <strong>encarga hoy y se entrega otro día</strong> (y para los presupuestos, 19.7):</p>
 <ul>
 <li><strong>Pedidos</strong> (módulo Pedidos por encargo): tortas y bocaditos, confecciones, libros o impresiones por pedido.</li>
 <li><strong>Órdenes de servicio</strong> (módulo Órdenes de servicio): reparaciones, servicio técnico, costura, lavandería. Además del pedido, se anota <strong>el equipo o la prenda</strong> y <strong>cómo se recibe</strong> (falla, rayones, lo que deja el cliente), y <strong>quién lo hace</strong>.</li>
@@ -3224,7 +3337,7 @@
 <li><strong>Recibido / En proceso / Listo</strong>: toca el estado que corresponde. Si se marcó por error, se vuelve atrás.</li>
 <li><strong>Adelantos</strong>: cada uno con su número, fecha, método y quién lo cobró. Se puede agregar otro (el cliente paga una parte más) o <strong>anular</strong> uno mal cobrado, con su motivo. Si era efectivo de una caja ya cerrada, la devolución sale de tu caja abierta.</li>
 <li><strong>Comprobante de recepción</strong>: en ticket o en hoja A4, con lo acordado, el adelanto y el saldo. No es comprobante de pago: la boleta o factura se hace al entregar.</li>
-<li><strong>Cancelar</strong>: con el motivo. Si hay adelanto, se elige <strong>devolverlo</strong> (se anula; si era efectivo de una caja cerrada, sale de la caja abierta) o que <strong>el negocio se quede con él</strong> (sigue contando como cobrado). Con adelanto, lo cancela quien puede cobrar.</li>
+<li><strong>Cancelar</strong>: con el motivo. Si hay adelanto, se elige <strong>devolverlo</strong> (se anula; si era efectivo de una caja cerrada, sale de la caja abierta), <strong>dejarlo como saldo a favor</strong> del cliente para otra compra (necesita un cliente registrado y el módulo Clientes; el dinero no sale de la caja) o que <strong>el negocio se quede con él</strong> (sigue contando como cobrado). Con adelanto, lo cancela quien puede cobrar. Si el adelanto tenía boleta o factura, al devolverlo o dejarlo como saldo se emite su nota de crédito.</li>
 </ul>
 <figure>
 <img src="/static/manual/capturas/140_recepcion_a4.jpg" loading="lazy" alt="" /><figcaption>Comprobante de recepción en hoja A4.</figcaption>
@@ -3235,9 +3348,11 @@
 <h2>19.4 Entregar y cobrar</h2>
 <p><strong>Entregar y cobrar</strong> muestra el total, lo que ya adelantó y <strong>lo que falta</strong>. Elige cómo paga (en efectivo, escribe con cuánto paga y sale el vuelto) y pulsa <strong>Entregar</strong>. Si ya pagó todo con el adelanto, solo se confirma.</p>
 <figure>
-<img src="/static/manual/capturas/141_entregar.jpg" loading="lazy" alt="" /><figcaption>Entregar: solo se cobra lo que falta.</figcaption>
+<img src="/static/manual/capturas/146_entregar_comprobante.jpg" loading="lazy" alt="" /><figcaption>Entregar: lo que falta, cómo paga y el comprobante.</figcaption>
 </figure>
-<p>Se registra <strong>una venta por el total</strong>, con dos pagos: <strong>Adelanto</strong> (lo que ya estaba en la caja; no vuelve a sumar) y el resto. Sale el ticket de venta y, si el negocio usa facturación, la boleta o factura como en cualquier venta. Si la orden tenía a alguien en <strong>quién lo hace</strong> y el negocio usa «Quién atendió la venta», la venta sale a su nombre (comisiones).</p>
+<p>Se registra <strong>una venta por el total</strong>, con dos pagos: <strong>Adelanto</strong> (lo que ya estaba en la caja; no vuelve a sumar) y el resto. Sale el ticket de venta.</p>
+<p>Con facturación electrónica, abajo se elige el <strong>comprobante</strong>: nota de venta, <strong>boleta</strong> o <strong>factura</strong>, con el DNI o RUC. Si los adelantos ya tuvieron su boleta o factura (19.6), la de la entrega va con el <strong>mismo tipo</strong> y descuenta lo ya facturado.</p>
+<p>Si el cliente está registrado y quien entrega puede fiar, aparece <strong>Fiado</strong>: lo que falta queda como deuda del cliente (12.2). Si la orden tenía a alguien en <strong>quién lo hace</strong> y el negocio usa «Quién atendió la venta», la venta sale a su nombre (comisiones).</p>
 <p>Si se anula esa venta, el pedido vuelve a <strong>Listo</strong> con sus adelantos.</p>
 <p><strong>En la caja y en los reportes:</strong> los adelantos entran al efectivo esperado del turno (línea «Adelantos de pedidos y órdenes»), salen en <strong>De dónde entró</strong> (6.2) y en el <strong>Dinero del día</strong> como «Adelantos de pedidos y órdenes», y se concilian con Yape y bancos como cualquier cobro. En <strong>Ventas</strong> el pedido cuenta el día que se entrega.</p>
 </section>
@@ -3271,9 +3386,52 @@
 <td>No</td>
 <td>No</td>
 </tr>
+<tr class="even">
+<td>Ver y hacer cotizaciones</td>
+<td>Sí</td>
+<td>Sí</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td>Vender una cotización</td>
+<td>Sí</td>
+<td>No</td>
+<td>No</td>
+</tr>
 </tbody>
 </table></div>
 <p>Se cambia en <strong>Configuración → Roles y permisos</strong>.</p>
+</section>
+<section id="s-19-6" class="level2">
+<h2>19.6 Boleta o factura por cada adelanto</h2>
+<p>La mayoría de negocios da la boleta o factura <strong>completa al entregar</strong>. Si el tuyo prefiere darla <strong>por cada adelanto</strong> (SUNAT lo pide cuando se cobra antes de entregar), enciéndelo en <strong>Configuración → Facturación → Boleta o factura por cada adelanto</strong>. Viene apagado.</p>
+<p>Encendido, al cobrar un adelanto (al tomar el pedido o después) se elige <strong>Nota de venta</strong>, <strong>Boleta</strong> o <strong>Factura</strong>, con el DNI o RUC. El adelanto muestra su comprobante.</p>
+<figure>
+<img src="/static/manual/capturas/145_adelanto_boleta.jpg" loading="lazy" alt="" /><figcaption>El adelanto con su boleta y el siguiente adelanto con su comprobante.</figcaption>
+</figure>
+<ul>
+<li><strong>Al entregar</strong>, el comprobante va con el mismo tipo y <strong>descuenta los adelantos</strong> ya facturados: el cliente recibe uno por lo que falta, con la referencia a los anteriores (anticipos).</li>
+<li><strong>Al anular un adelanto</strong> o devolverlo al cancelar, se emite la <strong>nota de crédito</strong> de su comprobante.</li>
+<li>En <strong>Comprobantes</strong> salen marcados como «Anticipo» y llevan al pedido.</li>
+</ul>
+</section>
+<section id="s-19-7" class="level2">
+<h2>19.7 Cotizaciones</h2>
+<p>Con el módulo <strong>Cotizaciones</strong> (Atención → Cotizaciones) se hacen presupuestos para el cliente: el detalle, los precios y <strong>hasta cuándo vale</strong>. Se toma como un pedido (19.2), pero sin adelanto y con <strong>Válida hasta</strong> (15 días por defecto) en lugar de la fecha de entrega.</p>
+<figure>
+<img src="/static/manual/capturas/147_cotizaciones.jpg" loading="lazy" alt="" /><figcaption>Cotizaciones vigentes.</figcaption>
+</figure>
+<p>Arriba se elige: <strong>Vigentes</strong>, <strong>Vencidas</strong> (pasó la fecha) y <strong>Vendidas y rechazadas</strong>. En la cotización:</p>
+<ul>
+<li><strong>Enviar por WhatsApp</strong>: el detalle, el total y hasta cuándo vale. También se imprime en ticket u hoja A4.</li>
+<li><strong>Vender</strong>: si el cliente acepta y se lleva todo ahora, se cobra como una entrega (19.4) y queda <strong>Vendida</strong>.</li>
+<li><strong>Pasar a pedido</strong> (con Pedidos): si hay que prepararlo, se elige la fecha de entrega y se crea el pedido con lo mismo; ahí se cobra el adelanto. La cotización queda <strong>Pasó a pedido</strong>, con el enlace.</li>
+<li><strong>Rechazada por el cliente</strong>: queda guardada con el motivo.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/148_cotizacion.jpg" loading="lazy" alt="" /><figcaption>La cotización: enviarla, venderla o pasarla a pedido.</figcaption>
+</figure>
+<p>Si se anula la venta de una cotización, vuelve a estar vigente.</p>
 </section>
 </section>
 <section id="s-20" class="level1">

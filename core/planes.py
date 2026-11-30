@@ -14,30 +14,30 @@ ORDEN = [P.BASICO, P.MEDIO, P.TOTAL]
 
 # rubro: [(módulos que agrega, funciones que agrega) para Básico, Medio y Total]
 _TIENDA = [({"mostrador", "caja", "reportes"}, {"variantes"}),
-           ({"clientes", "compras", "facturacion"}, set()),
-           ({"delivery", "pedidos"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "combos"})]
+           ({"clientes", "compras", "facturacion"}, {"lotes"}),
+           ({"delivery", "pedidos", "cotizaciones"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "combos"})]
 AGREGA = {
     Rubro.RESTAURANTE: [({"mesas", "caja", "reportes"}, {"variantes", "agotados", "menu"}),
                         ({"cocina", "delivery", "mostrador", "clientes", "facturacion"}, {"combos", "promociones"}),
-                        ({"reservas", "compras", "pedidos"}, {"precios", "monedero", "comisiones", "pagos"})],
+                        ({"reservas", "compras", "pedidos"}, {"precios", "monedero", "comisiones", "pagos", "en_linea"})],
     Rubro.TIENDA: _TIENDA,
     Rubro.ROPA: [({"mostrador", "caja", "reportes"}, {"variantes"}),
                  ({"clientes", "compras", "facturacion", "pedidos"}, set()),
-                 ({"delivery", "ordenes"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "combos"})],
+                 ({"delivery", "ordenes", "cotizaciones"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "combos"})],
     Rubro.LIBRERIA: [({"mostrador", "caja", "reportes"}, {"variantes", "combos"}),
                      ({"clientes", "compras", "facturacion", "pedidos"}, set()),
-                     ({"delivery"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "servicios"})],
+                     ({"delivery", "cotizaciones"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "servicios"})],
     Rubro.PELUQUERIA: [({"mostrador", "caja", "clientes", "reportes"}, {"servicios", "variantes"}),
-                       ({"citas", "facturacion"}, {"atendio", "comisiones"}),
+                       ({"citas", "facturacion"}, {"atendio", "comisiones", "en_linea"}),
                        ({"cobranzas", "compras"}, {"pagos", "promociones", "monedero", "combos"})],
     Rubro.ACADEMIA: [({"cobranzas", "clientes", "caja", "reportes"}, {"servicios"}),
                      ({"mostrador", "facturacion"}, {"ingreso", "variantes"}),
-                     ({"compras", "citas"}, {"pagos", "comisiones", "promociones", "monedero", "combos"})],
+                     ({"compras", "citas"}, {"pagos", "comisiones", "promociones", "monedero", "combos", "en_linea"})],
     Rubro.PANADERIA: [({"mostrador", "caja", "reportes"}, {"variantes", "agotados"}),
                       ({"pedidos", "clientes", "facturacion"}, {"combos"}),
-                      ({"compras", "delivery"}, {"precios", "promociones", "monedero", "pagos"})],
+                      ({"compras", "delivery"}, {"precios", "promociones", "monedero", "pagos", "lotes"})],
     Rubro.TALLER: [({"ordenes", "clientes", "caja", "reportes"}, {"servicios"}),
-                   ({"mostrador", "facturacion"}, {"variantes", "atendio", "comisiones"}),
+                   ({"mostrador", "facturacion", "cotizaciones"}, {"variantes", "atendio", "comisiones"}),
                    ({"compras", "delivery", "pedidos"}, {"pagos", "promociones", "monedero"})],
 }
 

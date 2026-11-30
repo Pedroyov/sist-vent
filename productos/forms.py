@@ -30,7 +30,7 @@ class ProductoForm(forms.ModelForm):
 
     class Meta:
         model = Producto
-        fields = ["tipo", "nombre", "categoria", "unidad", "precio", "costo", "maneja_stock", "stock_minimo",
+        fields = ["tipo", "nombre", "categoria", "unidad", "precio", "costo", "maneja_stock", "stock_minimo", "vence",
                   "duracion_min", "descripcion", "imagen", "activo", "en_carta", "grupos", "area"]
         widgets = {
             "tipo": forms.RadioSelect,
@@ -50,6 +50,10 @@ class ProductoForm(forms.ModelForm):
         self.fields["categoria"].empty_label = "Sin categoría"
         self.fields["unidad"].choices = [c for c in self.fields["unidad"].choices if c[0] != "SRV"]
         self.fields["stock_minimo"].required = False  # oculto en servicios
+        from core.models import Ajustes
+
+        if not Ajustes.cargar().usa_lotes:
+            del self.fields["vence"]
         self.fields["grupos"].queryset = GrupoOpciones.objects.filter(activo=True)
         self.fields["grupos"].label_from_instance = lambda g: f"{g.nombre} ({g.regla.lower()})"
         self.fields["unidad"].required = False
@@ -150,9 +154,16 @@ class MovimientoForm(forms.Form):
     referencia = forms.CharField(label="Comprobante / proveedor", max_length=60, required=False,
                                  widget=forms.TextInput(attrs={"placeholder": "Ej.: Factura F001-45, Distribuidora Lima"}))
     nota = forms.CharField(label="Nota", max_length=200, required=False)
+    lote = forms.CharField(label="Lote", max_length=40, required=False, widget=forms.TextInput(attrs={"placeholder": "Opcional"}))
+    vence = forms.DateField(label="Vence", required=False, widget=forms.DateInput(attrs={"type": "date"}))
 
     def __init__(self, *args, producto=None, ver_costos=True, **kwargs):
         super().__init__(*args, **kwargs)
+        from core.models import Ajustes
+
+        if not (producto.vence and Ajustes.cargar().usa_lotes):
+            del self.fields["lote"]
+            del self.fields["vence"]
         qs = producto.variantes.filter(activa=True)
         self.fields["variante"].queryset = qs
         self.fields["variante"].label_from_instance = lambda v: f"{v.nombre or producto.nombre} (stock: {v.stock.normalize():f})"

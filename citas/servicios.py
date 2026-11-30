@@ -535,3 +535,45 @@ def marcar_cobradas(ids, venta=None):
             campos += ["cliente", "nombre", "telefono"]
         c.save(update_fields=campos)
     return len(citas)
+
+
+# --- Citas pedidas por internet (página pública, core/publico.py) -------------------------------------------------
+
+ANTICIPO_EN_LINEA = 60  # minutos: por internet no se pide para dentro de menos de una hora
+
+
+def servicios_en_linea():
+    """Los servicios que alguien activo atiende (para que el cliente elija), en orden de nombre."""
+    from productos.models import Producto, Variante
+
+    profes = list(Persona.objects.filter(activo=True, atiende_citas=True).prefetch_related("servicios"))
+    if not profes:
+        return []
+    qs = (Variante.objects.filter(activa=True, producto__activo=True, producto__tipo=Producto.Tipo.SERVICIO)
+          .select_related("producto").order_by("producto__nombre", "nombre"))
+    return [v for v in qs if any(p.hace(v.producto_id) for p in profes)]
+
+
+def horas_en_linea(servicio, fecha, cfg=None):
+    """Horas libres de ese día para ese servicio, con quien sea: [(minutos, profesional)] (el de menos citas ese día)."""
+    cfg = cfg or Config.cargar()
+    dia = Dia(fecha)
+    duracion = duracion_de(servicio, cfg)
+    ahora = timezone.now() + timedelta(minutes=ANTICIPO_EN_LINEA)
+    horas = {}
+    for p in sorted(profesionales(servicio), key=lambda p: len(dia.citas.get(p.pk, []))):
+        for t in dia.horarios_libres(p, duracion, cfg.intervalo, ahora):
+            horas.setdefault(t, p)
+    return sorted(horas.items())
+
+
+def pedir_en_linea(servicio, fecha, minutos, nombre, telefono, nota=""):
+    """La cita que pide el cliente: queda «Por confirmar», sin usuario que la tomó."""
+    if len("".join(ch for ch in str(telefono or "") if ch.isdigit())) < 9:
+        raise CitaError("Escribe tu celular para confirmarte la cita.")
+    libre = dict(horas_en_linea(servicio, fecha))
+    if minutos not in libre:
+        raise CitaError("Esa hora ya se ocupó. Elige otra, por favor.")
+    nota = " ".join(str(nota or "").split())[:150]
+    return agendar(None, profesional=libre[minutos], fecha=fecha, inicio=a_hora(minutos), duracion=duracion_de(servicio),
+                   servicio=servicio, nombre=nombre, telefono=telefono, nota=f"Por internet. {nota}".strip())

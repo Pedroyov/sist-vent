@@ -19,7 +19,7 @@
           {{ form.nombre|as_crispy_field }}
           <div class="row g-2">
             <div class="col-7">{{ form.fecha_entrega|as_crispy_field }}</div>
-            <div class="col-5">{{ form.hora_entrega|as_crispy_field }}</div>
+            {% if form.hora_entrega %}<div class="col-5">{{ form.hora_entrega|as_crispy_field }}</div>{% endif %}
           </div>
           <div class="d-flex flex-wrap gap-1 mb-3" id="atajos-dia">
             <button type="button" class="btn btn-sm btn-outline-secondary" data-dias="0">Hoy</button>
@@ -58,6 +58,7 @@
           </div>
           <div class="d-flex flex-wrap gap-1 mb-2">{% for r in form.metodo %}{{ r.tag }}<label class="btn btn-sm btn-outline-primary" for="{{ r.id_for_label }}">{{ r.choice_label }}</label>{% endfor %}</div>
           <div id="c-ref" class="d-none">{{ form.referencia|as_crispy_field }}</div>
+          {% if anticipos %}{% include "encargos/partials/comprobante.html" with prefijo="ad" tipo_inicial=comp_inicial %}{% endif %}
         </div>
       </div>
       {% endif %}

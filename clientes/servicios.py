@@ -1,4 +1,5 @@
 """Clientes, fiado y pagos de deudas."""
+from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
@@ -435,3 +436,62 @@ def historial(telefono=None, cliente=None):
         datos["nombre"] = max(ultimos, key=lambda x: x[0])[1]
     datos["conocido"] = bool(cliente or datos["pedidos"] or datos["reservas"] or datos["citas"] or datos.get("encargos"))
     return datos
+
+
+# --- Clientes que dejaron de venir --------------------------------------------------------------------------------
+
+def dejaron_de_venir(dias=60, hoy=None, limite=300):
+    """Clientes que venían (2 veces o más) y no vuelven hace `dias` o más (hasta un año): para invitarlos a volver.
+    Su última visita sale de todo el sistema: compras, citas atendidas, ingresos al gimnasio o paquete, pedidos y reservas.
+    Devuelve [{cliente, ultima, que, dias, veces, gastado}], los que se fueron hace menos primero."""
+    from django.db.models import Count, Max, Q
+
+    hoy = hoy or timezone.localdate()
+    fuentes = []  # (qs con cliente_id, campo de fecha, qué fue)
+    from ventas.models import Venta
+
+    fuentes.append((Venta.objects.exclude(estado=Venta.Estado.ANULADA).filter(cliente__isnull=False), "cliente_id", "fecha", "Compra"))
+    from citas.models import Cita
+
+    fuentes.append((Cita.objects.filter(estado=Cita.Estado.ATENDIDA, cliente__isnull=False), "cliente_id", "fecha", "Cita"))
+    from cobranzas.models import Asistencia
+
+    fuentes.append((Asistencia.objects.all(), "inscripcion__cliente_id", "fecha", "Ingreso"))
+    from encargos.models import Encargo
+
+    fuentes.append((Encargo.objects.exclude(tipo=Encargo.Tipo.COTIZACION).filter(cliente__isnull=False), "cliente_id", "creado", "Pedido"))
+    from reservas.models import Reserva
+
+    fuentes.append((Reserva.objects.filter(estado=Reserva.Estado.LLEGO, cliente__isnull=False), "cliente_id", "fecha", "Reserva"))
+
+    datos = {}  # cliente_id: [última fecha, qué, veces]
+    for qs, campo, fecha, que in fuentes:
+        for fila in qs.values(campo).annotate(ultima=Max(fecha), n=Count("pk")):
+            u = fila["ultima"]
+            if u is None:
+                continue
+            u = timezone.localtime(u).date() if hasattr(u, "hour") else u
+            d = datos.setdefault(fila[campo], [u, que, 0])
+            if u > d[0]:
+                d[0], d[1] = u, que
+            d[2] = max(d[2], fila["n"])
+    desde, hasta = hoy - timedelta(days=365), hoy - timedelta(days=dias)
+    ids = [k for k, (u, _, n) in datos.items() if n >= 2 and desde <= u <= hasta]
+    gastado = dict(Venta.objects.exclude(estado=Venta.Estado.ANULADA).filter(cliente_id__in=ids).values_list("cliente_id")
+                   .annotate(t=Sum("total")))
+    salida = []
+    for c in Cliente.objects.filter(pk__in=ids, activo=True):
+        u, que, n = datos[c.pk]
+        salida.append({"cliente": c, "ultima": u, "que": que, "dias": (hoy - u).days, "veces": n, "gastado": gastado.get(c.pk) or CERO})
+    salida.sort(key=lambda x: x["dias"])
+    return salida[:limite]
+
+
+def mensaje_volver(cliente, enlace=""):
+    """WhatsApp para invitarlo a volver (con el enlace de la página para reservar, si el negocio la usa)."""
+    from core.models import Ajustes
+
+    nombre = cliente.nombre.split()[0].capitalize() if cliente.nombre else ""
+    texto = (f"Hola{' ' + nombre if nombre else ''}, ¡te extrañamos en {Ajustes.cargar().nombre_mostrar}! Hace tiempo que no te vemos. "
+             "Cuando quieras, aquí estamos.")
+    return texto + (f"\nPuedes reservar aquí: {enlace}" if enlace else "")

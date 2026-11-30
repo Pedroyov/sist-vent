@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Vencimientos{% endblock %}
+{% block page_title %}Lotes por vencer{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">{{ T.productos }}</a></li><li class="breadcrumb-item active">Vencimientos</li>{% endblock %}
+{% block content %}
+<div class="btn-group btn-group-sm mb-3 no-print" role="group" aria-label="Días">
+  {% for d in opciones_dias %}<a href="?dias={{ d }}" class="btn btn-outline-secondary {% if dias == d %}active{% endif %}">{{ d }} días</a>{% endfor %}
+</div>
+<div class="card mb-3 {% if vencidos %}card-outline card-danger{% endif %}">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-exclamation-octagon me-1 text-danger"></i> Vencidos <small class="text-body-secondary">{{ vencidos|length }}</small></h3></div>
+  {% if vencidos %}<ul class="list-group list-group-flush">
+    {% for l in vencidos %}{% include "productos/partials/lote.html" %}{% endfor %}
+  </ul>{% else %}<div class="card-body small text-body-secondary">Nada vencido con stock.</div>{% endif %}
+</div>
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-hourglass-split me-1 text-warning"></i> Vencen en los próximos {{ dias }} días <small class="text-body-secondary">{{ proximos|length }}</small></h3></div>
+  {% if proximos %}<ul class="list-group list-group-flush">
+    {% for l in proximos %}{% include "productos/partials/lote.html" %}{% endfor %}
+  </ul>{% else %}<div class="card-body small text-body-secondary">Nada vence en esos días.</div>{% endif %}
+</div>
+{% endblock %}

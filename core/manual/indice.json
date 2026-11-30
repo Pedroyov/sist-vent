@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 29 de noviembre de 2026 (documentos en hoja A4)",
+"fecha": "Actualizado: 29 de noviembre de 2026 (cotizaciones, anticipos, etiquetas, lotes, paquetes, reservas por internet)",
 "indice": [
 {
 "id": "s-1",
@@ -180,6 +180,16 @@
 "id": "s-4-14",
 "nivel": 2,
 "texto": "4.14 Cambiar precios en bloque"
+},
+{
+"id": "s-4-15",
+"nivel": 2,
+"texto": "4.15 Etiquetas con código de barras"
+},
+{
+"id": "s-4-16",
+"nivel": 2,
+"texto": "4.16 Lotes y vencimiento"
 },
 {
 "id": "s-5",
@@ -422,6 +432,11 @@
 "texto": "12.6 Monedero"
 },
 {
+"id": "s-12-7",
+"nivel": 2,
+"texto": "12.7 Clientes que no volvieron"
+},
+{
 "id": "s-13",
 "nivel": 1,
 "texto": "13. Boletas y facturas electrónicas"
@@ -492,6 +507,11 @@
 "texto": "14.3 Comparar periodos y fechas especiales"
 },
 {
+"id": "s-14-4",
+"nivel": 2,
+"texto": "14.4 IGV del periodo y adelantos por entregar"
+},
+{
 "id": "s-15",
 "nivel": 1,
 "texto": "15. Cobranzas: mensualidades y cuotas"
@@ -557,6 +577,11 @@
 "texto": "15.12 Subir el precio de un plan"
 },
 {
+"id": "s-15-13",
+"nivel": 2,
+"texto": "15.13 Paquetes de sesiones (spa, terapias, estética)"
+},
+{
 "id": "s-16",
 "nivel": 1,
 "texto": "16. Reservas"
@@ -595,6 +620,11 @@
 "id": "s-16-7",
 "nivel": 2,
 "texto": "16.7 Configuración"
+},
+{
+"id": "s-16-8",
+"nivel": 2,
+"texto": "16.8 Reservar por internet"
 },
 {
 "id": "s-17",
@@ -642,6 +672,11 @@
 "texto": "17.8 Quién atiende más y comisiones"
 },
 {
+"id": "s-17-9",
+"nivel": 2,
+"texto": "17.9 Citas por internet"
+},
+{
 "id": "s-18",
 "nivel": 1,
 "texto": "18. Compras y proveedores"
@@ -669,7 +704,7 @@
 {
 "id": "s-19",
 "nivel": 1,
-"texto": "19. Pedidos y órdenes de servicio"
+"texto": "19. Pedidos, órdenes de servicio y cotizaciones"
 },
 {
 "id": "s-19-1",
@@ -695,6 +730,16 @@
 "id": "s-19-5",
 "nivel": 2,
 "texto": "19.5 Quién puede hacer qué"
+},
+{
+"id": "s-19-6",
+"nivel": 2,
+"texto": "19.6 Boleta o factura por cada adelanto"
+},
+{
+"id": "s-19-7",
+"nivel": 2,
+"texto": "19.7 Cotizaciones"
 },
 {
 "id": "s-20",

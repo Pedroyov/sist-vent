@@ -4,7 +4,10 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from core import views_seguridad as seg
+from citas import publico as citas_publico
+from core import publico
 from productos import carta as carta_views
+from reservas import publico as reservas_publico
 
 admin.site.site_header = f"{settings.NEGOCIO_NOMBRE} · Administración"
 admin.site.site_title = settings.NEGOCIO_NOMBRE_CORTO
@@ -32,6 +35,10 @@ urlpatterns = [
     path("encargos/", include("encargos.urls")),
     path("impresion/", include("impresion.urls")),
     path("carta/", carta_views.carta, name="carta"),  # carta digital: pública, sin usuario
+    path("reservar/", publico.reservar, name="reservar"),  # reservar por internet: público, sin usuario
+    path("reservar/cita/", citas_publico.pedir, name="pedir_cita"),
+    path("reservar/mesa/", reservas_publico.pedir, name="pedir_mesa"),
+    path("configuracion/reservar-qr/", publico.reservar_qr, name="reservar_qr"),
     path("", include("core.urls")),
 ]
 if settings.ADMIN_ACTIVO:

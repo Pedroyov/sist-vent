@@ -122,8 +122,9 @@ def guardar(datos, items, usuario, encargo=None, tipo=Encargo.Tipo.PEDIDO):
     return e
 
 
-def cobrar_adelanto(encargo, monto, metodo, usuario, referencia=""):
-    """El adelanto entra a la caja abierta de quien cobra, como un pago de fiado. No puede pasar de lo que falta."""
+def cobrar_adelanto(encargo, monto, metodo, usuario, referencia="", comprobante=None):
+    """El adelanto entra a la caja abierta de quien cobra, como un pago de fiado. No puede pasar de lo que falta.
+    `comprobante`: la solicitud de boleta o factura del adelanto (facturacion.servicios.preparar), si el negocio la usa."""
     from caja.servicios import CajaError, bloquear_abierta, sesion_para_vender
     from core.models import Ajustes
     from ventas.models import NO_ES_DINERO
@@ -146,10 +147,19 @@ def cobrar_adelanto(encargo, monto, metodo, usuario, referencia=""):
         e = Encargo.objects.select_for_update().get(pk=encargo.pk)
         if not e.abierto:
             raise EncargoError("Este encargo ya se cerró.")
+        if e.es_cotizacion:
+            raise EncargoError("Una cotización no recibe adelantos: pásala a pedido o véndela.")
         if monto > e.saldo:
             raise EncargoError(f"Falta pagar S/ {e.saldo:.2f}: el adelanto no puede ser mayor.")
         a = Adelanto.objects.create(encargo=e, monto=monto, metodo=metodo, usuario=usuario, sesion_caja=sesion,
                                     referencia=str(referencia or "").strip()[:60])
+        if comprobante:
+            from facturacion.servicios import ComprobanteError, crear_anticipo
+
+            try:
+                a._comprobante = crear_anticipo(a, comprobante, usuario)
+            except ComprobanteError as ex:
+                raise EncargoError(str(ex))
         from core.bitacora import anotar
 
         anotar("encargo.adelanto", f"Adelanto {a.numero} de S/ {monto:.2f} ({a.get_metodo_display()}) a {e.numero_str} de {e.nombre}",
@@ -181,6 +191,7 @@ def anular_adelanto(adelanto, usuario, motivo):
 def _anular(a, usuario, motivo, MetodoPago):
     from caja.servicios import CajaError, devolver_efectivo
 
+    _nota_del_anticipo(a, usuario, motivo)
     if a.metodo == MetodoPago.EFECTIVO:
         try:
             devolver_efectivo(a.sesion_caja, a.monto, usuario, f"Devolución del adelanto {a.numero} de {a.encargo.numero_str}: {motivo}")
@@ -190,12 +201,21 @@ def _anular(a, usuario, motivo, MetodoPago):
     a.save(update_fields=["anulado", "anulado_en", "anulado_por", "motivo_anulacion"])
 
 
+def _nota_del_anticipo(a, usuario, motivo):
+    """Si el adelanto tenía boleta o factura, sale su nota de crédito (el dinero vuelve o pasa a saldo)."""
+    if not a.comprobantes.exists():
+        return
+    from facturacion.servicios import anular_anticipo
+
+    a._notas = anular_anticipo(a, usuario, motivo)
+
+
 SIGUIENTE = {E.PENDIENTE: E.PROCESO, E.PROCESO: E.LISTO}
 
 
 def cambiar_estado(encargo, estado, usuario):
     """Recibido → En proceso → Listo (y de vuelta, si se marcó por error). Entregar y cancelar van aparte."""
-    if estado not in (E.PENDIENTE, E.PROCESO, E.LISTO):
+    if estado not in (E.PENDIENTE, E.PROCESO, E.LISTO) or encargo.es_cotizacion:
         raise EncargoError("Estado no válido.")
     with transaction.atomic():
         e = Encargo.objects.select_for_update().get(pk=encargo.pk)
@@ -213,9 +233,11 @@ def cambiar_estado(encargo, estado, usuario):
     return e
 
 
-def entregar(encargo, usuario, pagos, puede_fiar=False, puede_exceder_limite=False, token=None):
+def entregar(encargo, usuario, pagos, puede_fiar=False, puede_exceder_limite=False, token=None, comprobante=None):
     """Se entrega y se registra la venta por el total: lo adelantado entra como pago «Adelanto» (ya está en la caja) y el
-    resto con los pagos que se den. El stock se descuenta aquí, al entregar."""
+    resto con los pagos que se den. El stock se descuenta aquí, al entregar. `comprobante`: la solicitud de boleta o factura
+    (facturacion.servicios.preparar); si los adelantos ya tenían la suya, esta los descuenta. La venta queda con
+    `venta._comprobante` para enviarlo después de guardar."""
     from ventas.servicios import VentaInvalida, registrar_venta
 
     e = Encargo.objects.get(pk=encargo.pk)
@@ -241,11 +263,16 @@ def entregar(encargo, usuario, pagos, puede_fiar=False, puede_exceder_limite=Fal
         anotar("encargo.entregado", f"{x.numero_str} de {x.nombre} entregado: venta {venta.numero_str} por S/ {venta.total:.2f}"
                + (f" (adelanto S/ {adelantado:.2f})" if adelantado else ""), objeto=x, usuario=usuario)
 
+    from facturacion.servicios import ComprobanteError, crear
+
     try:
-        return registrar_venta(usuario, items, pagos, cliente_nombre=e.nombre, cliente_id=e.cliente_id if _con_clientes() else None,
-                               nota=f"{e.get_tipo_display()} {e.numero_str}"[:200], token=token, desde_pedido=True, despues=despues,
-                               puede_fiar=puede_fiar, puede_exceder_limite=puede_exceder_limite, adelanto=adelantado)
-    except VentaInvalida as ex:
+        with transaction.atomic():  # si el comprobante no se puede armar, no se entrega
+            venta = registrar_venta(usuario, items, pagos, cliente_nombre=e.nombre, cliente_id=e.cliente_id if _con_clientes() else None,
+                                    nota=f"{e.get_tipo_display()} {e.numero_str}"[:200], token=token, desde_pedido=True, despues=despues,
+                                    puede_fiar=puede_fiar, puede_exceder_limite=puede_exceder_limite, adelanto=adelantado)
+            venta._comprobante = crear(venta, comprobante, usuario)
+            return venta
+    except (VentaInvalida, ComprobanteError) as ex:
         raise EncargoError(str(ex))
 
 
@@ -264,9 +291,10 @@ def _atendio(e):
     return None
 
 
-def cancelar(encargo, usuario, motivo, devolver=True):
-    """Cancela sin borrar. `devolver`: los adelantos se anulan (el efectivo sale de caja si era de un turno cerrado);
-    si no, el negocio se queda con el adelanto (queda como cobrado: ya entró a la caja)."""
+def cancelar(encargo, usuario, motivo, devolver=True, a_saldo=False):
+    """Cancela sin borrar. Con el adelanto: `devolver` lo anula (el efectivo sale de caja si era de un turno cerrado);
+    `a_saldo` lo deja como saldo a favor del cliente (el dinero se queda en la caja; lo usa en otra compra); si no, el negocio
+    se queda con el adelanto (queda como cobrado)."""
     from ventas.models import MetodoPago
 
     motivo = " ".join(str(motivo or "").split())[:200]
@@ -277,28 +305,79 @@ def cancelar(encargo, usuario, motivo, devolver=True):
         if not e.abierto:
             raise EncargoError("Este encargo ya se cerró.")
         vigentes = list(e.adelantos.select_for_update(of=("self",)).select_related("sesion_caja", "encargo").filter(anulado=False))
-        if devolver:
+        total_adel = sum((a.monto for a in vigentes), CERO)
+        if a_saldo and total_adel:
+            from clientes.models import MovimientoSaldo
+            from clientes.saldo import abonar
+
+            if not (e.cliente_id and _con_clientes()):
+                raise EncargoError("Para dejarlo como saldo a favor, el encargo tiene que ser de un cliente registrado.")
+            abonar(e.cliente, total_adel, MovimientoSaldo.Tipo.ADELANTO, usuario, f"Adelanto de {e.numero_str} (cancelado)")
+            devolver = False
+        elif devolver:
             for a in vigentes:
                 _anular(a, usuario, f"Cancelación: {motivo}", MetodoPago)
+        e._notas = [n for a in vigentes for n in (getattr(a, "_notas", None) or [])]
         e.estado, e.cancelado_en, e.cancelado_por, e.motivo_cancelacion = E.CANCELADO, timezone.now(), usuario, motivo
-        e.adelanto_retenido = bool(vigentes) and not devolver
-        e.save(update_fields=["estado", "cancelado_en", "cancelado_por", "motivo_cancelacion", "adelanto_retenido"])
-        total_adel = sum((a.monto for a in vigentes), CERO)
+        e.adelanto_a_saldo = bool(total_adel) and a_saldo
+        e.adelanto_retenido = bool(total_adel) and not devolver and not a_saldo
+        e.save(update_fields=["estado", "cancelado_en", "cancelado_por", "motivo_cancelacion", "adelanto_retenido", "adelanto_a_saldo"])
         from core.bitacora import anotar
 
+        que = "devuelto" if devolver else ("pasó a saldo a favor" if a_saldo else "retenido")
         anotar("encargo.cancelado", f"{e.numero_str} de {e.nombre} cancelado: {motivo}"
-               + (f" (adelanto S/ {total_adel:.2f} {'devuelto' if devolver else 'retenido'})" if total_adel else ""), objeto=e, usuario=usuario)
+               + (f" (adelanto S/ {total_adel:.2f} {que})" if total_adel else ""), objeto=e, usuario=usuario)
     return e
+
+
+def a_pedido(cotizacion, usuario, fecha_entrega):
+    """La cotización aceptada pasa a pedido (con lo mismo y su precio); queda como «Pasó a pedido»."""
+    if not cotizacion.es_cotizacion:
+        raise EncargoError("Solo una cotización pasa a pedido.")
+    with transaction.atomic():
+        c = Encargo.objects.select_for_update().get(pk=cotizacion.pk)
+        if not c.abierto:
+            raise EncargoError("Esta cotización ya se cerró.")
+        items = [{"variante": i.variante_id, "cantidad": str(i.cantidad), "precio": str(i.precio), "detalle": i.detalle} for i in c.items.all()]
+        p = guardar({"nombre": c.nombre, "telefono": c.telefono, "fecha_entrega": fecha_entrega, "nota": c.nota}, items, usuario,
+                    tipo=Encargo.Tipo.PEDIDO)
+        p.origen = c
+        p.cliente = p.cliente or c.cliente
+        p.save(update_fields=["origen", "cliente"])
+        c.estado, c.entregado_en = E.ENTREGADO, timezone.now()
+        c.save(update_fields=["estado", "entregado_en"])
+        from core.bitacora import anotar
+
+        anotar("encargo.estado", f"{c.numero_str} de {c.nombre} pasó a pedido {p.numero_str}", objeto=c, usuario=usuario)
+    return p
+
+
+def mensaje_cotizacion(e):
+    from core.models import Ajustes
+
+    lineas = [f"Hola {e.nombre}, le saluda {Ajustes.cargar().nombre_mostrar}. Esta es su cotización {e.numero_str}:", ""]
+    for i in e.items.all():
+        lineas.append(f"- {i.cantidad.normalize():f} x {i.descripcion}{f' ({i.detalle})' if i.detalle else ''}: S/ {i.subtotal}")
+    lineas += ["", f"Total: S/ {e.total}", f"Válida hasta el {e.fecha_entrega:%d/%m/%Y}."]
+    if e.nota:
+        lineas.append(e.nota)
+    return "\n".join(lineas)
+
+
+def enlace_cotizacion(e):
+    from core.utils import enlace_whatsapp
+
+    return enlace_whatsapp(e.telefono, mensaje_cotizacion(e)) if e.telefono else ""
 
 
 def al_anular_venta(sender, venta, usuario, motivo, **kwargs):
     """Si se anula la venta de la entrega, el encargo vuelve a «Listo» con sus adelantos (el dinero sigue en la caja)."""
     for e in Encargo.objects.select_for_update().filter(venta=venta):
-        e.estado, e.venta, e.entregado_en = E.LISTO, None, None
+        e.estado, e.venta, e.entregado_en = (E.PENDIENTE if e.es_cotizacion else E.LISTO), None, None
         e.save(update_fields=["estado", "venta", "entregado_en"])
         from core.bitacora import anotar
 
-        anotar("encargo.estado", f"{e.numero_str} vuelve a «Listo»: se anuló su venta {venta.numero_str}", objeto=e, usuario=usuario)
+        anotar("encargo.estado", f"{e.numero_str} vuelve a «{e.estado_texto}»: se anuló su venta {venta.numero_str}", objeto=e, usuario=usuario)
 
 
 # --- Consultas para las pantallas ----------------------------------------------------
@@ -311,16 +390,19 @@ def lista(tipo, ver="abiertos", q="", hoy=None):
             qs = qs.filter(Q(nombre__icontains=palabra) | Q(telefono__icontains=palabra) | Q(equipo__icontains=palabra)
                            | Q(nota__icontains=palabra) | Q(numero=palabra if palabra.isdigit() else -1))
         return con_adelantado(qs).order_by("-creado")[:60]
-    if ver == "hoy":
-        qs = qs.filter(fecha_entrega=hoy, estado__in=[E.PENDIENTE, E.PROCESO, E.LISTO])
+    abiertos = [E.PENDIENTE, E.PROCESO, E.LISTO]
+    if ver == "cerrados":
+        return con_adelantado(qs.filter(estado__in=[E.ENTREGADO, E.CANCELADO])).order_by("-creado")[:100]
+    if ver == "atrasados":  # en cotizaciones: las vencidas
+        qs = qs.filter(fecha_entrega__lt=hoy, estado__in=[E.PENDIENTE, E.PROCESO])
+    elif tipo == Encargo.Tipo.COTIZACION:  # vigentes: las que aún no vencen
+        qs = qs.filter(estado__in=abiertos, fecha_entrega__gte=hoy)
+    elif ver == "hoy":
+        qs = qs.filter(fecha_entrega=hoy, estado__in=abiertos)
     elif ver == "listos":
         qs = qs.filter(estado=E.LISTO)
-    elif ver == "atrasados":
-        qs = qs.filter(fecha_entrega__lt=hoy, estado__in=[E.PENDIENTE, E.PROCESO])
-    elif ver == "cerrados":
-        return con_adelantado(qs.filter(estado__in=[E.ENTREGADO, E.CANCELADO])).order_by("-creado")[:100]
     else:
-        qs = qs.filter(estado__in=[E.PENDIENTE, E.PROCESO, E.LISTO])
+        qs = qs.filter(estado__in=abiertos)
     return con_adelantado(qs).order_by("fecha_entrega", "hora_entrega", "id")
 
 
@@ -347,3 +429,12 @@ def enlace_listo(e):
     from core.utils import enlace_whatsapp
 
     return enlace_whatsapp(e.telefono, mensaje_listo(e)) if e.telefono else ""
+
+
+def por_entregar():
+    """Adelantos de pedidos y órdenes que aún no se entregan: el dinero ya está en la caja, pero todavía no es venta (si
+    cancelan, puede haber que devolverlo). Para Reportes."""
+    abiertos = Encargo.objects.filter(estado__in=[E.PENDIENTE, E.PROCESO, E.LISTO])
+    qs = Adelanto.objects.filter(anulado=False, encargo__in=abiertos)
+    total = qs.aggregate(t=Sum("monto"))["t"] or CERO
+    return {"total": Decimal(total).quantize(Decimal("0.01")), "n": qs.values("encargo").distinct().count(), "abiertos": abiertos.count()}

@@ -9,6 +9,7 @@ urlpatterns = [
     path("nuevo/", views.form, name="nuevo"),
     path("buscar/", views.buscar, name="buscar"),
     path("celular/", views.celular, name="celular"),
+    path("no-vuelven/", views.no_vuelven, name="no_vuelven"),
     path("<int:pk>/", views.detalle, name="detalle"),
     path("<int:pk>/editar/", views.form, name="editar"),
     path("<int:pk>/pagar/", views.abonar, name="abonar"),

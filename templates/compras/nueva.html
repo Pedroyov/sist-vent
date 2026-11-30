@@ -75,17 +75,19 @@
              (l.variante ? "" : '<div class="small text-body-secondary">gasto: no suma stock</div>') +
              '<div class="row g-2 mt-1 align-items-end small"><div class="col-4"><label class="text-body-secondary">Cantidad</label><input type="number" min="0" step="' + (l.f || !l.variante ? "0.001" : "1") + '" inputmode="decimal" class="form-control form-control-sm text-end" data-i="' + i + '" data-k="cantidad" value="' + esc(String(l.cantidad)) + '"></div>' +
              '<div class="col-4"><label class="text-body-secondary">Costo c/u</label><input type="number" min="0" step="0.01" inputmode="decimal" class="form-control form-control-sm text-end" data-i="' + i + '" data-k="costo" value="' + esc(String(l.costo)) + '"></div>' +
-             '<div class="col-4 text-end"><div class="text-body-secondary">Subtotal</div><div class="fw-semibold fs-6 sub">' + soles(sub) + '</div></div></div></div>';
+             '<div class="col-4 text-end"><div class="text-body-secondary">Subtotal</div><div class="fw-semibold fs-6 sub">' + soles(sub) + '</div></div></div>' +
+             (l.vv ? '<div class="row g-2 mt-1 small"><div class="col-7"><label class="text-body-secondary">Vence</label><input type="date" class="form-control form-control-sm" data-i="' + i + '" data-k="vence" value="' + esc(l.vence || "") + '"></div>' +
+                     '<div class="col-5"><label class="text-body-secondary">Lote</label><input class="form-control form-control-sm" maxlength="40" data-i="' + i + '" data-k="lote" value="' + esc(l.lote || "") + '"></div></div>' : "") + '</div>';
       });
       $("lineas").innerHTML = h;
       $("vacio").classList.toggle("d-none", lineas.length > 0);
       document.querySelectorAll(".total").forEach(function (e) { e.textContent = soles(total); });
-      $("id_items").value = JSON.stringify(lineas.map(function (l) { return {variante: l.variante || null, descripcion: l.descripcion || "", cantidad: l.cantidad, costo: l.costo}; }));
+      $("id_items").value = JSON.stringify(lineas.map(function (l) { return {variante: l.variante || null, descripcion: l.descripcion || "", cantidad: l.cantidad, costo: l.costo, vence: l.vence || "", lote: l.lote || ""}; }));
     }
     function agregar(p) {
       var ya = lineas.find(function (l) { return l.variante === p.id; });
       if (ya) ya.cantidad = cent(ya.cantidad) + 1;
-      else lineas.push({variante: p.id, n: p.n, f: p.f, cantidad: 1, costo: p.k || ""});
+      else lineas.push({variante: p.id, n: p.n, f: p.f, vv: p.v, cantidad: 1, costo: p.k || ""});
       $("buscar").value = ""; $("resultados").classList.add("d-none"); pintar();
       var fila = $("lineas").querySelector('[data-i="' + lineas.indexOf(ya || lineas[lineas.length - 1]) + '"][data-k="cantidad"]');
       if (fila) fila.select();
@@ -117,7 +119,7 @@
       var total = 0; lineas.forEach(function (l) { total += Math.round(cent(l.cantidad) * cent(l.costo) * 100) / 100; });
       document.querySelectorAll(".total").forEach(function (x) { x.textContent = soles(total); });
       e.target.closest("[data-fila]").querySelector(".sub").textContent = soles(Math.round(cent(lineas[i].cantidad) * cent(lineas[i].costo) * 100) / 100);
-      $("id_items").value = JSON.stringify(lineas.map(function (l) { return {variante: l.variante || null, descripcion: l.descripcion || "", cantidad: l.cantidad, costo: l.costo}; }));
+      $("id_items").value = JSON.stringify(lineas.map(function (l) { return {variante: l.variante || null, descripcion: l.descripcion || "", cantidad: l.cantidad, costo: l.costo, vence: l.vence || "", lote: l.lote || ""}; }));
     });
     $("lineas").addEventListener("click", function (e) {
       var b = e.target.closest("[data-quitar]"); if (b) { lineas.splice(parseInt(b.dataset.quitar, 10), 1); pintar(); }

@@ -2,6 +2,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Prefetch, ProtectedError, Q, Sum
@@ -121,6 +122,67 @@ def inventario(request):
         "n": sum(len(g["filas"]) for g in grupos.values())}, "Inventario")
 
 
+FORMATOS_ETIQUETA = {
+    "a4": ("Hoja A4 (24 por hoja, 3 × 8)", "A4", "63.5mm", "33.9mm", 3),
+    "50x25": ("Etiquetera 50 × 25 mm", "50mm 25mm", "50mm", "25mm", 1),
+    "40x30": ("Etiquetera 40 × 30 mm", "40mm 30mm", "40mm", "30mm", 1),
+}
+
+
+@permiso_requerido("productos.ver")
+def etiquetas(request):
+    """Etiquetas de precio con código de barras: se eligen productos (con los filtros de la lista) y cuántas de cada uno.
+    Lo que no tiene código puede recibir uno interno (EAN-13 que empieza con 20) para venderlo con lector."""
+    from core import codigos
+    from core.permisos import puede
+
+    productos, filtros = _filtrar(request)
+    variantes = list(Variante.objects.filter(producto__in=productos.values("pk"), activa=True).select_related("producto")
+                     .order_by("producto__nombre", "orden")[:300])
+    if request.method == "POST" and request.POST.get("accion") == "generar":
+        if not puede(request.user, "productos.editar"):
+            raise PermissionDenied
+        n = 0
+        for v in variantes:
+            if not v.codigo:
+                codigo = codigos.ean_interno(v.pk)
+                if not Variante.objects.filter(codigo=codigo).exists():
+                    v.codigo = codigo
+                    v.save(update_fields=["codigo"])
+                    n += 1
+        if n:
+            from core.bitacora import anotar
+
+            anotar("producto.codigo", f"Códigos de barras internos para {n} producto{'s' if n != 1 else ''}", usuario=request.user)
+        messages.success(request, f"Se dio código a {n} producto{'s' if n != 1 else ''}." if n else "Todos ya tenían código.")
+        return redirect(request.get_full_path())
+    if request.method == "POST":
+        formato = request.POST.get("formato") if request.POST.get("formato") in FORMATOS_ETIQUETA else "a4"
+        etiquetas_, saltadas = [], 0
+        for v in variantes:
+            try:
+                n = max(0, min(int(request.POST.get(f"c_{v.pk}") or 0), 500))
+            except ValueError:
+                n = 0
+            if not n:
+                continue
+            try:
+                barras = codigos.svg(v.codigo) if v.codigo else ""
+            except ValueError:
+                barras, saltadas = "", saltadas + 1
+            etiquetas_ += [{"v": v, "barras": barras}] * n
+        if not etiquetas_:
+            messages.error(request, "Pon cuántas etiquetas quieres de al menos un producto.")
+            return redirect(request.get_full_path())
+        nombre, pagina, ancho, alto, columnas = FORMATOS_ETIQUETA[formato]
+        return render(request, "productos/etiquetas_imprimir.html", {
+            "etiquetas": etiquetas_, "formato": formato, "pagina": pagina, "ancho": ancho, "alto": alto, "columnas": columnas,
+            "precio": request.POST.get("precio") == "1", "negocio": request.POST.get("negocio") == "1", "saltadas": saltadas})
+    return render(request, "productos/etiquetas.html", {
+        "variantes": variantes, "f": filtros, "formatos": [(k, v[0]) for k, v in FORMATOS_ETIQUETA.items()],
+        "sin_codigo": sum(1 for v in variantes if not v.codigo), "puede_editar": puede(request.user, "productos.editar")})
+
+
 @permiso_requerido("productos.ver")
 def exportar(request):
     productos, _ = _filtrar(request)
@@ -218,8 +280,16 @@ def detalle(request, pk):
         from core.bitacora import de_objetos
 
         historial = de_objetos([producto, *producto.variantes.all()])
+    from core.models import Ajustes
+
+    lotes = []
+    if producto.vence and Ajustes.cargar().usa_lotes:
+        from .models import Lote
+
+        lotes = list(Lote.objects.filter(variante__producto=producto, cantidad__gt=0).select_related("variante"))
     return render(request, "productos/detalle.html", {
-        "ultima_compra": ultima, "historial": historial, "historial_tipo": "producto", "historial_id": producto.pk,
+        "ultima_compra": ultima, "historial": historial, "historial_tipo": "producto", "historial_id": producto.pk, "lotes": lotes,
+        "hoy": timezone.localdate(),
         "p": producto,
         "variantes": variantes,
         "con_variantes": any(v.nombre for v in variantes),
@@ -446,8 +516,9 @@ def movimiento(request, pk):
             mov = ajustar_a(v, d["cantidad"], request.user, d["nota"] or "Conteo de inventario")
         else:
             cantidad = d["cantidad"] if op == "ING" else -d["cantidad"]
+            lote = {"codigo": d.get("lote"), "vence": d.get("vence")} if op == "ING" and d.get("vence") else None
             mov = mover_stock(v, cantidad, op, request.user, d["nota"], d.get("costo_unitario") if op == "ING" else None,
-                              d["referencia"])
+                              d["referencia"], lote=lote)
         if mov is None:
             messages.info(request, "El stock ya era ese; no se registró nada.")
         else:
@@ -456,6 +527,33 @@ def movimiento(request, pk):
             return redirect(reverse("productos:movimiento", args=[pk]) + f"?op={op}")
         return redirect("productos:detalle", pk=pk)
     return render(request, "productos/movimiento.html", {"form": form, "p": producto})
+
+
+@permiso_requerido("productos.ver")
+def vencimientos(request):
+    """Lotes vencidos y por vencer (función «Lotes y vencimiento»): el más urgente primero. Desde aquí se da de baja lo vencido."""
+    from core.permisos import puede
+
+    from .models import Lote
+    from .servicios import por_vencer
+
+    if request.method == "POST":
+        if not puede(request.user, "productos.stock"):
+            raise PermissionDenied
+        lote = get_object_or_404(Lote.objects.select_related("variante__producto"), pk=entero(request.POST.get("lote")))
+        if lote.cantidad > 0:
+            mover_stock(lote.variante, -lote.cantidad, MovimientoStock.Tipo.SALIDA, request.user,
+                        f"Vencido: lote {lote.codigo or 's/n'} del {lote.vence:%d/%m/%Y}", de_lote=lote)
+            messages.success(request, f"Se dio de baja {lote.cantidad.normalize():f} de {lote.variante.nombre_completo} (vencido).")
+        return redirect("productos:vencimientos")
+    dias = entero(request.GET.get("dias")) or 30
+    hoy = timezone.localdate()
+    lotes = list(por_vencer(dias, hoy))
+    for l in lotes:
+        l.dias = (l.vence - hoy).days
+    return render(request, "productos/vencimientos.html", {
+        "vencidos": [l for l in lotes if l.dias < 0], "proximos": [l for l in lotes if l.dias >= 0], "dias": dias, "opciones_dias": [15, 30, 60, 90],
+        "puede_baja": puede(request.user, "productos.stock")})
 
 
 @permiso_requerido("productos.stock")

@@ -1,0 +1,33 @@
+{% load static %}<!doctype html>
+<html lang="es" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Reservar{% endblock %} · {{ negocio.nombre_mostrar }}</title>
+  <link rel="icon" type="image/png" href="{% static 'img/icons/icon-192.png' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/adminlte/adminlte.min.css' %}">
+  <style>
+    body { background: var(--bs-tertiary-bg); }
+    .pub { max-width: 34rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+    .pub-cab { text-align: center; margin-bottom: 1.25rem; }
+    .pub-cab img { max-height: 64px; max-width: 140px; margin-bottom: .5rem; }
+    .chips { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .25rem; }
+    .chips .btn { white-space: nowrap; }
+    .horas { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: .4rem; }
+    .trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  </style>
+</head>
+<body>
+<main class="pub">
+  <div class="pub-cab">
+    {% if negocio.tiene_logo %}<img src="{{ negocio.logo_url }}" alt="">{% endif %}
+    <h1 class="h3 mb-1">{{ negocio.nombre_mostrar }}</h1>
+    {% if negocio.direccion %}<div class="small text-body-secondary">{{ negocio.direccion }}</div>{% endif %}
+  </div>
+  {% block content %}{% endblock %}
+  {% if negocio.whatsapp_link %}<p class="text-center small mt-4"><a href="{{ negocio.whatsapp_link }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>¿Dudas? Escríbenos</a></p>{% endif %}
+</main>
+</body>
+</html>

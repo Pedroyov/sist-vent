@@ -100,8 +100,11 @@
       {% if i.nota %}<div class="card-body py-2 small border-bottom"><i class="bi bi-sticky me-1"></i>{{ i.nota }}</div>{% endif %}
       {% if i.ingreso and i.estado != "BAJ" %}
       <div class="card-body py-2 small border-bottom">
-        <span class="badge text-bg-{{ i.ingreso.color }}">{{ i.ingreso.titulo }}</span>{% if i.ingreso.quedan is not None %} · le queda{{ i.ingreso.quedan|pluralize:"n" }} {{ i.ingreso.quedan }} clase{{ i.ingreso.quedan|pluralize }}{% endif %}
-        {% if i.ultimos_ingresos %}<span class="text-body-secondary"> · entró {% for a in i.ultimos_ingresos %}{{ a.fecha|date:"d/m" }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+        <span class="badge text-bg-{{ i.ingreso.color }}">{{ i.ingreso.titulo }}</span>{% if i.ingreso.quedan is not None %} · le queda{{ i.ingreso.quedan|pluralize:"n" }} {{ i.ingreso.quedan }} {% if usa_ingreso %}clase{{ i.ingreso.quedan|pluralize }}{% else %}sesi{{ i.ingreso.quedan|pluralize:"ón,ones" }}{% endif %}{% endif %}
+        {% if i.plan.clases and not usa_ingreso and P.cobranzas_ingreso and i.ingreso.quedan %}
+        <form method="post" action="{% url 'cobranzas:sesion' i.pk %}" class="d-inline ms-1" onsubmit="return confirm('¿Descontar una sesión?')">{% csrf_token %}
+          <button class="btn btn-outline-primary btn-sm py-0"><i class="bi bi-check2 me-1"></i>Registrar sesión</button></form>{% endif %}
+        {% if i.ultimos_ingresos %}<span class="text-body-secondary"> · {% if usa_ingreso %}entró{% else %}usó{% endif %} {% for a in i.ultimos_ingresos %}{{ a.fecha|date:"d/m" }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
         {% for g in i.congelamientos_lista %}<div class="mt-1"><i class="bi bi-snow text-info me-1"></i>Congelado del {{ g.desde|date:"d/m" }} al {{ g.hasta|date:"d/m/Y" }}: {{ g.motivo }}
           {% if P.cobranzas_inscribir %}<form method="post" action="{% url 'cobranzas:descongelar' g.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-link btn-sm p-0 ms-1">Volvió antes</button></form>{% endif %}</div>{% endfor %}
       </div>

@@ -144,6 +144,8 @@ class Producto(models.Model):
                                  validators=[MinValueValidator(CERO)])
     costo = models.DecimalField("costo", max_digits=10, decimal_places=2, null=True, blank=True,
                                 validators=[MinValueValidator(CERO)], help_text="Lo que te cuesta. Opcional; sirve para ver la ganancia.")
+    vence = models.BooleanField("se vence (lotes y vencimiento)", default=False,
+                                help_text="Cada ingreso guarda su lote y vencimiento; al vender sale primero lo que vence antes.")
     maneja_stock = models.BooleanField("controlar stock", default=True,
                                        help_text="Desmárcalo para lo que no se cuenta (platos preparados, servicios).")
     stock_minimo = models.DecimalField("stock mínimo", max_digits=12, decimal_places=3, default=CERO,
@@ -508,3 +510,25 @@ class CambioPreciosItem(models.Model):
     variante = models.ForeignKey(Variante, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
     antes = models.DecimalField(max_digits=10, decimal_places=2)
     despues = models.DecimalField(max_digits=10, decimal_places=2)
+
+
+class Lote(models.Model):
+    """Lo que entró de un producto que se vence, con su fecha. `cantidad` es lo que queda: las salidas descuentan primero
+    del lote que vence antes (productos.servicios.mover_stock). La suma de los lotes puede no ser todo el stock (lo que entró
+    sin lote, o antes de usar la función)."""
+
+    variante = models.ForeignKey(Variante, on_delete=models.CASCADE, related_name="lotes")
+    codigo = models.CharField("lote", max_length=40, blank=True)
+    vence = models.DateField("vence", db_index=True)
+    inicial = models.DecimalField(max_digits=12, decimal_places=3)
+    cantidad = models.DecimalField(max_digits=12, decimal_places=3, help_text="Lo que queda de este lote.")
+    creado = models.DateTimeField(default=timezone.now)
+    movimiento = models.ForeignKey(MovimientoStock, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "lote"
+        verbose_name_plural = "lotes"
+        ordering = ["vence", "id"]
+
+    def __str__(self):
+        return f"{self.variante} · {self.codigo or 'sin lote'} · vence {self.vence:%d/%m/%Y}"

@@ -38,8 +38,8 @@
     <tbody>
     {% for c in pagina %}
     <tr>
-      <td class="ps-3"><a href="{% url 'ventas:ticket' c.venta_id %}" class="fw-semibold">{{ c.numero_str }}</a>
-        <div class="small text-body-secondary">{{ c.get_tipo_display }}{% if c.modifica %} de {{ c.modifica.numero_str }}{% endif %}</div></td>
+      <td class="ps-3">{% if c.venta_id %}<a href="{% url 'ventas:ticket' c.venta_id %}" class="fw-semibold">{{ c.numero_str }}</a>{% elif c.adelanto_id %}<a href="{% url 'encargos:detalle' c.adelanto.encargo_id %}" class="fw-semibold">{{ c.numero_str }}</a>{% else %}<span class="fw-semibold">{{ c.numero_str }}</span>{% endif %}
+        <div class="small text-body-secondary">{{ c.get_tipo_display }}{% if c.es_anticipo %} · anticipo{% endif %}{% if c.modifica %} de {{ c.modifica.numero_str }}{% endif %}</div></td>
       <td class="small text-nowrap">{{ c.fecha|date:"d/m/Y" }}</td>
       <td class="small">{% if c.cliente_doc %}{{ c.cliente_doc }} · {% endif %}{{ c.cliente_nombre|default:"Clientes varios" }}</td>
       <td class="text-end text-nowrap {% if c.es_nota %}text-danger{% endif %}">{% if c.es_nota %}-{% endif %}{{ c.total|soles }}</td>

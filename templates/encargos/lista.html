@@ -16,6 +16,13 @@
 {% if q %}
 <div class="d-flex align-items-center mb-2"><h5 class="mb-0">Resultados de «{{ q }}»</h5><a href="{% url 'encargos:lista' clase %}" class="ms-auto small">Volver</a></div>
 {% else %}
+{% if tipo == "COT" %}
+<ul class="nav nav-pills flex-nowrap overflow-auto mb-3 small no-print">
+  <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'abiertos' %}active{% endif %}" href="?ver=abiertos">Vigentes</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'atrasados' %}active{% endif %}" href="?ver=atrasados">Vencidas {% if c.atrasados %}<span class="badge text-bg-light border">{{ c.atrasados }}</span>{% endif %}</a></li>
+  <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'cerrados' %}active{% endif %}" href="?ver=cerrados">Vendidas y rechazadas</a></li>
+</ul>
+{% else %}
 <ul class="nav nav-pills flex-nowrap overflow-auto mb-3 small no-print">
   <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'abiertos' %}active{% endif %}" href="?ver=abiertos">Por entregar <span class="badge text-bg-light border">{{ c.abiertos }}</span></a></li>
   <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'hoy' %}active{% endif %}" href="?ver=hoy">Para hoy <span class="badge text-bg-light border">{{ c.hoy }}</span></a></li>
@@ -23,6 +30,7 @@
   <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'atrasados' %}active{% endif %}" href="?ver=atrasados">Atrasados {% if c.atrasados %}<span class="badge text-bg-danger">{{ c.atrasados }}</span>{% endif %}</a></li>
   <li class="nav-item"><a class="nav-link text-nowrap {% if ver == 'cerrados' %}active{% endif %}" href="?ver=cerrados">Entregados y cancelados</a></li>
 </ul>
+{% endif %}
 {% endif %}
 
 <div class="card">
@@ -41,11 +49,11 @@
             <a href="{% url 'encargos:detalle' e.pk %}" class="fw-semibold text-decoration-none">{{ e.nombre }}</a>
             <span class="small text-body-secondary">{{ e.numero_str }}</span>
             {% include "encargos/partials/estado.html" %}
-            {% if e.es_atrasado %}<span class="badge text-bg-danger">Atrasado</span>{% endif %}
+            {% if e.es_atrasado and tipo != "COT" %}<span class="badge text-bg-danger">Atrasado</span>{% endif %}
           </div>
           {% if e.equipo %}<div class="small text-truncate">{{ e.equipo }}</div>{% endif %}
-          <div class="small text-body-secondary">Total {{ e.total|soles }}{% if e.adelantado %} · adelantó {{ e.adelantado|soles }}{% endif %}{% if e.abierto and e.saldo %} · <span class="text-body-emphasis fw-semibold">falta {{ e.saldo|soles }}</span>{% endif %}{% if e.tecnico %} · {{ e.tecnico }}{% endif %}</div>
-          {% if e.abierto %}<div class="d-flex flex-wrap gap-1 mt-2 no-print">
+          <div class="small text-body-secondary">Total {{ e.total|soles }}{% if e.adelantado %} · adelantó {{ e.adelantado|soles }}{% endif %}{% if e.abierto and e.saldo and not e.es_cotizacion %} · <span class="text-body-emphasis fw-semibold">falta {{ e.saldo|soles }}</span>{% endif %}{% if e.tecnico %} · {{ e.tecnico }}{% endif %}</div>
+          {% if e.abierto and tipo != "COT" %}<div class="d-flex flex-wrap gap-1 mt-2 no-print">
             {% if puede_gestionar and e.estado != "LIS" %}
             <form method="post" action="{% url 'encargos:estado' e.pk %}">{% csrf_token %}<input type="hidden" name="next" value="lista"><input type="hidden" name="ver" value="{{ ver }}">
               {% if e.estado == "PEN" %}<button name="estado" value="PRO" class="btn btn-sm btn-outline-secondary">En proceso</button>{% endif %}
@@ -60,7 +68,7 @@
     {% endfor %}
   </ul>
   {% else %}
-  <div class="card-body text-center text-body-secondary py-5"><i class="bi bi-{% if servicio %}tools{% else %}bag-check{% endif %} fs-1 d-block mb-2"></i>
+  <div class="card-body text-center text-body-secondary py-5"><i class="bi bi-{% if tipo == 'COT' %}file-earmark-text{% elif servicio %}tools{% else %}bag-check{% endif %} fs-1 d-block mb-2"></i>
     {% if q %}No se encontró nada.{% elif ver == "cerrados" %}Todavía no hay entregados ni cancelados.{% else %}No hay nada por entregar aquí.{% endif %}</div>
   {% endif %}
 </div>

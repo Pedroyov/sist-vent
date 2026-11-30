@@ -426,7 +426,14 @@ def registrar(request):
 
 @permiso_requerido("ventas.vender", "citas.gestionar")
 def por_cobrar(request):
-    return render(request, "citas/por_cobrar.html", {"grupos": lista_por_cobrar(), "hoy": timezone.localdate(),
+    grupos = lista_por_cobrar()
+    if modulo_activo(request.user, "cobranzas"):  # paquetes de sesiones: sin cobranzas, todo se cobra en Vender
+        from cobranzas.servicios import paquete_para
+
+        for g in grupos:
+            for c in g["citas"]:
+                c.paquete = paquete_para(c.cliente, c.servicio) if c.cliente_id and c.servicio_id else None
+    return render(request, "citas/por_cobrar.html", {"grupos": grupos, "hoy": timezone.localdate(),
                                                      "vender": _puede_cobrar(request.user), "cobrar": _puede_cobrar(request.user),
                                                      "en_atencion": en_atencion_ahora()})
 
@@ -469,6 +476,28 @@ def cuenta_quitar(request, pk):
     else:
         messages.success(request, f"Se quitó {c.servicio_nombre}.")
     return redirect("citas:cuenta", cuenta=cuenta)
+
+
+@require_POST
+@permiso_requerido("ventas.vender", "citas.gestionar")
+def con_paquete(request, pk):
+    """El servicio lo paga una sesión de su paquete (Cobranzas): sale de «Por cobrar» sin venta."""
+    from cobranzas.servicios import CobranzaError, paquete_para, usar_sesion
+
+    c = get_object_or_404(Cita, pk=pk, estado=Cita.Estado.ATENDIDA, cobrada=False)
+    insc = paquete_para(c.cliente, c.servicio) if modulo_activo(request.user, "cobranzas") else None
+    if insc is None:
+        messages.error(request, "Ya no tiene un paquete vigente con sesiones para ese servicio.")
+        return redirect("citas:por_cobrar")
+    try:
+        usar_sesion(insc, request.user, f"{c.servicio_nombre} · {c.profesional.nombre}")
+    except CobranzaError as e:
+        messages.error(request, str(e))
+    else:
+        marcar_cobradas([c.pk])
+        quedan = insc.quedan - 1
+        messages.success(request, f"{c.servicio_nombre}: se usó una sesión del paquete. Le queda{'' if quedan == 1 else 'n'} {quedan}.")
+    return redirect("citas:por_cobrar")
 
 
 @require_POST

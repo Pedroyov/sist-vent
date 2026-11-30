@@ -6,6 +6,7 @@
 {% block content %}
 <div class="d-flex flex-wrap gap-2 mb-3">
   {% if P.clientes_editar %}<a href="{% url 'clientes:nuevo' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Nuevo cliente</a>{% endif %}
+  <a href="{% url 'clientes:no_vuelven' %}" class="btn btn-outline-secondary"><i class="bi bi-person-dash me-1"></i>No volvieron</a>
   <a href="{% url 'clientes:lista' %}?{{ query.urlencode }}&excel=1" class="btn btn-outline-success ms-sm-auto" id="btn-excel"><i class="bi bi-file-earmark-excel me-1"></i>Exportar</a>
 </div>
 <div class="row g-3 mb-3">

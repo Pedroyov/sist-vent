@@ -6,7 +6,8 @@
 {% block content %}
 {% if nuevo %}
 <div class="alert alert-success d-flex flex-wrap gap-2 align-items-center">
-  <span class="me-auto"><i class="bi bi-check-circle me-1"></i>Listo. Entrega el comprobante al cliente.</span>
+  <span class="me-auto"><i class="bi bi-check-circle me-1"></i>{% if e.es_cotizacion %}Listo. Envíasela al cliente.{% else %}Listo. Entrega el comprobante al cliente.{% endif %}</span>
+  {% if e.es_cotizacion and wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-success"><i class="bi bi-whatsapp"></i> WhatsApp</a>{% endif %}
   <a href="{% url 'encargos:recepcion' e.pk %}?formato=ticket" class="btn btn-sm btn-success"><i class="bi bi-receipt"></i> Ticket</a>
   <a href="{% url 'encargos:recepcion' e.pk %}" class="btn btn-sm btn-outline-success"><i class="bi bi-file-earmark-text"></i> Hoja A4</a>
 </div>
@@ -18,10 +19,10 @@
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
           <h4 class="mb-0 me-auto">{{ e.nombre }}</h4>
           {% include "encargos/partials/estado.html" %}
-          {% if e.atrasado %}<span class="badge text-bg-danger">Atrasado</span>{% endif %}
+          {% if e.atrasado and not e.es_cotizacion %}<span class="badge text-bg-danger">Atrasado</span>{% endif %}
         </div>
         <div class="row g-2 small">
-          <div class="col-6"><div class="text-body-secondary">Entrega</div><strong>{{ e.fecha_entrega|date:"D d/m/Y" }}{% if e.hora_entrega %} · {{ e.hora_entrega|time:"H:i" }}{% endif %}</strong></div>
+          <div class="col-6"><div class="text-body-secondary">{% if e.es_cotizacion %}Válida hasta{% else %}Entrega{% endif %}</div><strong>{{ e.fecha_entrega|date:"D d/m/Y" }}{% if e.hora_entrega %} · {{ e.hora_entrega|time:"H:i" }}{% endif %}</strong></div>
           <div class="col-6"><div class="text-body-secondary">Celular</div>{% if e.telefono %}{{ e.telefono }}{% else %}—{% endif %}</div>
           <div class="col-6"><div class="text-body-secondary">Recibido</div>{{ e.creado|date:"d/m/Y H:i" }} · {{ e.creado_por.first_name|default:e.creado_por.username }}</div>
           {% if e.es_servicio %}<div class="col-6"><div class="text-body-secondary">Quién lo hace</div>{{ e.tecnico|default:"Sin asignar" }}</div>{% endif %}
@@ -30,10 +31,22 @@
         <div class="border rounded p-2 mt-3 small"><strong>{{ e.equipo }}</strong>{% if e.detalle %}<div class="mt-1" style="white-space: pre-line">{{ e.detalle }}</div>{% endif %}</div>
         {% endif %}
         {% if e.nota %}<div class="small mt-2"><i class="bi bi-sticky me-1"></i>{{ e.nota }}</div>{% endif %}
-        {% if e.estado == "CAN" %}<div class="alert alert-danger small py-2 mt-3 mb-0">Cancelado el {{ e.cancelado_en|date:"d/m/Y H:i" }}: {{ e.motivo_cancelacion }}{% if e.adelanto_retenido %} · el negocio se quedó con el adelanto{% endif %}</div>{% endif %}
-        {% if e.venta %}<div class="small mt-3"><i class="bi bi-receipt me-1"></i>Entregado el {{ e.entregado_en|date:"d/m/Y H:i" }} · <a href="{% url 'ventas:ticket' e.venta.pk %}">Venta {{ e.venta.numero_str }}</a></div>{% endif %}
+        {% if e.estado == "CAN" %}<div class="alert alert-danger small py-2 mt-3 mb-0">Cancelado el {{ e.cancelado_en|date:"d/m/Y H:i" }}: {{ e.motivo_cancelacion }}{% if e.adelanto_retenido %} · el negocio se quedó con el adelanto{% elif e.adelanto_a_saldo %} · el adelanto quedó como saldo a favor del cliente{% endif %}</div>{% endif %}
+        {% if e.origen %}<div class="small mt-2"><i class="bi bi-file-earmark-text me-1"></i>Sale de la cotización <a href="{% url 'encargos:detalle' e.origen_id %}">{{ e.origen.numero_str }}</a></div>{% endif %}
+        {% for d in e.derivados.all %}<div class="small mt-2"><i class="bi bi-bag-check me-1"></i>Pasó al pedido <a href="{% url 'encargos:detalle' d.pk %}">{{ d.numero_str }}</a></div>{% endfor %}
+        {% if e.venta %}<div class="small mt-3"><i class="bi bi-receipt me-1"></i>{% if e.es_cotizacion %}Vendida{% else %}Entregado{% endif %} el {{ e.entregado_en|date:"d/m/Y H:i" }} · <a href="{% url 'ventas:ticket' e.venta.pk %}">Venta {{ e.venta.numero_str }}</a></div>{% endif %}
       </div>
-      {% if e.abierto %}
+      {% if e.abierto and e.es_cotizacion %}
+      <div class="card-footer d-flex flex-wrap gap-2">
+        {% if wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-success"><i class="bi bi-whatsapp"></i> Enviar por WhatsApp</a>{% endif %}
+        {% if puede_cobrar %}<a href="{% url 'encargos:entregar' e.pk %}" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-cart-check"></i> Vender</a>{% endif %}
+        {% if puede_a_pedido %}
+        <form method="post" action="{% url 'encargos:a_pedido' e.pk %}" class="d-flex gap-1">{% csrf_token %}
+          <input type="date" name="fecha_entrega" class="form-control form-control-sm" required aria-label="Fecha de entrega del pedido" min="{% now 'Y-m-d' %}">
+          <button class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-bag-check"></i> Pasar a pedido</button></form>
+        {% endif %}
+      </div>
+      {% elif e.abierto %}
       <div class="card-footer d-flex flex-wrap gap-2">
         {% if puede_gestionar %}
         <form method="post" action="{% url 'encargos:estado' e.pk %}" class="btn-group" role="group" aria-label="Estado">{% csrf_token %}
@@ -53,12 +66,13 @@
         {% for i in items %}<li class="list-group-item d-flex gap-2"><span class="flex-grow-1">{{ i.cantidad|cantidad }} × {{ i.descripcion }}{% if i.detalle %}<span class="d-block small text-body-secondary">{{ i.detalle }}</span>{% endif %}</span><span class="text-nowrap">{{ i.subtotal|soles }}</span></li>{% endfor %}
         <li class="list-group-item d-flex fw-bold"><span class="me-auto">Total</span>{{ e.total|soles }}</li>
         {% if e.adelantado %}<li class="list-group-item d-flex"><span class="me-auto">Adelantado</span>− {{ e.adelantado|soles }}</li>{% endif %}
-        {% if e.abierto %}<li class="list-group-item d-flex fs-5"><span class="me-auto">Falta pagar</span><strong>{{ e.saldo|soles }}</strong></li>{% endif %}
+        {% if e.abierto and not e.es_cotizacion %}<li class="list-group-item d-flex fs-5"><span class="me-auto">Falta pagar</span><strong>{{ e.saldo|soles }}</strong></li>{% endif %}
       </ul>
     </div>
   </div>
 
   <div class="col-lg-5">
+    {% if not e.es_cotizacion %}
     <div class="card mb-3">
       <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-cash-coin me-1"></i> Adelantos</h3></div>
       {% if adelantos %}
@@ -68,6 +82,7 @@
           <div class="d-flex"><span class="{% if a.anulado %}text-decoration-line-through{% endif %}">{{ a.numero }} · {{ a.fecha|date:"d/m H:i" }} · {{ a.get_metodo_display }}{% if a.referencia %} ({{ a.referencia }}){% endif %}</span>
             <strong class="ms-auto {% if a.anulado %}text-decoration-line-through{% endif %}">{{ a.monto|soles }}</strong></div>
           <div class="text-body-secondary">Cobró {{ a.usuario.first_name|default:a.usuario.username }}{% if a.anulado %} · anulado: {{ a.motivo_anulacion }}{% endif %}</div>
+          {% for c in a.comprobantes.all %}<div class="text-body-secondary">{{ c.get_tipo_display }} {{ c.numero_str }}{% if c.enlace_pdf %} · <a href="{{ c.enlace_pdf }}" target="_blank" rel="noopener">PDF</a>{% endif %}</div>{% endfor %}
           {% if not a.anulado and e.abierto and puede_cobrar %}
           <details class="mt-1"><summary class="text-danger">Anular</summary>
             <form method="post" action="{% url 'encargos:anular_adelanto' a.pk %}" class="d-flex gap-1 mt-1">{% csrf_token %}
@@ -86,12 +101,14 @@
         </div>
         <div class="d-flex flex-wrap gap-1">{% for k, n in metodos %}<input type="radio" class="btn-check" name="metodo" value="{{ k }}" id="m-{{ k }}" {% if forloop.first %}checked{% endif %}><label class="btn btn-sm btn-outline-secondary" for="m-{{ k }}">{{ n }}</label>{% endfor %}</div>
         <input name="referencia" class="form-control form-control-sm mt-2" placeholder="N° de operación (Yape, Plin…)" maxlength="60">
+        {% if anticipos %}<div class="mt-2">{% include "encargos/partials/comprobante.html" with prefijo="ad" tipo_inicial=comp_inicial nombre_inicial=e.nombre %}</div>{% endif %}
       </form>
       {% endif %}
     </div>
 
+    {% endif %}
     <div class="card mb-3">
-      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-printer me-1"></i> Comprobante de recepción</h3></div>
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-printer me-1"></i> {% if e.es_cotizacion %}Cotización{% else %}Comprobante de recepción{% endif %}</h3></div>
       <div class="card-body d-flex gap-2">
         <a href="{% url 'encargos:recepcion' e.pk %}?formato=ticket" class="btn btn-outline-secondary flex-fill"><i class="bi bi-receipt"></i> Ticket</a>
         <a href="{% url 'encargos:recepcion' e.pk %}" class="btn btn-outline-secondary flex-fill"><i class="bi bi-file-earmark-text"></i> Hoja A4</a>
@@ -100,14 +117,15 @@
 
     {% if e.abierto and puede_gestionar %}
     <details class="card mb-3">
-      <summary class="card-header text-danger" style="cursor: pointer"><i class="bi bi-x-circle me-1"></i> Cancelar {{ e.get_tipo_display|lower }}</summary>
+      <summary class="card-header text-danger" style="cursor: pointer"><i class="bi bi-x-circle me-1"></i> {% if e.es_cotizacion %}Rechazada por el cliente{% else %}Cancelar {{ e.get_tipo_display|lower }}{% endif %}</summary>
       <form method="post" action="{% url 'encargos:cancelar' e.pk %}" class="card-body">{% csrf_token %}
         <input name="motivo" class="form-control mb-2" placeholder="Motivo (el cliente desistió…)" required maxlength="200">
         {% if e.adelantado %}
         <div class="form-check"><input class="form-check-input" type="radio" name="adelanto" value="devolver" id="ad-dev" checked><label class="form-check-label" for="ad-dev">Devolver el adelanto ({{ e.adelantado|soles }})</label></div>
+        {% if puede_saldo %}<div class="form-check"><input class="form-check-input" type="radio" name="adelanto" value="saldo" id="ad-sal"><label class="form-check-label" for="ad-sal">Dejarlo como saldo a favor del cliente</label></div>{% endif %}
         <div class="form-check mb-2"><input class="form-check-input" type="radio" name="adelanto" value="retener" id="ad-ret"><label class="form-check-label" for="ad-ret">El negocio se queda con el adelanto</label></div>
         {% endif %}
-        <button class="btn btn-outline-danger w-100">Cancelar {{ e.get_tipo_display|lower }}</button>
+        <button class="btn btn-outline-danger w-100">{% if e.es_cotizacion %}Marcar como rechazada{% else %}Cancelar {{ e.get_tipo_display|lower }}{% endif %}</button>
       </form>
     </details>
     {% endif %}

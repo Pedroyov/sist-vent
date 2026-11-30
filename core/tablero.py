@@ -382,6 +382,19 @@ class Tablero:
             self.pendientes.append(_pend(f"{_plural(reponer, 'producto')} por reponer",
                                          reverse("productos:lista") + "?estado=reponer", "bi-box-seam", "danger",
                                          "Llegaron a su stock mínimo o se acabaron."))
+        from core.models import Ajustes
+
+        if Ajustes.cargar().usa_lotes:
+            from productos.servicios import por_vencer
+
+            lotes = list(por_vencer(15, self.hoy))
+            vencidos = sum(1 for l in lotes if l.vence < self.hoy)
+            if lotes:
+                self.pendientes.append(_pend(
+                    (f"{_plural(vencidos, 'lote vencido', 'lotes vencidos')}" + (" y " if len(lotes) > vencidos else "") if vencidos else "")
+                    + (f"{_plural(len(lotes) - vencidos, 'lote')} por vencer en 15 días" if len(lotes) > vencidos else ""),
+                    reverse("productos:vencimientos"), "bi-hourglass-split", "danger" if vencidos else "warning",
+                    "Véndelos primero o dales de baja."))
         if not activos and puede(self.user, "productos.editar"):
             texto = "Registra tus productos o servicios"
             detalle = "Uno por uno o todos a la vez con la plantilla de Excel."

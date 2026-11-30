@@ -37,6 +37,18 @@
   <tbody>{% for m in r.metodos %}<tr><td>{{ m.metodo }}</td><td class="r">{{ m.n }}</td><td class="r">{{ m.total|monto }}</td></tr>{% endfor %}</tbody>
 </table>
 
+{% if por_entregar.total %}<p class="nota">Adelantos de pedidos y órdenes por entregar: {{ por_entregar.total|soles }} (ya en la caja, aún no es venta).</p>{% endif %}
+
+{% if igv %}
+<h2>IGV del periodo</h2>
+<table class="tabla">
+  <thead><tr><th>Comprobantes</th><th class="r">Cant.</th><th class="r">Op. gravada</th><th class="r">Exonerada</th><th class="r">Inafecta</th><th class="r">IGV</th><th class="r">Total</th></tr></thead>
+  <tbody>{% for f in igv.filas %}<tr><td>{{ f.nombre }}</td><td class="r">{{ f.n }}</td><td class="r">{% if f.signo < 0 %}−{% endif %}{{ f.gravada|monto }}</td><td class="r">{% if f.signo < 0 %}−{% endif %}{{ f.exonerada|monto }}</td><td class="r">{% if f.signo < 0 %}−{% endif %}{{ f.inafecta|monto }}</td><td class="r">{% if f.signo < 0 %}−{% endif %}{{ f.igv|monto }}</td><td class="r">{% if f.signo < 0 %}−{% endif %}{{ f.total|monto }}</td></tr>{% endfor %}
+    <tr><td>Notas de venta (sin comprobante)</td><td class="r">{{ igv.sin_n }}</td><td colspan="4"></td><td class="r">{{ igv.sin_comprobante|monto }}</td></tr></tbody>
+  <tfoot><tr><td colspan="2">Total con comprobante</td><td class="r">{{ igv.total.gravada|monto }}</td><td class="r">{{ igv.total.exonerada|monto }}</td><td class="r">{{ igv.total.inafecta|monto }}</td><td class="r">{{ igv.total.igv|monto }}</td><td class="r">{{ igv.total.total|monto }}</td></tr></tfoot>
+</table>
+{% endif %}
+
 {% if dd.filas %}<h2>De dónde entró el dinero</h2>{% include "pdf/partials/de_donde.html" %}{% endif %}
 
 {% if fechas|length > 1 %}

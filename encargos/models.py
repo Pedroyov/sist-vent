@@ -20,6 +20,7 @@ class Encargo(models.Model):
     class Tipo(models.TextChoices):
         PEDIDO = "PED", "Pedido"
         SERVICIO = "SER", "Orden de servicio"
+        COTIZACION = "COT", "Cotización"
 
     class Estado(models.TextChoices):
         PENDIENTE = "PEN", "Recibido"
@@ -52,6 +53,9 @@ class Encargo(models.Model):
     cancelado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     motivo_cancelacion = models.CharField(max_length=200, blank=True)
     adelanto_retenido = models.BooleanField(default=False, help_text="Al cancelar, el negocio se quedó con el adelanto.")
+    adelanto_a_saldo = models.BooleanField(default=False, help_text="Al cancelar, el adelanto pasó a saldo a favor del cliente.")
+    origen = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="derivados",
+                               help_text="La cotización de la que salió este pedido.")
 
     class Meta:
         verbose_name = "encargo"
@@ -64,7 +68,7 @@ class Encargo(models.Model):
 
     @property
     def prefijo(self):
-        return "PE" if self.tipo == self.Tipo.PEDIDO else "OS"
+        return {self.Tipo.PEDIDO: "PE", self.Tipo.SERVICIO: "OS", self.Tipo.COTIZACION: "CT"}[self.tipo]
 
     @property
     def numero_str(self):
@@ -75,8 +79,23 @@ class Encargo(models.Model):
         return self.tipo == self.Tipo.SERVICIO
 
     @property
+    def es_cotizacion(self):
+        return self.tipo == self.Tipo.COTIZACION
+
+    @property
     def modulo(self):
-        return "ordenes" if self.es_servicio else "pedidos"
+        return {self.Tipo.PEDIDO: "pedidos", self.Tipo.SERVICIO: "ordenes", self.Tipo.COTIZACION: "cotizaciones"}[self.tipo]
+
+    @property
+    def estado_texto(self):
+        """El estado con las palabras de cada tipo (una cotización se envía, se acepta o se rechaza)."""
+        if self.es_cotizacion:
+            if self.estado == self.Estado.ENTREGADO:
+                return "Pasó a pedido" if self.derivados.exists() else "Vendida"
+            if self.estado == self.Estado.CANCELADO:
+                return "Rechazada"
+            return "Vencida" if self.fecha_entrega < timezone.localdate() else "Vigente"
+        return self.get_estado_display()
 
     @property
     def abierto(self):
@@ -93,6 +112,7 @@ class Encargo(models.Model):
         return max(CERO, self.total - self.adelantado)
 
     def atrasado(self, hoy=None):
+        """Pasó la fecha de entrega y no está listo (una cotización: pasó su validez)."""
         return self.abierto and self.estado != self.Estado.LISTO and self.fecha_entrega < (hoy or timezone.localdate())
 
 

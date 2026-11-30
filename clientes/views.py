@@ -15,7 +15,8 @@ from core.utils import enlace_whatsapp
 
 from .forms import AbonoForm, ClienteForm
 from .models import Abono, Cliente
-from .servicios import ClienteError, anular_abono, con_saldo, deudas, estado_de_cuenta, marcar_incobrable, registrar_abono, total_por_cobrar
+from .servicios import (ClienteError, anular_abono, con_saldo, dejaron_de_venir, deudas, estado_de_cuenta, marcar_incobrable, mensaje_volver,
+                        registrar_abono, total_por_cobrar)
 
 
 def _filtrar(request):
@@ -296,3 +297,19 @@ def celular(request):
     if not puede(request.user, "clientes.ver", "delivery.atender"):
         datos.pop("debe", None)  # lo que debe solo lo ve quien ve clientes
     return JsonResponse(datos)
+
+
+PLAZOS_NO_VUELVEN = (30, 60, 90, 180)
+
+
+@permiso_requerido("clientes.ver")
+def no_vuelven(request):
+    """Clientes que venían y dejaron de venir: para escribirles por WhatsApp e invitarlos a volver."""
+    from core.publico import ofrece
+
+    dias = int(request.GET.get("dias")) if request.GET.get("dias") in {str(d) for d in PLAZOS_NO_VUELVEN} else 60
+    enlace = request.build_absolute_uri(reverse("reservar")) if ofrece() else ""
+    filas = dejaron_de_venir(dias)
+    for f in filas:
+        f["wa"] = enlace_whatsapp(f["cliente"].telefono, mensaje_volver(f["cliente"], enlace))
+    return render(request, "clientes/no_vuelven.html", {"filas": filas, "dias": dias, "plazos": PLAZOS_NO_VUELVEN})

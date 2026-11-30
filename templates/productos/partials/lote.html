@@ -1,0 +1,14 @@
+{% load sis %}
+<li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+  <div class="flex-grow-1 min-w-0">
+    <a href="{% url 'productos:detalle' l.variante.producto_id %}" class="fw-semibold text-decoration-none">{{ l.variante.nombre_completo }}</a>
+    <div class="small text-body-secondary">{% if l.codigo %}Lote {{ l.codigo }} · {% endif %}quedan {{ l.cantidad|cantidad }} de {{ l.inicial|cantidad }}</div>
+  </div>
+  <div class="text-end small {% if l.dias < 0 %}text-danger fw-semibold{% elif l.dias <= 7 %}text-warning-emphasis fw-semibold{% endif %}">
+    {{ l.vence|date:"d/m/Y" }}<div>{% if l.dias < 0 %}venció hace {{ l.dias|cut:"-" }} día{{ l.dias|cut:"-"|pluralize }}{% elif l.dias == 0 %}vence hoy{% else %}en {{ l.dias }} día{{ l.dias|pluralize }}{% endif %}</div>
+  </div>
+  {% if puede_baja and l.dias < 0 %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="lote" value="{{ l.pk }}">
+    <button class="btn btn-sm btn-outline-danger" title="Sale del stock como merma">Dar de baja</button></form>
+  {% endif %}
+</li>

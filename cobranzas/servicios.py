@@ -674,3 +674,30 @@ def descongelar(cong, usuario, hoy=None):
         anotar("socio.congelado", f"{insc.quien} ({insc.plan.nombre}): volvió antes; se devolvieron {sobran} día{'s' if sobran != 1 else ''}.",
                objeto=insc, usuario=usuario)
     return sobran
+
+
+
+# --- Paquetes de sesiones (spa, fisioterapia, estética): cada cita del servicio usa una ---------------------------------
+
+def paquete_para(cliente, servicio, hoy=None):
+    """La inscripción con un paquete vigente de ese servicio y sesiones por usar (la que vence antes), o None."""
+    if cliente is None or servicio is None:
+        return None
+    hoy = hoy or timezone.localdate()
+    for insc in para_ingreso(Inscripcion.objects.filter(cliente=cliente, plan__servicio=servicio, estado=Inscripcion.Estado.ACTIVA)
+                             .order_by("inicio", "id")):
+        e = estado_ingreso(insc, hoy)
+        if e["quedan"] and (e["puede"] or e["hoy_entro"]):
+            insc.quedan = e["quedan"]
+            return insc
+    return None
+
+
+def usar_sesion(insc, usuario, nota="", hoy=None):
+    """Descuenta una sesión del paquete (queda como un ingreso). A diferencia del gimnasio, puede usar dos en el mismo día."""
+    e = estado_ingreso(insc, hoy)
+    if not e["quedan"]:
+        raise CobranzaError(f"{insc.quien} ya usó todas las sesiones de su paquete.")
+    if not (e["puede"] or e["hoy_entro"]):
+        raise CobranzaError(f"{insc.quien}: {e['titulo'].lower()}.")
+    return Asistencia.objects.create(inscripcion=insc, usuario=usuario, nota=" ".join(str(nota or "").split())[:200])

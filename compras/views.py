@@ -79,13 +79,15 @@ def lista(request):
 
 
 def _catalogo():
-    """Productos que se pueden comprar (controlan stock), para buscarlos en la pantalla."""
+    """Productos que se pueden comprar (controlan stock), para buscarlos en la pantalla. «v»: se vence (pide lote y fecha)."""
+    from core.models import Ajustes
     from productos.models import Variante
 
+    usa_lotes = Ajustes.cargar().usa_lotes
     vs = (Variante.objects.filter(activa=True, producto__activo=True, producto__maneja_stock=True)
           .exclude(producto__tipo="C").select_related("producto").order_by("producto__nombre", "orden"))
     return [{"id": v.pk, "n": v.nombre_completo, "c": v.codigo or "", "k": str(v.costo_efectivo) if v.costo_efectivo is not None else "",
-             "f": v.producto.fraccionable} for v in vs]
+             "f": v.producto.fraccionable, "v": usa_lotes and v.producto.vence} for v in vs]
 
 
 @permiso_requerido("compras.registrar")

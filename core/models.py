@@ -24,12 +24,13 @@ class Rubro(models.TextChoices):
 
 def modulos_inactivos_iniciales():
     """Lo de restaurante empieza apagado (Mesas se activa al elegir ese rubro)."""
-    return ["mesas", "cocina", "delivery", "facturacion", "cobranzas", "reservas", "citas", "compras", "pedidos", "ordenes"]
+    return ["mesas", "cocina", "delivery", "facturacion", "cobranzas", "reservas", "citas", "compras", "pedidos", "ordenes", "cotizaciones"]
 
 
 def funciones_inactivas_iniciales():
     """Una instalación nueva empieza como tienda: solo variantes (ver core/rubros.py)."""
-    return ["combos", "servicios", "agotados", "menu", "atendio", "comisiones", "pagos", "precios", "promociones", "monedero", "ingreso"]
+    return ["combos", "servicios", "agotados", "menu", "atendio", "comisiones", "pagos", "precios", "promociones", "monedero", "ingreso",
+            "lotes", "en_linea"]
 
 
 class Ajustes(models.Model):
@@ -190,6 +191,10 @@ class Ajustes(models.Model):
         return self.usa("ingreso")
 
     @property
+    def usa_en_linea(self):
+        return self.usa("en_linea")
+
+    @property
     def usa_comisiones(self):
         return self.usa("comisiones")
 
@@ -212,6 +217,10 @@ class Ajustes(models.Model):
     @property
     def usa_pagos(self):
         return self.usa("pagos")
+
+    @property
+    def usa_lotes(self):
+        return self.usa("lotes")
 
     @property
     def usa_variantes(self):

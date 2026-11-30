@@ -79,6 +79,19 @@ def _lineas(items):
     return lineas
 
 
+def _lote(it, v, nombre):
+    """Lote y vencimiento de una línea (solo para productos que se vencen); None si no viene."""
+    if v is None or not v.producto.vence or not it.get("vence"):
+        return None
+    from datetime import date
+
+    try:
+        vence = date.fromisoformat(str(it["vence"]))
+    except ValueError:
+        raise CompraError(f"La fecha de vencimiento de {nombre} no es válida.")
+    return {"codigo": " ".join(str(it.get("lote") or "").split())[:40], "vence": vence}
+
+
 PROVEEDOR_VARIOS = "Proveedor varios"
 
 
@@ -115,6 +128,7 @@ def registrar_compra(usuario, proveedor, items, documento=Compra.Documento.FACTU
     if fecha > hoy:
         raise CompraError("La fecha de la compra no puede ser futura.")
     lineas = _lineas(items)
+    lotes = [_lote(it, l[0], l[1]) for it, l in zip(items, lineas)]  # mismo orden que las líneas
     total = sum((l[4] for l in lineas), CERO)
     if total <= 0:
         raise CompraError("El total de la compra debe ser mayor que cero.")
@@ -143,12 +157,12 @@ def registrar_compra(usuario, proveedor, items, documento=Compra.Documento.FACTU
             c = Compra.objects.create(proveedor=proveedor, documento=documento, serie=serie, numero=numero, fecha=fecha, vence=vence,
                                       base=base, igv=igv, total=total, nota=" ".join(str(nota or "").split())[:200],
                                       usuario=usuario, token=token or None)
-            for v, nombre, cantidad, costo, subtotal in lineas:
+            for (v, nombre, cantidad, costo, subtotal), lote in zip(lineas, lotes):
                 CompraItem.objects.create(compra=c, variante=v, descripcion=nombre, cantidad=cantidad, costo_unitario=costo,
                                           subtotal=subtotal, costo_antes=v.costo_efectivo if v is not None else None)
                 if v is not None:
                     mover_stock(v, cantidad, MovimientoStock.Tipo.INGRESO, usuario, nota=f"Compra a {proveedor}"[:200],
-                                costo_unitario=costo, referencia=c.referencia)
+                                costo_unitario=costo, referencia=c.referencia, lote=lote)
             concepto = f"{c.documento_str} · {proveedor}"
             try:
                 if pago == "caja":

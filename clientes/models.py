@@ -122,8 +122,9 @@ class MovimientoSaldo(models.Model):
         REINTEGRO = "REI", "Se le devolvió en efectivo"
         MONEDERO = "MON", "Monedero (por su compra)"
         QUITA = "QUI", "Monedero descontado (devolvió o se anuló)"
+        ADELANTO = "ADE", "Adelanto de un pedido cancelado"
 
-    ENTRADAS = (Tipo.DEVOLUCION, Tipo.MONEDERO)
+    ENTRADAS = (Tipo.DEVOLUCION, Tipo.MONEDERO, Tipo.ADELANTO)
 
     cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="saldo_movimientos")
     fecha = models.DateTimeField(default=timezone.now, db_index=True)

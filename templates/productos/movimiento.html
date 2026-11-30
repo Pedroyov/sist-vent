@@ -24,6 +24,7 @@
             <div class="col-6">{{ form.cantidad|as_crispy_field }}</div>
             {% if form.costo_unitario %}<div class="col-6 solo-ingreso">{{ form.costo_unitario|as_crispy_field }}</div>{% endif %}
           </div>
+          {% if form.vence %}<div class="row solo-ingreso"><div class="col-6">{{ form.vence|as_crispy_field }}</div><div class="col-6">{{ form.lote|as_crispy_field }}</div></div>{% endif %}
           <div class="solo-ingreso">{{ form.referencia|as_crispy_field }}</div>
           {{ form.nota|as_crispy_field }}
         </div>

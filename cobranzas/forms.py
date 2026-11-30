@@ -12,7 +12,8 @@ class PlanForm(forms.ModelForm):
 
     class Meta:
         model = Plan
-        fields = ["nombre", "precio", "frecuencia", "num_cuotas", "matricula", "duracion_dias", "clases", "descripcion", "activo", "orden"]
+        fields = ["nombre", "precio", "frecuencia", "num_cuotas", "matricula", "duracion_dias", "clases", "servicio", "descripcion", "activo",
+                  "orden"]
         widgets = {"precio": forms.NumberInput(attrs={"step": "0.10", "inputmode": "decimal"}),
                    "matricula": forms.NumberInput(attrs={"step": "0.10", "inputmode": "decimal"})}
 
@@ -21,6 +22,8 @@ class PlanForm(forms.ModelForm):
         d["duracion_dias"] = d.get("duracion_dias") or 0
         if "clases" in self.fields:
             d["clases"] = d.get("clases") or 0
+        if d.get("servicio") and not d.get("clases"):
+            self.add_error("clases", "Un paquete de sesiones necesita cuántas sesiones trae.")
         if d.get("frecuencia") == Plan.Frecuencia.UNICO:
             d["num_cuotas"] = 0
         elif d.get("duracion_dias"):
@@ -31,8 +34,20 @@ class PlanForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         from core.models import Ajustes
 
-        if not Ajustes.cargar().usa_ingreso:  # sin control de ingreso no hay cómo contar las clases
+        from core.permisos import modulos_activos
+
+        con_citas = "citas" in modulos_activos()
+        if not (Ajustes.cargar().usa_ingreso or con_citas):  # sin control de ingreso ni citas no hay cómo contar las clases
             self.fields.pop("clases")
+        if con_citas:  # paquetes de sesiones: cada cita de ese servicio usa una
+            from productos.models import Variante
+
+            self.fields["servicio"].queryset = Variante.objects.filter(activa=True, producto__activo=True, producto__tipo="S").select_related("producto")
+            self.fields["servicio"].label_from_instance = lambda v: v.nombre_completo
+            self.fields["servicio"].empty_label = "Ninguno"
+            self.fields["servicio"].required = False
+        else:
+            self.fields.pop("servicio")
         if not self.instance.pk:  # al crear un plan no hay inscritos
             self.fields.pop("aplicar_inscritos")
         for c in ("duracion_dias", "clases"):

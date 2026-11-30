@@ -196,7 +196,7 @@ def lineas(venta, config):
 
 
 def serie_para(venta, campo, config):
-    """La serie de la caja donde se cobró la venta (Caja 1 → B001, Barra → B002) o la general."""
+    """La serie de la caja donde se cobró la venta o el adelanto (Caja 1 → B001, Barra → B002) o la general."""
     sesion = getattr(venta, "sesion_caja", None)
     punto = sesion.punto if sesion and sesion.punto_id else None
     return punto.serie(campo, config) if punto else getattr(config, campo)
@@ -211,9 +211,11 @@ def _numerar(codigo):
 
 
 def _totales(detalle, afectacion):
-    base = sum((Decimal(i["subtotal"]) for i in detalle), Decimal("0"))
-    igv = sum((Decimal(i["igv"]) for i in detalle), Decimal("0"))
-    total = sum((Decimal(i["total"]) for i in detalle), Decimal("0"))
+    """Totales del comprobante. Las líneas de anticipo (adelantos ya facturados) restan."""
+    signo = lambda i: -1 if i.get("anticipo") else 1  # noqa: E731
+    base = sum((signo(i) * Decimal(i["subtotal"]) for i in detalle), Decimal("0"))
+    igv = sum((signo(i) * Decimal(i["igv"]) for i in detalle), Decimal("0"))
+    total = sum((signo(i) * Decimal(i["total"]) for i in detalle), Decimal("0"))
     return {"gravada": base if afectacion == "G" else Decimal("0"), "exonerada": base if afectacion == "E" else Decimal("0"),
             "inafecta": base if afectacion == "I" else Decimal("0"), "igv": igv, "total": total}
 
@@ -238,6 +240,9 @@ def crear(venta, sol, usuario):
     if sol["tipo"] == "B" and tipo_doc != "-" and not sol["nombre"]:
         raise ComprobanteError("Escribe el nombre del cliente junto con su documento.")
     detalle = lineas(venta, config)
+    anticipos = _anticipos_de(venta, sol["tipo"])
+    if anticipos:
+        detalle += anticipos  # se descuentan: el comprobante de la entrega es por lo que falta
     serie = serie_para(venta, "serie_factura" if sol["tipo"] == "F" else "serie_boleta", config)
     credito = {}
     fiado = _r(sum((p.monto for p in venta.pagos.filter(metodo="CRE")), Decimal("0")))
@@ -251,11 +256,77 @@ def crear(venta, sol, usuario):
         proveedor=config.proveedor, usuario=usuario, **_totales(detalle, config.afectacion))
 
 
+def _linea_anticipo(monto, config, descripcion):
+    """Una línea por el monto adelantado (servicio, cantidad 1), con su IGV según la afectación del negocio."""
+    tasa = config.igv / Decimal("100") if config.afectacion == Config.Afectacion.GRAVADO else Decimal("0")
+    t = _r(monto)
+    sub = _r(t / (1 + tasa))
+    return {"descripcion": descripcion[:250], "codigo": "", "unidad": "ZZ", "cantidad": "1", "precio_unitario": f"{t:.2f}",
+            "valor_unitario": f"{sub:.2f}", "subtotal": f"{sub:.2f}", "igv": f"{t - sub:.2f}", "total": f"{t:.2f}",
+            "afectacion": config.afectacion}
+
+
+def vigente(c):
+    return c.estado != Comprobante.Estado.RECHAZADO and not c.anulado
+
+
+def _anticipos_de(venta, tipo):
+    """Los comprobantes de los adelantos del encargo que se entrega en esta venta, como líneas que restan.
+    Solo se regulariza en el mismo tipo: un adelanto con boleta se descuenta en boleta; con factura, en factura."""
+    try:
+        from encargos.models import Adelanto
+    except LookupError:
+        return []
+    config = Config.cargar()
+    out = []
+    for a in Adelanto.objects.filter(encargo__venta=venta, anulado=False).prefetch_related("comprobantes"):
+        for c in a.comprobantes.all():
+            if c.es_nota or not vigente(c):
+                continue
+            if c.tipo != (Comprobante.Tipo.FACTURA if tipo == "F" else Comprobante.Tipo.BOLETA):
+                raise ComprobanteError(f"El adelanto se dio con {c.get_tipo_display().lower()} ({c.numero_str}): la entrega va con el mismo "
+                                       "tipo de comprobante.")
+            linea = _linea_anticipo(a.monto, config, f"Anticipo {c.numero_str}")
+            linea.update({"anticipo": True, "anticipo_serie": c.serie, "anticipo_numero": c.numero})
+            out.append(linea)
+    return out
+
+
+def crear_anticipo(adelanto, sol, usuario):
+    """Boleta o factura por el adelanto de un pedido u orden (anticipo). Dentro de la transacción del cobro."""
+    if not sol or sol.get("tipo") not in ("B", "F") or sol.get("aparte"):
+        return None
+    config = Config.cargar()
+    if not config.lista:
+        raise ComprobanteError("La facturación no está configurada (falta la ruta o el token del proveedor).")
+    tipo_doc = tipo_documento(sol["doc"])
+    if sol["tipo"] == "B" and _r(adelanto.monto) > LIMITE_BOLETA_SIN_DNI and tipo_doc == "-":
+        raise ComprobanteError(f"Para una boleta de más de S/ {LIMITE_BOLETA_SIN_DNI:.0f} se necesita el DNI del cliente.")
+    e = adelanto.encargo
+    detalle = [_linea_anticipo(adelanto.monto, config, f"Anticipo de {e.get_tipo_display().lower()} {e.numero_str}")]
+    serie = serie_para(adelanto, "serie_factura" if sol["tipo"] == "F" else "serie_boleta", config)
+    return Comprobante.objects.create(
+        adelanto=adelanto, tipo=Comprobante.Tipo.FACTURA if sol["tipo"] == "F" else Comprobante.Tipo.BOLETA, serie=serie,
+        numero=_numerar(serie), fecha=timezone.localdate(adelanto.fecha), cliente_tipo_doc=tipo_doc, cliente_doc=sol["doc"],
+        cliente_nombre=sol["nombre"], cliente_direccion=sol["direccion"], igv_pct=config.igv, detalle=detalle,
+        proveedor=config.proveedor, usuario=usuario, **_totales(detalle, config.afectacion))
+
+
+def anular_anticipo(adelanto, usuario, motivo):
+    """Al anular o devolver un adelanto: nota de crédito para su comprobante vigente."""
+    return [nota_credito(c, motivo, usuario) for c in adelanto.comprobantes.filter(tipo__in=[Comprobante.Tipo.BOLETA, Comprobante.Tipo.FACTURA])
+            if vigente(c)]
+
+
+def anticipos_activos():
+    return activo() and Config.cargar().anticipos
+
+
 def nota_credito_parcial(original, lineas_devueltas, motivo, usuario):
     """Nota de crédito por lo devuelto de una venta (motivo SUNAT 07: devolución por ítem).
     `lineas_devueltas` = [(VentaItem, cantidad, importe)]; el importe ya trae su parte del descuento."""
     config = Config.cargar()
-    serie = serie_para(original.venta, "serie_nc_factura" if original.tipo == Comprobante.Tipo.FACTURA else "serie_nc_boleta", config)
+    serie = serie_para(original.origen, "serie_nc_factura" if original.tipo == Comprobante.Tipo.FACTURA else "serie_nc_boleta", config)
     tasa = original.igv_pct / Decimal("100") if config.afectacion == Config.Afectacion.GRAVADO else Decimal("0")
     detalle = []
     for i, cantidad, importe in lineas_devueltas:
@@ -288,11 +359,12 @@ def plan_cuotas(monto, primera, n=1, cada_dias=30):
 def nota_credito(original, motivo, usuario):
     """Anula un comprobante con una nota de crédito por el total (motivo SUNAT 01: anulación de la operación)."""
     config = Config.cargar()
-    serie = serie_para(original.venta, "serie_nc_factura" if original.tipo == Comprobante.Tipo.FACTURA else "serie_nc_boleta", config)
+    serie = serie_para(original.origen, "serie_nc_factura" if original.tipo == Comprobante.Tipo.FACTURA else "serie_nc_boleta", config)
     campos = {k: getattr(original, k) for k in ("cliente_tipo_doc", "cliente_doc", "cliente_nombre", "cliente_direccion", "igv_pct",
                                                 "gravada", "exonerada", "inafecta", "igv", "total", "detalle")}
-    return Comprobante.objects.create(venta=original.venta, tipo=Comprobante.Tipo.NOTA_CREDITO, serie=serie, numero=_numerar(serie),
-                                      fecha=timezone.localdate(), modifica=original, motivo=(motivo or "Anulación de la operación")[:200],
+    return Comprobante.objects.create(venta=original.venta, adelanto=original.adelanto, tipo=Comprobante.Tipo.NOTA_CREDITO, serie=serie,
+                                      numero=_numerar(serie), fecha=timezone.localdate(), modifica=original,
+                                      motivo=(motivo or "Anulación de la operación")[:200],
                                       proveedor=config.proveedor, usuario=usuario, **campos)
 
 

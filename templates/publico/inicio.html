@@ -1,0 +1,7 @@
+{% extends "publico/base.html" %}
+{% block content %}
+<div class="d-grid gap-3">
+  {% if "citas" in hay %}<a href="{% url 'pedir_cita' %}" class="btn btn-primary btn-lg py-3"><i class="bi bi-calendar2-check me-2"></i>Pedir una cita</a>{% endif %}
+  {% if "reservas" in hay %}<a href="{% url 'pedir_mesa' %}" class="btn btn-outline-primary btn-lg py-3"><i class="bi bi-calendar-event me-2"></i>Reservar una mesa</a>{% endif %}
+</div>
+{% endblock %}

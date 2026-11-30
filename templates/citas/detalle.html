@@ -19,7 +19,7 @@
         <dt class="col-4">Cliente</dt><dd class="col-8">{{ c.nombre }}{% if c.cliente_id and P.clientes_ver %} · <a href="{% url 'clientes:detalle' c.cliente_id %}">ficha</a>{% endif %}</dd>
         {% if c.telefono %}<dt class="col-4">Celular</dt><dd class="col-8"><a href="tel:{{ c.telefono }}">{{ c.telefono }}</a></dd>{% endif %}
         {% if c.nota %}<dt class="col-4">Nota</dt><dd class="col-8 fst-italic">{{ c.nota }}</dd>{% endif %}
-        <dt class="col-4">Agendada por</dt><dd class="col-8">{{ c.creada_por.first_name|default:c.creada_por.username }} · {{ c.creada_en|date:"d/m H:i" }}</dd>
+        <dt class="col-4">Agendada por</dt><dd class="col-8">{% if c.creada_por %}{{ c.creada_por.first_name|default:c.creada_por.username }}{% else %}El cliente, por internet{% endif %} · {{ c.creada_en|date:"d/m H:i" }}</dd>
       </dl>
       {% if request.GET.nueva and wa %}<div class="alert alert-primary py-2 small mt-3 mb-0"><i class="bi bi-info-circle"></i> Envíale la confirmación por WhatsApp.</div>{% endif %}
     </div>

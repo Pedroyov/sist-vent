@@ -30,7 +30,8 @@ class TurnoBase(models.Model):
     telefono = models.CharField("celular", max_length=20, blank=True)
     cliente = models.ForeignKey("clientes.Cliente", on_delete=models.SET_NULL, null=True, blank=True, related_name="%(class)ss")
     nota = models.CharField(max_length=200, blank=True)
-    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="%(class)ss_creadas")
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="%(class)ss_creadas",
+                                   help_text="Vacío: la pidió el cliente por internet (página para reservar).")
     creada_en = models.DateTimeField(default=timezone.now)
     cambiada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     cambiada_en = models.DateTimeField(null=True, blank=True)

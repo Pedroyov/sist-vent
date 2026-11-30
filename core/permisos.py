@@ -57,6 +57,8 @@ MODULOS = [
     ("ordenes", "Órdenes de servicio", "bi-tools",
      "Para talleres, servicio técnico, lavanderías y costura: se recibe el equipo o la prenda con su detalle, se sigue el "
      "trabajo (en proceso, listo) y se avisa por WhatsApp cuando está listo.", None),
+    ("cotizaciones", "Cotizaciones", "bi-file-earmark-text",
+     "Presupuestos con su validez en hoja A4 o por WhatsApp. Cuando el cliente acepta, se vende con un toque o pasa a pedido.", None),
 ]
 MODULOS_BASE = ("config", "productos", "ventas", "personal")
 NECESITA = {m[0]: m[4] for m in MODULOS}
@@ -107,6 +109,10 @@ PERMISOS = [
     ("ordenes.ver", "ordenes", "Ver las órdenes de servicio y su estado", [CAJERO, VENDEDOR, PROFESIONAL]),
     ("ordenes.gestionar", "ordenes", "Recibir equipos o prendas, cambiar y cancelar órdenes; cambiar su estado", [CAJERO, VENDEDOR, PROFESIONAL]),
     ("ordenes.cobrar", "ordenes", "Cobrar adelantos y entregar órdenes (cobra el resto)", [CAJERO]),
+
+    ("cotizaciones.ver", "cotizaciones", "Ver las cotizaciones", [CAJERO, VENDEDOR]),
+    ("cotizaciones.gestionar", "cotizaciones", "Hacer, cambiar y rechazar cotizaciones; pasarlas a pedido", [CAJERO, VENDEDOR]),
+    ("cotizaciones.vender", "cotizaciones", "Vender una cotización aceptada (cobra en caja)", [CAJERO]),
 
     ("reportes.ver", "reportes", "Ver los reportes del negocio", []),
 

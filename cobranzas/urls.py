@@ -26,5 +26,6 @@ urlpatterns = [
     path("reporte/", views.reporte, name="reporte"),
     path("ingreso/", views.ingreso, name="ingreso"),
     path("ingreso/<int:pk>/", views.ingreso_registrar, name="ingreso_registrar"),
+    path("sesion/<int:pk>/", views.sesion, name="sesion"),
     path("congelamiento/<int:pk>/terminar/", views.descongelar_vista, name="descongelar"),
 ]

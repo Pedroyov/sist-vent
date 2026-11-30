@@ -26,16 +26,21 @@ FUNCIONES = [
                 "sale en verde si está al día o en rojo si debe o venció. Cada ingreso queda anotado; planes con número de clases."),
     ("pagos", "Pagos al personal", "Sueldo fijo de cada persona (por semana, quincena o mes), pagos y adelantos ligados a la persona "
               "y cuánto falta pagarle a cada uno."),
+    ("en_linea", "Reservas y citas por internet", "Una página sin usuario, con su enlace y QR, donde tus clientes piden cita (eligen "
+                 "servicio y hora libre) o reservan mesa. Llega «Por confirmar» y tú la confirmas por WhatsApp. Necesita Citas o Reservas."),
+    ("lotes", "Lotes y vencimiento", "En los productos que se vencen (abarrotes, lácteos, medicinas), cada ingreso guarda su lote y "
+              "fecha de vencimiento; al vender sale primero lo que vence antes y el sistema avisa lo que está por vencer."),
 ]
 CODIGOS_FUNCIONES = [f[0] for f in FUNCIONES]
 
 # encendido: módulos que vienen activos; opcional: se ofrecen; funciones: las avanzadas que vienen activas
 PERFILES = {
-    Rubro.TIENDA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos"},
+    Rubro.TIENDA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos", "cotizaciones"},
                    "funciones": {"variantes"}, "nivel_pedido": 1},
-    Rubro.ROPA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos", "ordenes"},
+    Rubro.ROPA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos", "ordenes", "cotizaciones"},
                  "funciones": {"variantes"}, "nivel_pedido": 1},
-    Rubro.LIBRERIA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos"},
+    Rubro.LIBRERIA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos",
+                                                                                                        "cotizaciones"},
                      "funciones": {"variantes", "combos"}, "nivel_pedido": 1},
     Rubro.RESTAURANTE: {"encendido": {"mesas", "caja", "reportes"},
                         "opcional": {"mostrador", "cocina", "delivery", "clientes", "facturacion", "reservas", "compras", "pedidos"},
@@ -46,11 +51,11 @@ PERFILES = {
                      "funciones": {"servicios"}, "nivel_pedido": 1},
     Rubro.PANADERIA: {"encendido": {"mostrador", "caja", "reportes", "pedidos"}, "opcional": {"clientes", "facturacion", "compras", "delivery"},
                       "funciones": {"variantes", "agotados"}, "nivel_pedido": 1},
-    Rubro.TALLER: {"encendido": {"ordenes", "clientes", "caja", "reportes"}, "opcional": {"mostrador", "facturacion", "compras", "delivery", "pedidos"},
+    Rubro.TALLER: {"encendido": {"ordenes", "clientes", "caja", "reportes"}, "opcional": {"mostrador", "facturacion", "compras", "delivery", "pedidos", "cotizaciones"},
                    "funciones": {"servicios"}, "nivel_pedido": 1},
     Rubro.OTRO: {"encendido": {"mostrador", "caja", "reportes"},
                  "opcional": {"clientes", "facturacion", "delivery", "mesas", "cocina", "cobranzas", "reservas", "citas", "compras",
-                              "pedidos", "ordenes"},
+                              "pedidos", "ordenes", "cotizaciones"},
                  "funciones": {"variantes", "combos", "servicios"}, "nivel_pedido": 1},
 }
 
@@ -100,6 +105,11 @@ def en_uso(funcion):
         from productos.models import GrupoOpciones
 
         return GrupoOpciones.objects.filter(diario=True, productos__activo=True).exists()
+    if funcion == "en_linea":
+        from citas.models import Cita
+        from reservas.models import Reserva
+
+        return Cita.objects.filter(creada_por__isnull=True, sin_cita=False).exists() or Reserva.objects.filter(creada_por__isnull=True).exists()
     if funcion == "agotados":
         return False  # se reinicia cada día: apagarla no pierde nada
     return False
@@ -139,10 +149,11 @@ def modulo_en_uso(codigo):
         from compras.models import Compra
 
         return Compra.objects.exists()
-    if codigo in ("pedidos", "ordenes"):
+    if codigo in ("pedidos", "ordenes", "cotizaciones"):
         from encargos.models import Encargo
 
-        return Encargo.objects.filter(tipo=Encargo.Tipo.PEDIDO if codigo == "pedidos" else Encargo.Tipo.SERVICIO).exists()
+        tipo = {"pedidos": Encargo.Tipo.PEDIDO, "ordenes": Encargo.Tipo.SERVICIO, "cotizaciones": Encargo.Tipo.COTIZACION}[codigo]
+        return Encargo.objects.filter(tipo=tipo).exists()
     return False
 
 

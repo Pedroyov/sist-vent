@@ -20,7 +20,7 @@
         </li>
 
         {# ---------- Atención: lo del día a día ---------- #}
-        {% if P.mesas_atender or P.mesas_cobrar or P.mesas_cocina or P.delivery_atender or P.delivery_cobrar or P.ventas_vender or P.caja_usar or P.caja_ver or P.cobranzas_ver or P.reservas_ver or P.citas_ver or P.citas_gestionar or P.citas_mi_agenda or P.delivery_repartir or P.cobranzas_ingreso or P.pedidos_ver or P.ordenes_ver %}
+        {% if P.mesas_atender or P.mesas_cobrar or P.mesas_cocina or P.delivery_atender or P.delivery_cobrar or P.ventas_vender or P.caja_usar or P.caja_ver or P.cobranzas_ver or P.reservas_ver or P.citas_ver or P.citas_gestionar or P.citas_mi_agenda or P.delivery_repartir or P.cobranzas_ingreso or P.pedidos_ver or P.ordenes_ver or P.cotizaciones_ver %}
         <li class="nav-header">ATENCIÓN</li>
         {% endif %}
         {% if P.mesas_atender or P.mesas_cobrar %}
@@ -60,6 +60,14 @@
           <a href="{% url 'encargos:lista' 'ordenes' %}" class="nav-link {% if ns == 'encargos' and clase == 'ordenes' %}active{% endif %}">
             <i class="nav-icon bi bi-tools"></i>
             <p>Órdenes de servicio</p>
+          </a>
+        </li>
+        {% endif %}
+        {% if P.cotizaciones_ver %}
+        <li class="nav-item">
+          <a href="{% url 'encargos:lista' 'cotizaciones' %}" class="nav-link {% if ns == 'encargos' and clase == 'cotizaciones' %}active{% endif %}">
+            <i class="nav-icon bi bi-file-earmark-text"></i>
+            <p>Cotizaciones</p>
           </a>
         </li>
         {% endif %}
@@ -218,6 +226,13 @@
                 <i class="nav-icon bi bi-circle"></i><p>Listas de precios</p>
               </a>
             </li>{% endif %}
+            {% endif %}
+            {% if NEGOCIO.usa_lotes %}
+            <li class="nav-item">
+              <a href="{% url 'productos:vencimientos' %}" class="nav-link {% if ns == 'productos' and url == 'vencimientos' %}active{% endif %}">
+                <i class="nav-icon bi bi-circle"></i><p>Vencimientos</p>
+              </a>
+            </li>
             {% endif %}
             {% if P.productos_stock %}
             <li class="nav-item">

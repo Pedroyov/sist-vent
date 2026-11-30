@@ -84,6 +84,11 @@ def _datos(request):
     if d["con_clientes"]:
         d["deudores"] = s.deudores()
     d["inventario"] = s.inventario(desde, hasta)
+    d["igv"] = s.igv(desde, hasta)
+    if modulo_activo(request.user, "pedidos") or modulo_activo(request.user, "ordenes"):
+        from encargos.servicios import por_entregar
+
+        d["por_entregar"] = por_entregar()
     d["opciones_ingreso"] = sum((f["ingreso"] for f in d["opciones"]), s.CERO)
     fin = hasta
     if atajo == "mes":  # «Este mes» llega hasta hoy: la proyección es al último día del mes
@@ -155,7 +160,16 @@ def _excel(d):
         if d["ver_costos"]:
             filas.append(["Ganancia real", g["ganancia_real"]])
     filas += [[f"Cobrado con {m['metodo']}", m["total"]] for m in r["metodos"]]
+    if d.get("por_entregar") and d["por_entregar"]["total"]:
+        filas.append(["Adelantos de pedidos por entregar (aún no es venta)", d["por_entregar"]["total"]])
     hoja("Resumen", ["Concepto", "Valor"], filas, primera=True)
+    if d.get("igv"):
+        g = d["igv"]
+        hoja("IGV", ["Comprobantes", "Cantidad", "Op. gravada", "Op. exonerada", "Op. inafecta", "IGV", "Total"],
+             [[f["nombre"], f["n"], f["signo"] * f["gravada"], f["signo"] * f["exonerada"], f["signo"] * f["inafecta"], f["signo"] * f["igv"],
+               f["signo"] * f["total"]] for f in g["filas"]]
+             + [["Total con comprobante", "", g["total"]["gravada"], g["total"]["exonerada"], g["total"]["inafecta"], g["total"]["igv"],
+                 g["total"]["total"]], ["Notas de venta (sin comprobante)", g["sin_n"], "", "", "", "", g["sin_comprobante"]]])
     hoja("Por mes" if d["mensual"] else "Por día", ["Fecha", "Total", "Ventas"], [[f["etiqueta"], f["total"], f["n"]] for f in d["fechas"]])
     hoja("Por hora", ["Hora", "Total", "Ventas"], [[f["etiqueta"], f["total"], f["n"]] for f in d["horas"]])
     hoja("Por día de semana", ["Día", "Total", "Ventas"], [[f["etiqueta"], f["total"], f["n"]] for f in d["semana"]])
@@ -174,6 +188,8 @@ def _excel(d):
         cab += ["Cuotas cobradas", "Cuotas S/"]
     if v["deudas"]:
         cab += ["Pagos de deudas", "Deudas S/"]
+    if v.get("adelantos"):
+        cab += ["Adelantos", "Adelantos S/"]
     if v["atendio"]:
         cab += ["Ventas que atendió", "Atendió S/"]
     if v["propinas"]:
@@ -192,6 +208,8 @@ def _excel(d):
             x += [f["cuotas_n"], f["cuotas"]]
         if v["deudas"]:
             x += [f["deudas_n"], f["deudas"]]
+        if v.get("adelantos"):
+            x += [f["adelantos_n"], f["adelantos"]]
         if v["atendio"]:
             x += [f["atendio_n"], f["atendio"]]
         if v["propinas"]:
