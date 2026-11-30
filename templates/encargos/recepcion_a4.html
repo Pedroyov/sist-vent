@@ -23,7 +23,7 @@
   <thead><tr><th>Descripción</th><th class="r">Cant.</th><th class="r">P. unit.</th><th class="r">Importe</th></tr></thead>
   <tbody>
   {% for i in items %}<tr><td>{{ i.descripcion }}{% if i.detalle %}<div class="nota">{{ i.detalle }}</div>{% endif %}</td>
-    <td class="r">{{ i.cantidad|cantidad }}</td><td class="r">{{ i.precio }}</td><td class="r">{{ i.subtotal }}</td></tr>{% endfor %}
+    <td class="r">{{ i.cantidad|cantidad }}</td><td class="r">{{ i.precio|monto }}</td><td class="r">{{ i.subtotal|monto }}</td></tr>{% endfor %}
   </tbody>
   <tfoot>
     <tr class="total"><td colspan="3">Total</td><td class="r">{{ e.total|soles }}</td></tr>

@@ -43,9 +43,10 @@ class ExportarTests(TestCase):
             r = self.client.get(url + ("&" if "?" in url else "?") + "excel=1")
             self.assertEqual((r.status_code, r["Content-Type"]), (200, XLSX), url)
             self.assertIn(".xlsx", r["Content-Disposition"])
-        r = self.client.get(reverse("compras:por_pagar"))
-        self.assertContains(r, "Imprimir / PDF")
+        r = self.client.get(reverse("compras:por_pagar"))  # con hoja A4: Excel, PDF e Imprimir
+        self.assertContains(r, "formato=a4")
         self.assertContains(r, "excel=1")
+        self.assertContains(self.client.get(reverse("caja:gastos")), "Imprimir / PDF")  # sin hoja A4: Imprimir / PDF
 
     def test_tipos_de_ticketera(self):
         from ventas.models import Venta  # noqa: F401  (el ticket se arma con cualquier venta)

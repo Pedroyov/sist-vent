@@ -42,14 +42,13 @@
         {% if f.sueldo or f.comision %} = <strong>{{ f.toca|soles }}</strong> · {% endif %}pagado {{ f.pagado|soles }}{% if f.pagos %}
         {% if fuera %}(<a href="{% url 'caja:gastos' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&motivo=PER&persona={{ p.pk }}">{{ f.pagos }} pago{{ f.pagos|pluralize }}</a>){% else %}({{ f.pagos }} pago{{ f.pagos|pluralize }}){% endif %}{% endif %}
       </div>
-      {% if caja or fuera %}
       <div class="d-flex flex-wrap gap-2 mt-2">
-        {% with monto=f.falta|stringformat:"s" concepto="Pago a "|add:p.nombre %}
+        {% if caja or fuera %}{% with monto=f.falta|stringformat:"s" concepto="Pago a "|add:p.nombre %}
         {% if caja %}<a class="btn btn-sm btn-outline-danger" href="{% url 'caja:egreso' caja.pk %}?categoria=PER&persona={{ p.pk }}{% if f.falta > 0 %}&monto={{ monto }}{% endif %}&concepto={{ concepto|urlencode }}&next={{ volver|urlencode }}"><i class="bi bi-box-arrow-up me-1"></i>Pagar de mi caja</a>{% endif %}
         {% if fuera %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'caja:gasto_nuevo' %}?categoria=PER&persona={{ p.pk }}{% if f.falta > 0 %}&monto={{ monto }}{% endif %}&concepto={{ concepto|urlencode }}&next={{ volver|urlencode }}"><i class="bi bi-bank me-1"></i>Pagó fuera de caja</a>{% endif %}
-        {% endwith %}
+        {% endwith %}{% endif %}
+        {% if f.pagado %}<a class="btn btn-sm btn-outline-secondary" href="?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&formato=a4&persona={{ p.pk }}" title="Constancia de pago con firma (hoja A4 / PDF)"><i class="bi bi-file-earmark-pdf me-1"></i>Constancia</a>{% endif %}
       </div>
-      {% endif %}
     </div>
     {% endwith %}{% endfor %}
   </div>

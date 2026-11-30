@@ -94,6 +94,34 @@ def lista(request):
 
 
 @permiso_requerido("productos.ver")
+def inventario(request):
+    """Inventario en hoja A4 (y PDF si el servidor puede): stock de lo que lo controla, con los mismos filtros de la lista.
+    Con permiso de costos, valorizado al costo."""
+    from core.documentos import documento
+    from core.permisos import puede
+
+    productos, filtros = _filtrar(request)
+    ids = productos.filter(maneja_stock=True).values("pk")
+    variantes = (Variante.objects.filter(producto__in=ids, activa=True).select_related("producto__categoria")
+                 .order_by("producto__categoria__orden", "producto__categoria__nombre", "producto__nombre", "orden"))
+    costos = puede(request.user, "productos.costos")
+    grupos, total, sin_costo = {}, CERO, 0
+    for v in variantes:
+        cat = v.producto.categoria.nombre if v.producto.categoria else "Sin categoría"
+        g = grupos.setdefault(cat, {"nombre": cat, "filas": [], "valor": CERO})
+        costo = v.costo_efectivo if costos else None
+        valor = (v.stock * costo).quantize(Decimal("0.01")) if costo is not None and v.stock > 0 else None
+        if costos and costo is None and v.stock > 0:
+            sin_costo += 1
+        g["filas"].append({"v": v, "costo": costo, "valor": valor, "reponer": v.stock <= v.producto.stock_minimo})
+        g["valor"] += valor or CERO
+        total += valor or CERO
+    return documento(request, "productos/inventario_a4.html", {
+        "grupos": list(grupos.values()), "total": total, "costos": costos, "sin_costo": sin_costo, "f": filtros,
+        "n": sum(len(g["filas"]) for g in grupos.values())}, "Inventario")
+
+
+@permiso_requerido("productos.ver")
 def exportar(request):
     productos, _ = _filtrar(request)
     variantes = (Variante.objects.filter(producto__in=productos, activa=True)

@@ -1,0 +1,39 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Dinero del día{% endblock %}
+{% block tipo_doc %}Dinero del día{% endblock %}
+{% block numero_doc %}{{ total.neto|soles }}{% endblock %}
+{% block fecha_doc %}<div class="nota">{{ desde|date:"d/m/Y" }}{% if desde != hasta %} al {{ hasta|date:"d/m/Y" }}{% endif %}</div>{% endblock %}
+{% block estilo %}.dias td, .dias th { font-size: 8.5pt; padding: 1.4mm 1.5mm; }{% endblock %}
+{% block contenido %}
+<h2>Resumen</h2>
+<table class="tabla" style="width: 75%">
+  <tbody>
+    <tr><td>Efectivo</td><td class="r">{{ total.efectivo|monto }}</td></tr>
+    {% for m in total.metodos %}<tr><td>{{ m.nombre }}</td><td class="r">{{ m.total|monto }}</td></tr>{% endfor %}
+    {% if total.ingresos %}<tr><td>Otros ingresos y aportes a caja</td><td class="r">{{ total.ingresos|monto }}</td></tr>{% endif %}
+    <tr><td><strong>Entró</strong></td><td class="r"><strong>{{ total.entro|soles }}</strong></td></tr>
+    <tr><td>Salió de las cajas</td><td class="r">− {{ total.salio_cajas|monto }}</td></tr>
+    <tr><td>Salió fuera de caja</td><td class="r">− {{ total.salio_fuera|monto }}</td></tr>
+  </tbody>
+  <tfoot>
+    <tr class="total"><td>Neto</td><td class="r">{{ total.neto|soles }}</td></tr>
+    <tr><td>Se llevó el dueño</td><td class="r">{{ total.retirado|soles }}</td></tr>
+    {% if total.dif_caja %}<tr><td>Diferencias de caja</td><td class="r">{{ total.dif_caja|monto }}</td></tr>{% endif %}
+    {% if total.dif_conciliacion %}<tr><td>Diferencias con el banco</td><td class="r">{{ total.dif_conciliacion|monto }}</td></tr>{% endif %}
+    {% if total.fiado %}<tr><td>Vendido al fiado (todavía no es dinero)</td><td class="r">{{ total.fiado|monto }}</td></tr>{% endif %}
+  </tfoot>
+</table>
+
+{% if dd.filas %}<h2>De dónde entró</h2>{% include "pdf/partials/de_donde.html" %}{% endif %}
+
+{% if filas %}
+<h2>Día por día</h2>
+<table class="tabla dias">
+  <thead><tr><th>Día</th><th class="r">Efectivo</th>{% for m in metodos %}<th class="r">{{ m }}</th>{% endfor %}<th class="r">Entró</th><th class="r">Salió</th><th class="r">Neto</th><th class="r">Dueño</th><th class="r">Dif. caja</th></tr></thead>
+  <tbody>{% for f in filas %}<tr><td>{{ f.dia|date:"D d/m"|capfirst }}</td><td class="r">{{ f.efectivo|monto }}</td>{% for m in f.metodos %}<td class="r">{{ m.total|monto }}</td>{% endfor %}
+    <td class="r">{{ f.entro|monto }}</td><td class="r">{{ f.salio|monto }}</td><td class="r">{{ f.neto|monto }}</td><td class="r">{% if f.retirado %}{{ f.retirado|monto }}{% endif %}</td><td class="r">{% if f.dif_caja %}{{ f.dif_caja|monto }}{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+<p class="nota">Entró = efectivo + Yape, Plin, tarjeta y transferencias + otros ingresos de caja. Salió = pagos a proveedores, gastos, sueldos y devoluciones. Lo que se llevó el dueño va aparte: no es un gasto del negocio.</p>
+{% endblock %}

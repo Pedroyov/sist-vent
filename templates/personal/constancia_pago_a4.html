@@ -1,0 +1,29 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Constancia de pago{% endblock %}
+{% block tipo_doc %}Constancia de pago{% endblock %}
+{% block numero_doc %}{{ f.pagado|soles }}{% endblock %}
+{% block fecha_doc %}<div class="nota">{{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}</div>{% endblock %}
+{% block contenido %}
+<div class="datos">
+  <div><div class="et">Persona</div>{{ f.persona.nombre }}</div>
+  {% if f.persona.sueldo %}<div><div class="et">Sueldo</div>{{ f.persona.sueldo|soles }} {{ f.persona.get_sueldo_cada_display|lower }}</div>{% endif %}
+</div>
+<h2>Lo que le toca</h2>
+<table class="tabla" style="width: 70%">
+  <tbody>
+    {% if f.sueldo %}<tr><td>Sueldo del periodo</td><td class="r">{{ f.sueldo|monto }}</td></tr>{% endif %}
+    {% if f.comision %}<tr><td>Comisión</td><td class="r">{{ f.comision|monto }}</td></tr>{% endif %}
+  </tbody>
+  <tfoot><tr class="total"><td>Le toca</td><td class="r">{{ f.toca|soles }}</td></tr></tfoot>
+</table>
+<h2>Lo que recibió</h2>
+<table class="tabla">
+  <thead><tr><th>Fecha</th><th>Concepto</th><th>Entregó</th><th>Forma</th><th class="r">Monto</th></tr></thead>
+  <tbody>{% for m in pagos %}<tr><td>{{ m.fecha|date:"d/m/Y" }}</td><td>{{ m.concepto }}</td><td>{{ m.usuario|nombre }}</td><td>{% if m.sesion_id %}Efectivo (caja){% else %}Fuera de caja{% endif %}</td><td class="r">{{ m.monto|monto }}</td></tr>{% empty %}<tr><td colspan="5" class="nota">Sin pagos en este periodo.</td></tr>{% endfor %}</tbody>
+  <tfoot><tr class="total"><td colspan="4">Total recibido</td><td class="r">{{ f.pagado|soles }}</td></tr>
+  <tr><td colspan="4">{% if f.falta > 0 %}Falta pagar{% elif f.falta < 0 %}Pagado de más{% else %}Saldo{% endif %}</td><td class="r">{{ f.falta|monto|cut:"-" }}</td></tr></tfoot>
+</table>
+<p>Recibí conforme los montos detallados.</p>
+<div class="firmas"><div>{{ f.persona.nombre }}</div><div>{{ NEGOCIO_NOMBRE }}</div></div>
+{% endblock %}

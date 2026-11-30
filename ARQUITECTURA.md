@@ -295,7 +295,9 @@ Las demás apps del negocio (ventas, caja, clientes, etc.) se crean como apps nu
 ## Documentos A4 (`core/documentos.py`, `templates/pdf/base.html`)
 
 - `documento(request, plantilla, contexto, nombre)` muestra la hoja A4 (encabezado con logo, RUC y dirección; pie con quién la generó, cuándo y página) lista para imprimir o «Guardar como PDF». Si el servidor tiene **weasyprint** (opcional, no está en `requirements.txt`), `?pdf=1` descarga el PDF hecho en el servidor; el logo va por `file://` para no pedirlo al mismo servidor. Sin weasyprint, `?pdf=1` muestra la hoja: nunca falla.
-- Una plantilla nueva extiende `pdf/base.html` y llena `tipo_doc`, `numero_doc`, `fecha_doc` y `contenido` (clases `datos`, `tabla`, `caja`, `firmas`). Es la base para los PDF del Lote B (cierre de caja, estados de cuenta, reportes).
+- Una plantilla nueva extiende `pdf/base.html` y llena `tipo_doc`, `numero_doc`, `fecha_doc` y `contenido` (clases `datos`, `tabla`, `caja`, `firmas`, `nota`). En las tablas, los montos con el filtro `|monto` (1,234.50 sin «S/»); los totales con `|soles`. «De dónde entró» en A4: `pdf/partials/de_donde.html`.
+- **Una sola forma:** la vista de la pantalla atiende `?formato=a4` con los mismos datos y filtros (no repetir consultas) y devuelve `documento(...)`. Botón: `a4=True` en el contexto hace que `partials/exportar.html` muestre **PDF**; donde no hay barra de exportar, `partials/boton_a4.html` o un enlace con `?formato=a4`.
+- **Documentos:** cierre de caja (`caja:imprimir?formato=a4`, respeta el cierre ciego; firmas), estado de cuenta (`clientes:imprimir?formato=a4`, deudas con vencimiento + movimientos), reporte del periodo (`reportes:inicio`), Dinero del día (`reportes:dinero`), registro de compras (`compras:lista`, con sus filtros) y por pagar (`compras:por_pagar`), planilla y constancia de pago (`personal:pagos?formato=a4[&persona=]`, `personal.pagos.pagos_de`), inventario (`productos:inventario`, filtros de la lista; valorizado solo con `productos.costos`) y comprobante de recepción de encargos. Pruebas: `core/tests_documentos.py`.
 
 ## Exportar (Excel e Imprimir / PDF)
 

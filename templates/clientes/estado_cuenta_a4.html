@@ -1,0 +1,40 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Estado de cuenta{% endblock %}
+{% block tipo_doc %}Estado de cuenta{% endblock %}
+{% block numero_doc %}{{ saldo|soles }}{% endblock %}
+{% block fecha_doc %}<div class="nota">Al {{ generado|date:"d/m/Y" }}</div>{% endblock %}
+{% block contenido %}
+<div class="datos">
+  <div><div class="et">Cliente</div>{{ c.nombre }}</div>
+  <div><div class="et">Documento</div>{% if c.numero_documento %}{{ c.documento }}{% else %}—{% endif %}</div>
+  {% if c.telefono %}<div><div class="et">Celular</div>{{ c.telefono }}</div>{% endif %}
+  {% if c.direccion %}<div><div class="et">Dirección</div>{{ c.direccion }}</div>{% endif %}
+  {% if c.limite_credito %}<div><div class="et">Límite de fiado</div>{{ c.limite_credito|soles }}</div>{% endif %}
+  <div><div class="et">{% if saldo > 0 %}Debe{% else %}Saldo{% endif %}</div><strong>{{ saldo|soles }}</strong>{% if vencido %} · <strong>vencido {{ vencido|soles }}</strong>{% endif %}</div>
+  {% if a_favor %}<div><div class="et">Saldo a favor</div>{{ a_favor|soles }}</div>{% endif %}
+</div>
+
+{% if pendientes %}
+<h2>Lo que falta pagar</h2>
+<table class="tabla">
+  <thead><tr><th>Fecha</th><th>Venta</th><th>Vence</th><th class="r">Fiado</th><th class="r">Pagado</th><th class="r">Falta</th></tr></thead>
+  <tbody>{% for d in pendientes %}<tr><td>{{ d.venta.fecha|date:"d/m/Y" }}</td><td>{{ d.venta.numero_str }}{% if d.comprobante %} · {{ d.comprobante.numero_str }}{% endif %}</td>
+    <td>{{ d.vence|date:"d/m/Y"|default:"—" }}{% if d.dias_atraso %} <span class="nota">({{ d.dias_atraso }} días de atraso)</span>{% endif %}</td>
+    <td class="r">{{ d.monto|monto }}</td><td class="r">{{ d.pagado|monto }}</td><td class="r">{{ d.pendiente|monto }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr class="total"><td colspan="5">Total que debe</td><td class="r">{{ saldo|soles }}</td></tr></tfoot>
+</table>
+{% endif %}
+
+<h2>Movimientos</h2>
+{% if movimientos %}
+<table class="tabla">
+  <thead><tr><th>Fecha</th><th>Detalle</th><th class="r">Fiado</th><th class="r">Pagó</th><th class="r">Saldo</th></tr></thead>
+  <tbody>{% for m in movimientos %}<tr><td>{{ m.fecha|date:"d/m/Y" }}</td><td>{{ m.detalle }}</td>
+    <td class="r">{% if m.monto > 0 %}{{ m.monto|monto }}{% endif %}</td><td class="r">{% if m.monto < 0 %}{{ m.monto|cut:"-" }}{% endif %}</td><td class="r">{{ m.saldo|monto }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="nota">Sin ventas al fiado ni pagos.</p>{% endif %}
+<p class="nota">Si ya pagó, por favor no tome en cuenta este documento. Ante cualquier duda, comuníquese con {{ NEGOCIO_NOMBRE }}{% if NEGOCIO.telefono %} al {{ NEGOCIO.telefono }}{% endif %}.</p>
+<div class="firmas"><div>Cliente</div><div>{{ NEGOCIO_NOMBRE }}</div></div>
+{% endblock %}
+{% block volver %}<a href="{% url 'clientes:detalle' c.pk %}">Volver</a>{% endblock %}

@@ -25,6 +25,19 @@ def soles(valor):
 
 
 @register.filter
+def monto(valor):
+    """1,234.50 — monto sin «S/» para columnas de tablas (hojas A4). Vacío si no hay valor."""
+    from decimal import Decimal, InvalidOperation
+
+    if valor is None or valor == "":
+        return ""
+    try:
+        return f"{Decimal(valor):,.2f}"
+    except (InvalidOperation, TypeError, ValueError):
+        return valor
+
+
+@register.filter
 def costo(valor):
     """Costo unitario: 3.5000 -> 3.50 ; 0.0125 -> 0.0125 (dos decimales salvo que haga falta más)."""
     from decimal import Decimal, InvalidOperation

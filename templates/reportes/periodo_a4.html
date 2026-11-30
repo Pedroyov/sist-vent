@@ -1,0 +1,75 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Reporte del periodo{% endblock %}
+{% block tipo_doc %}Reporte de ventas{% endblock %}
+{% block numero_doc %}{{ r.total|soles }}{% endblock %}
+{% block fecha_doc %}<div class="nota">{{ desde|date:"d/m/Y" }}{% if hasta != desde %} al {{ hasta|date:"d/m/Y" }}{% endif %}</div>{% endblock %}
+{% block contenido %}
+<h2>Resumen</h2>
+<table class="tabla">
+  <thead><tr><th>Concepto</th><th class="r">Este periodo</th><th class="r">{{ etiqueta_comparar }}<br><span class="nota">{{ cmp.antes.desde|date:"d/m/Y" }} al {{ cmp.antes.hasta|date:"d/m/Y" }}</span></th><th class="r">Variación</th></tr></thead>
+  <tbody>
+    <tr><td>Total vendido</td><td class="r">{{ cmp.ahora.total|soles }}</td><td class="r">{{ cmp.antes.total|soles }}</td><td class="r">{% if cmp.ahora.var_total is not None %}{{ cmp.ahora.var_total|monto }} %{% else %}—{% endif %}</td></tr>
+    <tr><td>Ventas</td><td class="r">{{ cmp.ahora.n }}</td><td class="r">{{ cmp.antes.n }}</td><td class="r">{% if cmp.ahora.var_n is not None %}{{ cmp.ahora.var_n|monto }} %{% else %}—{% endif %}</td></tr>
+    <tr><td>Ticket promedio</td><td class="r">{{ cmp.ahora.promedio|soles }}</td><td class="r">{{ cmp.antes.promedio|soles }}</td><td class="r">{% if cmp.ahora.var_promedio is not None %}{{ cmp.ahora.var_promedio|monto }} %{% else %}—{% endif %}</td></tr>
+    <tr><td>Promedio por día</td><td class="r">{{ cmp.ahora.por_dia|soles }}</td><td class="r">{{ cmp.antes.por_dia|soles }}</td><td class="r">{% if cmp.ahora.var_por_dia is not None %}{{ cmp.ahora.var_por_dia|monto }} %{% else %}—{% endif %}</td></tr>
+  </tbody>
+</table>
+<table class="tabla" style="margin-top: 3mm">
+  <tbody>
+    {% if r.descuentos %}<tr><td>Descuentos dados</td><td class="r">{{ r.descuentos|soles }}</td></tr>{% endif %}
+    {% if r.propinas %}<tr><td>Propinas</td><td class="r">{{ r.propinas|soles }}</td></tr>{% endif %}
+    {% if r.anuladas %}<tr><td>Anuladas ({{ r.anuladas }})</td><td class="r">{{ r.anuladas_monto|soles }}</td></tr>{% endif %}
+    {% if proyeccion %}<tr><td>Si sigue así, al cierre del periodo</td><td class="r">{{ proyeccion.total|soles }}</td></tr>{% endif %}
+    {% if ver_costos %}<tr><td>Ganancia aproximada de las ventas</td><td class="r">{{ r.ganancia|soles }}</td></tr>{% endif %}
+    {% if gastos %}
+    <tr><td>Gastos (sin proveedores)</td><td class="r">− {{ gastos.operativos|soles }}</td></tr>
+    {% if ver_costos %}<tr><td><strong>Ganancia real</strong></td><td class="r"><strong>{{ gastos.ganancia_real|soles }}</strong></td></tr>{% endif %}
+    {% if gastos.proveedores %}<tr><td>Pagos a proveedores (mercadería)</td><td class="r">{{ gastos.proveedores|soles }}</td></tr>{% endif %}
+    {% if gastos.retiros %}<tr><td>Retiros del dueño</td><td class="r">{{ gastos.retiros|soles }}</td></tr>{% endif %}
+    {% endif %}
+  </tbody>
+</table>
+
+<h2>Cobrado por método</h2>
+<table class="tabla" style="width: 60%">
+  <thead><tr><th>Método</th><th class="r">Ventas</th><th class="r">Total</th></tr></thead>
+  <tbody>{% for m in r.metodos %}<tr><td>{{ m.metodo }}</td><td class="r">{{ m.n }}</td><td class="r">{{ m.total|monto }}</td></tr>{% endfor %}</tbody>
+</table>
+
+{% if dd.filas %}<h2>De dónde entró el dinero</h2>{% include "pdf/partials/de_donde.html" %}{% endif %}
+
+{% if fechas|length > 1 %}
+<h2>{% if mensual %}Por mes{% else %}Por día{% endif %}</h2>
+<table class="tabla">
+  <thead><tr><th>{% if mensual %}Mes{% else %}Día{% endif %}</th><th class="r">Ventas</th><th class="r">Total</th></tr></thead>
+  <tbody>{% for f in fechas %}{% if f.n %}<tr><td>{{ f.etiqueta }}</td><td class="r">{{ f.n }}</td><td class="r">{{ f.total|monto }}</td></tr>{% endif %}{% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if top %}
+<h2>Lo más vendido</h2>
+<table class="tabla">
+  <thead><tr><th>Producto</th><th class="r">Cant.</th><th class="r">Total</th><th class="r">% del total</th>{% if ver_costos %}<th class="r">Ganancia</th>{% endif %}</tr></thead>
+  <tbody>{% for p in top %}<tr><td>{{ p.nombre }}</td><td class="r">{{ p.cantidad|cantidad }}</td><td class="r">{{ p.total|monto }}</td><td class="r">{{ p.participacion|monto }} %</td>{% if ver_costos %}<td class="r">{{ p.ganancia|monto|default:"—" }}</td>{% endif %}</tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if categorias %}
+<h2>Por categoría</h2>
+<table class="tabla">
+  <thead><tr><th>Categoría</th><th class="r">Total</th><th class="r">% del total</th>{% if ver_costos %}<th class="r">Ganancia</th>{% endif %}</tr></thead>
+  <tbody>{% for f in categorias %}<tr><td>{{ f.etiqueta }}</td><td class="r">{{ f.total|monto }}</td><td class="r">{{ f.participacion|monto }} %</td>{% if ver_costos %}<td class="r">{{ f.ganancia|monto|default:"—" }}</td>{% endif %}</tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if gastos.filas %}
+<h2>Gastos por motivo</h2>
+<table class="tabla">
+  <thead><tr><th>Motivo</th><th class="r">Veces</th><th class="r">Total</th></tr></thead>
+  <tbody>{% for f in gastos.filas %}<tr><td>{{ f.etiqueta }}</td><td class="r">{{ f.n }}</td><td class="r">{{ f.total|monto }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td colspan="2">Total</td><td class="r">{{ gastos.total|soles }}</td></tr></tfoot>
+</table>
+{% endif %}
+<p class="nota">La ganancia aproximada resta el costo de lo vendido; la ganancia real resta además los gastos del periodo. Lo pagado a proveedores por mercadería no se resta otra vez.</p>
+{% endblock %}

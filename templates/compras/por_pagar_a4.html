@@ -1,0 +1,22 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Por pagar a proveedores{% endblock %}
+{% block tipo_doc %}Por pagar a proveedores{% endblock %}
+{% block numero_doc %}{{ total|soles }}{% endblock %}
+{% block fecha_doc %}<div class="nota">Al {{ hoy|date:"d/m/Y" }}{% if vencido %} · vencido {{ vencido|soles }}{% endif %}</div>{% endblock %}
+{% block contenido %}
+{% if deudas %}
+<h2>Por proveedor</h2>
+<table class="tabla">
+  <thead><tr><th>Proveedor</th><th class="r">Compras</th><th>Próximo vencimiento</th><th class="r">Vencido</th><th class="r">Se le debe</th></tr></thead>
+  <tbody>{% for d in deudas %}<tr><td>{{ d.proveedor }}</td><td class="r">{{ d.compras }}</td><td>{{ d.proxima|date:"d/m/Y"|default:"—" }}</td><td class="r">{% if d.vencido %}{{ d.vencido|monto }}{% endif %}</td><td class="r">{{ d.deuda|monto }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr class="total"><td colspan="3">Total</td><td class="r">{{ vencido|monto }}</td><td class="r">{{ total|soles }}</td></tr></tfoot>
+</table>
+<h2>Compras por pagar</h2>
+<table class="tabla">
+  <thead><tr><th>Vence</th><th>Proveedor</th><th>Documento</th><th>Fecha</th><th class="r">Total</th><th class="r">Pagado</th><th class="r">Falta</th></tr></thead>
+  <tbody>{% for c in compras %}<tr><td>{% if c.vence %}{{ c.vence|date:"d/m/Y" }}{% if c.vence < hoy %} <strong>vencida</strong>{% endif %}{% else %}—{% endif %}</td><td>{{ c.proveedor }}</td><td>{{ c.documento_str }}</td><td>{{ c.fecha|date:"d/m/Y" }}</td>
+    <td class="r">{{ c.total|monto }}</td><td class="r">{{ c.pagado|monto }}</td><td class="r">{{ c.saldo|monto }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="nota">No se debe nada a los proveedores.</p>{% endif %}
+{% endblock %}

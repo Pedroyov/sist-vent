@@ -1,0 +1,7 @@
+{% load sis %}{# De dónde entró, para hojas A4. Variable: dd (ventas.conciliacion.de_donde) #}
+<table class="tabla">
+  <thead><tr><th>Origen</th><th class="r">Oper.</th>{% for c in dd.columnas %}<th class="r">{{ c.1 }}</th>{% endfor %}<th class="r">Total</th></tr></thead>
+  <tbody>{% for f in dd.filas %}<tr><td>{{ f.nombre }}</td><td class="r">{{ f.n }}</td>
+    {% for c in dd.columnas %}{% with v=f.valores|index:forloop.counter0 %}<td class="r">{% if v %}{{ v|monto }}{% else %}—{% endif %}</td>{% endwith %}{% endfor %}<td class="r">{{ f.total|monto }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td colspan="2">Total entró</td>{% for c in dd.columnas %}{% with v=dd.totales|index:forloop.counter0 %}<td class="r">{% if v %}{{ v|monto }}{% else %}—{% endif %}</td>{% endwith %}{% endfor %}<td class="r">{{ dd.total|soles }}</td></tr></tfoot>
+</table>

@@ -102,6 +102,13 @@ def inicio(request):
     d = _datos(request)
     if request.GET.get("excel"):
         return _excel(d)
+    if request.GET.get("formato") == "a4":  # resumen del periodo en hoja A4 (y PDF si el servidor puede)
+        from core.documentos import documento
+        from ventas.conciliacion import de_donde
+
+        d["dd"] = de_donde(d["desde"], d["hasta"])
+        d["etiqueta_comparar"] = dict(s.COMPARAR).get(d["comparar"], "")
+        return documento(request, "reportes/periodo_a4.html", d, f"Reporte {d['desde']:%d-%m-%Y} al {d['hasta']:%d-%m-%Y}")
     query = request.GET.copy()
     query.pop("excel", None)
     d["query"] = query
@@ -317,7 +324,12 @@ def dinero(request):
         resp = HttpResponse(a_bytes(wb), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
         resp["Content-Disposition"] = content_disposition_header(True, f"dinero_{desde:%Y%m%d}_{hasta:%Y%m%d}.xlsx")
         return resp
+    if request.GET.get("formato") == "a4":
+        from core.documentos import documento
+
+        return documento(request, "reportes/dinero_a4.html", {**d, "dd": dd, "desde": desde, "hasta": hasta},
+                         f"Dinero {desde:%d-%m-%Y} al {hasta:%d-%m-%Y}")
     query = request.GET.copy()
     query.pop("excel", None)
     return render(request, "reportes/dinero.html", {**d, "dd": dd, "desde": desde, "hasta": hasta, "atajo": atajo, "atajos": s.ATAJOS,
-                                                    "query": query, "con_caja": modulo_activo(request.user, "caja")})
+                                                    "query": query, "con_caja": modulo_activo(request.user, "caja"), "a4": True})

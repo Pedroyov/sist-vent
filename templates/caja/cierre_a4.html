@@ -1,0 +1,70 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Caja {{ s.numero }}{% endblock %}
+{% block tipo_doc %}{% if s.abierta %}Corte de caja (parcial){% else %}Cierre de caja{% endif %}{% endblock %}
+{% block numero_doc %}N° {{ s.numero }}{% endblock %}
+{% block fecha_doc %}<div class="nota">{{ s.abierta_en|date:"d/m/Y" }}</div>{% endblock %}
+{% block contenido %}
+<div class="datos">
+  <div><div class="et">Cajero</div>{{ s.usuario|nombre }}</div>
+  <div><div class="et">Caja</div>{{ s.punto.nombre|default:"Principal" }}</div>
+  <div><div class="et">Abrió</div>{{ s.abierta_en|date:"d/m/Y H:i" }}</div>
+  <div><div class="et">Cerró</div>{% if s.cerrada_en %}{{ s.cerrada_en|date:"d/m/Y H:i" }}{% if s.cerrada_por_id and s.cerrada_por_id != s.usuario_id %} · {{ s.cerrada_por|nombre }}{% endif %}{% else %}Abierta{% endif %}</div>
+</div>
+
+<h2>Efectivo</h2>
+<table class="tabla">
+  <tbody>
+  <tr><td>Monto inicial</td><td class="r">{{ r.inicial|monto }}</td></tr>
+  {% if not ciego %}
+  <tr><td>+ Ventas en efectivo</td><td class="r">{{ r.efectivo_ventas|monto }}</td></tr>
+  {% if r.abonos_efectivo %}<tr><td>+ Pagos de fiado</td><td class="r">{{ r.abonos_efectivo|monto }}</td></tr>{% endif %}
+  {% if r.cuotas_efectivo %}<tr><td>+ Cuotas y mensualidades</td><td class="r">{{ r.cuotas_efectivo|monto }}</td></tr>{% endif %}
+  {% if r.adelantos_efectivo %}<tr><td>+ Adelantos de pedidos y órdenes</td><td class="r">{{ r.adelantos_efectivo|monto }}</td></tr>{% endif %}
+  {% if r.ingresos %}<tr><td>+ Otros ingresos</td><td class="r">{{ r.ingresos|monto }}</td></tr>{% endif %}
+  {% if r.egresos %}<tr><td>− Egresos</td><td class="r">{{ r.egresos|monto }}</td></tr>{% endif %}
+  {% endif %}
+  </tbody>
+  <tfoot>
+  {% if not ciego %}<tr class="total"><td>Debe haber</td><td class="r">{{ r.esperado|soles }}</td></tr>{% endif %}
+  {% if not s.abierta %}
+  <tr><td>Contado</td><td class="r">{{ s.contado|soles }}</td></tr>
+  <tr><td>{% if s.diferencia < 0 %}Faltante{% elif s.diferencia > 0 %}Sobrante{% else %}Diferencia{% endif %}</td><td class="r">{{ s.diferencia|monto|default:"0.00" }}</td></tr>
+  {% if s.retirado %}<tr><td>Retirado al cerrar</td><td class="r">{{ s.retirado|monto }}</td></tr><tr><td>Queda en el cajón</td><td class="r">{{ s.queda|monto }}</td></tr>{% endif %}
+  {% endif %}
+  </tfoot>
+</table>
+
+{% if not ciego %}
+<h2>Ventas ({{ r.n_ventas }})</h2>
+<table class="tabla">
+  <thead><tr><th>Método</th><th class="r">Ventas</th><th class="r">Total</th></tr></thead>
+  <tbody>{% for m in r.metodos %}<tr><td>{{ m.metodo }}</td><td class="r">{{ m.n }}</td><td class="r">{{ m.total|monto }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td colspan="2">Total vendido</td><td class="r">{{ r.total_ventas|soles }}</td></tr>
+  {% if r.propinas %}<tr><td colspan="2">Propinas</td><td class="r">{{ r.propinas|monto }}</td></tr>{% endif %}
+  {% if r.anuladas %}<tr><td colspan="2">Anuladas</td><td class="r">{{ r.anuladas|monto }}</td></tr>{% endif %}</tfoot>
+</table>
+
+{% if dd.filas %}<h2>De dónde entró</h2>{% include "pdf/partials/de_donde.html" %}{% endif %}
+{% endif %}
+
+{% if movimientos %}
+<h2>Ingresos y egresos</h2>
+<table class="tabla">
+  <thead><tr><th>Hora</th><th>Concepto</th><th>Quién</th><th class="r">Monto</th></tr></thead>
+  <tbody>{% for m in movimientos %}<tr><td>{{ m.fecha|date:"H:i" }}</td><td>{{ m.concepto }}{% if m.anulado %} <span class="nota">(anulado)</span>{% endif %}</td><td>{{ m.usuario|nombre }}</td>
+    <td class="r">{% if m.tipo == "EGR" %}−{% endif %}{{ m.monto|monto }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if conteo %}
+<h2>Conteo de billetes y monedas</h2>
+<table class="tabla" style="width: 60%">
+  <thead><tr><th>Denominación</th><th class="r">Cantidad</th><th class="r">Importe</th></tr></thead>
+  <tbody>{% for d, n, t in conteo %}<tr><td>S/ {{ d }}</td><td class="r">{{ n }}</td><td class="r">{{ t|monto }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% if s.nota_cierre %}<p class="nota">Nota: {{ s.nota_cierre }}</p>{% endif %}
+<div class="firmas"><div>Cajero: {{ s.usuario|nombre }}</div><div>Recibe / supervisa</div></div>
+{% endblock %}
+{% block volver %}<a href="{% url 'caja:sesion' s.pk %}">Volver</a>{% endblock %}

@@ -84,9 +84,18 @@ def imprimir(request, pk):
     if not _puede_ver(request.user, s):
         raise PermissionDenied
     r = calcular(s) if s.abierta else resumen_guardado(s)
-    return render(request, "impresion/cierre_caja.html", {
-        "s": s, "r": r, "movimientos": s.movimientos.order_by("fecha"), "ciego": _ciego(request.user, s),
-        "conteo": [(d, s.conteo.get(d)) for d in DENOMINACIONES if s.conteo.get(d)]})
+    ctx = {"s": s, "r": r, "movimientos": s.movimientos.select_related("usuario").order_by("fecha"), "ciego": _ciego(request.user, s),
+           "conteo": [(d, s.conteo.get(d)) for d in DENOMINACIONES if s.conteo.get(d)]}
+    if request.GET.get("formato") == "a4":  # hoja A4 con firmas (y PDF si el servidor puede)
+        from decimal import Decimal
+
+        from core.documentos import documento
+        from ventas.conciliacion import de_donde
+
+        ctx["conteo"] = [(d, n, Decimal(d) * int(n)) for d, n in ctx["conteo"]]
+        ctx["dd"] = de_donde(sesion=s)
+        return documento(request, "caja/cierre_a4.html", ctx, f"Caja {s.numero}")
+    return render(request, "impresion/cierre_caja.html", ctx)
 
 
 @permiso_requerido("caja.usar", "caja.ver")

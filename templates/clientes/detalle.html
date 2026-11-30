@@ -8,6 +8,7 @@
   {% if saldo > 0 and P.clientes_cobrar %}<button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#m-abono"><i class="bi bi-cash-coin me-1"></i>Registrar pago</button>{% endif %}
   {% if saldo > 0 and wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-outline-success"><i class="bi bi-whatsapp me-1"></i>Recordar deuda</a>{% endif %}
   <a href="{% url 'clientes:imprimir' c.pk %}" data-imprimir="{% url 'clientes:imprimir' c.pk %}" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i>Estado de cuenta</a>
+  <a href="{% url 'clientes:imprimir' c.pk %}?formato=a4" class="btn btn-outline-secondary" title="Estado de cuenta en hoja A4 / PDF"><i class="bi bi-file-earmark-pdf"></i><span class="d-none d-md-inline ms-1">PDF</span></a>
   {% if saldo > 0 and P.clientes_limite %}<button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#m-incobrable"><i class="bi bi-x-octagon me-1"></i>Incobrable</button>{% endif %}
   {% if P.clientes_editar %}<a href="{% url 'clientes:editar' c.pk %}" class="btn btn-outline-primary ms-sm-auto"><i class="bi bi-pencil me-1"></i>Editar</a>{% endif %}
 </div>

@@ -1,0 +1,18 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Registro de compras{% endblock %}
+{% block tipo_doc %}Registro de compras{% endblock %}
+{% block numero_doc %}{{ tot.total|soles }}{% endblock %}
+{% block fecha_doc %}<div class="nota">{{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}{% if proveedor %} · {{ proveedor }}{% endif %}{% if estado %} · {{ estado|cut:"_"|capfirst }}{% endif %}</div>{% endblock %}
+{% block estilo %}.tabla td, .tabla th { font-size: 8.5pt; padding: 1.4mm 1.5mm; } .tabla td:nth-child(4) { white-space: nowrap; } .tabla tfoot .total td { font-size: 10pt; }{% endblock %}
+{% block contenido %}
+{% if compras %}
+<table class="tabla">
+  <thead><tr><th>Fecha</th><th>Proveedor</th><th>RUC</th><th>Documento</th><th class="r">Sin IGV</th><th class="r">IGV</th><th class="r">Total</th><th class="r">Pagado</th><th class="r">Falta</th></tr></thead>
+  <tbody>{% for c in compras %}<tr{% if c.anulada %} style="color: #6c757d"{% endif %}><td>{{ c.fecha|date:"d/m/Y" }}</td><td>{{ c.proveedor }}</td><td>{{ c.proveedor.ruc|default:"—" }}</td>
+    <td>{{ c.documento_str }}{% if c.anulada %} <span class="nota">(anulada)</span>{% endif %}</td>
+    <td class="r">{{ c.base|monto }}</td><td class="r">{{ c.igv|monto }}</td><td class="r">{{ c.total|monto }}</td><td class="r">{% if not c.anulada %}{{ c.pagado|monto }}{% endif %}</td><td class="r">{% if c.saldo %}{{ c.saldo|monto }}{% endif %}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr class="total"><td colspan="4">Total (sin anuladas)</td><td class="r">{{ tot.base|monto }}</td><td class="r">{{ tot.igv|monto }}</td><td class="r">{{ tot.total|monto }}</td><td class="r">{{ tot.pagado|monto }}</td><td class="r">{{ tot.saldo|monto }}</td></tr></tfoot>
+</table>
+{% else %}<p class="nota">No hay compras en este periodo.</p>{% endif %}
+{% endblock %}

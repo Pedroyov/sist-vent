@@ -169,6 +169,75 @@
 </table></div>
 <p>Los tickets, la precuenta, la comanda, el cierre de caja y los recibos se imprimen con su propio botón <strong>Imprimir</strong>.</p>
 </section>
+<section id="documentos-en-hoja-a4-pdf" class="level3">
+<h3>Documentos en hoja A4 (PDF)</h3>
+<p>Los documentos que se guardan, se firman o se entregan tienen además un botón <strong>PDF</strong>: abre una <strong>hoja A4 sobria</strong>, con el logo, el nombre, el RUC y la dirección del negocio arriba, y abajo quién la generó y cuándo. Solo trae lo importante: tablas en negro, sin íconos ni botones.</p>
+<figure>
+<img src="/static/manual/capturas/144_cierre_a4.jpg" loading="lazy" alt="" /><figcaption>Cierre de caja en hoja A4, con el efectivo, las ventas, de dónde entró y las firmas.</figcaption>
+</figure>
+<div class="table-responsive"><table class="table table-sm table-bordered">
+<colgroup>
+<col />
+<col />
+<col />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Documento</th>
+<th>Dónde está el botón <strong>PDF</strong></th>
+<th>Qué trae</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Cierre (o corte) de caja</td>
+<td>En la caja, junto a la impresora (6.3)</td>
+<td>Efectivo, ventas por método, de dónde entró, ingresos y egresos, conteo de billetes y <strong>firmas</strong> del cajero y de quien recibe</td>
+</tr>
+<tr class="even">
+<td>Estado de cuenta del cliente</td>
+<td>Ficha del cliente, junto a <strong>Estado de cuenta</strong> (12)</td>
+<td>Lo que falta pagar venta por venta con su vencimiento, todos los movimientos con el saldo y firmas</td>
+</tr>
+<tr class="odd">
+<td>Reporte del periodo</td>
+<td>Reportes, junto a <strong>Excel</strong> (14)</td>
+<td>Resumen comparado, ganancia y gastos, cobrado por método, de dónde entró, por día, lo más vendido, categorías y gastos por motivo</td>
+</tr>
+<tr class="even">
+<td>Dinero del día</td>
+<td>Reportes → Dinero del día (14.2)</td>
+<td>Lo que entró y salió, de dónde entró y el detalle día por día</td>
+</tr>
+<tr class="odd">
+<td>Registro de compras</td>
+<td>Compras, con los filtros que tengas (18.2)</td>
+<td>Cada compra con RUC, documento, sin IGV, IGV, total, pagado y lo que falta</td>
+</tr>
+<tr class="even">
+<td>Por pagar a proveedores</td>
+<td>Compras → Por pagar (18.3)</td>
+<td>Lo que se debe a cada proveedor y cada compra con su vencimiento</td>
+</tr>
+<tr class="odd">
+<td>Planilla y constancia de pago</td>
+<td>Pagos al personal (6.8); <strong>Constancia</strong> en cada persona</td>
+<td>La planilla con columna de firma; la constancia con lo que le toca, lo que recibió y «Recibí conforme»</td>
+</tr>
+<tr class="even">
+<td>Inventario</td>
+<td>Productos, botón <strong>Inventario</strong> (4.4)</td>
+<td>El stock de cada producto por categoría, con el mínimo, una columna para anotar el conteo físico y, si puedes ver costos, el valor del inventario</td>
+</tr>
+<tr class="odd">
+<td>Comprobante de recepción</td>
+<td>Pedidos y órdenes de servicio (19.3)</td>
+<td>Lo acordado, el adelanto y el saldo</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Imprimir o guardar PDF</strong> abre la ventana de impresión: elige la impresora o «Guardar como PDF» para mandarlo por WhatsApp o correo. Si el sistema en la nube lo tiene preparado, aparece también <strong>Descargar PDF</strong>, que baja el archivo directamente.</p>
+</section>
 </section>
 <section id="s-1-3" class="level2">
 <h2>1.3 Roles que vienen con el sistema</h2>
@@ -997,6 +1066,7 @@
 </tbody>
 </table></div>
 <p>Las ventas restan solas y las anulaciones devuelven. <strong>Productos → Movimientos de stock</strong> muestra todo con fecha y usuario (kardex), y se puede filtrar por producto y fechas.</p>
+<p><strong>Inventario en hoja A4.</strong> En Productos, el botón <strong>Inventario</strong> da el stock de todo lo que lo controla, por categoría (con los mismos filtros de la lista), con el mínimo en negrita cuando hay que reponer y una columna <strong>Conteo</strong> para anotar a mano el inventario físico. Quien puede ver costos lo recibe <strong>valorizado</strong>: costo, valor de cada producto, de cada categoría y del total.</p>
 </section>
 <section id="s-4-5" class="level2">
 <h2>4.5 Opciones al pedir (niveles Con opciones y Detallado)</h2>
@@ -1333,7 +1403,7 @@
 <li>Cuenta el efectivo del cajón: escribe cuántos billetes y monedas hay de cada uno (el sistema suma), o pon el total directamente. Solo el efectivo: Yape, Plin, tarjeta y fiado no van aquí.</li>
 <li>En <strong>¿Cuánto dejas en el cajón para el siguiente turno?</strong> escribe el sencillo que se queda (lo demás se retira). Al abrir la caja siguiente, el sistema propone ese monto, y si se encuentra otra cosa, lo anota.</li>
 <li>Si quieres, escribe una nota.</li>
-<li>Pulsa <strong>Cerrar caja</strong> (en el celular, <strong>Revisar y cerrar</strong> te lleva a ese botón) e imprime el cierre para entregarlo con el dinero.</li>
+<li>Pulsa <strong>Cerrar caja</strong> (en el celular, <strong>Revisar y cerrar</strong> te lleva a ese botón) e imprime el cierre para entregarlo con el dinero. En la caja, el botón <strong>PDF</strong> (junto a la impresora) da el cierre en hoja A4 con las firmas del cajero y de quien recibe (1.2).</li>
 </ol>
 <p>El sistema compara lo contado con lo que <strong>debe haber</strong> (monto inicial + ventas en efectivo + pagos de deudas y de cuotas en efectivo + ingresos − egresos) y guarda la <strong>diferencia</strong> (faltante o sobrante).</p>
 <p><strong>Cierre ciego.</strong> El cajero <strong>no ve</strong> cuánto debería haber mientras cuenta: cuenta sin saberlo y la diferencia la calcula el sistema. Así el conteo es honesto y nadie “cuadra a la fuerza”. Administración y quien supervisa las cajas sí ven la diferencia en vivo. Si el negocio prefiere que el cajero también la vea, se apaga en Datos del negocio → <strong>Cierre ciego para cajeros</strong> (3.1).</p>
@@ -1987,7 +2057,7 @@
 <ul>
 <li><strong>Registrar pago</strong>: monto, método y, si paga con Yape, Plin, tarjeta o transferencia, el <strong>N° de operación</strong> (para conciliar, 6.9). El pago se aplica a las deudas más antiguas primero y, si es en efectivo, entra al arqueo de tu caja. Un pago mal registrado se puede anular con motivo.</li>
 </ul>
-<p>En la ficha, Administración ve también las últimas entradas de la <strong>bitácora</strong> de ese cliente: cambios de su límite de crédito, ventas que pasaron el límite y deuda marcada incobrable (20.3). - <strong>Recordar deuda</strong>: abre WhatsApp con el mensaje del saldo listo. - <strong>Estado de cuenta</strong>: lo imprime. - <strong>Incobrable</strong>: 12.5. - <strong>Editar</strong>: corrige sus datos y su límite.</p>
+<p>En la ficha, Administración ve también las últimas entradas de la <strong>bitácora</strong> de ese cliente: cambios de su límite de crédito, ventas que pasaron el límite y deuda marcada incobrable (20.3). - <strong>Recordar deuda</strong>: abre WhatsApp con el mensaje del saldo listo. - <strong>Estado de cuenta</strong>: lo imprime en la ticketera; <strong>PDF</strong> lo da completo en hoja A4 para mandarlo o hacerlo firmar (1.2). - <strong>Incobrable</strong>: 12.5. - <strong>Editar</strong>: corrige sus datos y su límite.</p>
 <p><strong>Saldo a favor.</strong> Si el cliente tiene saldo a favor (por una devolución), la ficha muestra la tarjeta <strong>Saldo a favor</strong> con el monto y sus movimientos: de qué devolución vino y en qué venta se usó. Si el cliente prefiere su dinero, <strong>Devolverlo en efectivo</strong> lo saca de tu caja (tiene que estar abierta) como egreso «Devolución»; pide el permiso de devolver y queda en la bitácora. El Inicio de Reportes muestra el total de saldo a favor de todos los clientes (lo que el negocio les debe).</p>
 <figure>
 <img src="/static/manual/capturas/97_cliente_saldo_a_favor.jpg" loading="lazy" alt="" /><figcaption>La tarjeta Saldo a favor en la ficha del cliente.</figcaption>

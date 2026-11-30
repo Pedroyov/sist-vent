@@ -138,7 +138,7 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Cambiar precios en bloque** – Por categoría, proveedor o nombre: %, soles o % sobre el costo, con redondeo; ver cómo queda, aplicar a los elegidos y deshacer. Al comprar más caro, sugiere el precio que mantiene la ganancia
 - [x] **Planes por negocio** – Básico, Medio o Total según el tipo de negocio: el administrador principal lo elige y enciende o apaga módulos y funciones de golpe, sin borrar nada; el cliente ve lo que su plan no trae con candado («Disponible en el plan…»); límite de usuarios opcional
 - [x] **Pedidos y órdenes de servicio** – Para pastelerías, confecciones, talleres, servicio técnico y lavanderías: lo que se encarga con fecha de entrega y adelanto (entra a la caja), estados Recibido / En proceso / Listo, aviso por WhatsApp, comprobante de recepción en ticket u hoja A4, y al entregar se cobra solo lo que falta. Rubros nuevos: panadería/pastelería y taller/servicio técnico/lavandería
-- [x] **Documentos A4** – Una plantilla común para hojas A4 con logo, RUC y pie (quién la generó y cuándo); se imprimen o se guardan como PDF desde el navegador, y si el servidor tiene weasyprint se descargan en PDF
+- [x] **Documentos A4 (PDF)** – Una plantilla común para hojas A4 con logo, RUC y pie (quién la generó y cuándo): cierre de caja con firmas, estado de cuenta del cliente, reporte del periodo, Dinero del día, registro de compras y por pagar, planilla y constancia de pago al personal, inventario valorizado y comprobante de recepción. Se imprimen o se guardan como PDF desde el navegador, y si el servidor tiene weasyprint se descargan en PDF
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

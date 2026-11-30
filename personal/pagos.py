@@ -64,3 +64,11 @@ def cuentas(desde, hasta):
     suma = lambda k: sum((f[k] for f in filas), CERO)
     return {"filas": filas, "toca": suma("toca"), "pagado": suma("pagado"), "falta": sum((max(f["falta"], CERO) for f in filas), CERO),
             "con_comision": bool(comisiones)}
+
+
+def pagos_de(persona, desde, hasta):
+    """Lo que se le pagó a una persona en el periodo (egresos de Personal a su nombre, de caja o fuera de caja)."""
+    from caja.models import MovimientoCaja
+
+    return list(MovimientoCaja.objects.filter(categoria=MovimientoCaja.Categoria.PERSONAL, tipo=MovimientoCaja.Tipo.EGRESO, persona=persona,
+                                              anulado=False, **dias("fecha", desde, hasta)).select_related("usuario").order_by("fecha"))

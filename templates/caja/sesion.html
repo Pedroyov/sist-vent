@@ -33,6 +33,7 @@
       <div class="card-header d-flex align-items-center">
         <h3 class="card-title mb-0"><i class="bi bi-cash-stack me-1"></i> Efectivo en el cajón</h3>
         <a href="{% url 'caja:imprimir' s.pk %}" data-imprimir="{% url 'caja:imprimir' s.pk %}" class="btn btn-sm btn-outline-secondary ms-auto" title="{% if s.abierta %}Imprimir corte parcial{% else %}Imprimir cierre{% endif %}"><i class="bi bi-printer"></i></a>
+        {% url 'caja:imprimir' s.pk as url_caja %}{% with url=url_caja|add:"?formato=a4" %}{% include "partials/boton_a4.html" with clase="ms-1" %}{% endwith %}
       </div>
       <table class="table table-sm mb-0 cuadro">
         <tr><td>Abrió el {{ s.abierta_en|date:"d/m/Y H:i" }} con</td><td class="text-end">{{ r.inicial|soles }}</td></tr>

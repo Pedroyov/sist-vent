@@ -12,6 +12,7 @@
   <a href="{% url 'productos:cambiar_precios' %}" class="btn btn-outline-primary"><i class="bi bi-percent me-1"></i>Cambiar precios</a>
   {% endif %}
   <a href="{% url 'productos:exportar' %}?{{ query.urlencode }}" id="btn-exportar" class="btn btn-outline-success ms-sm-auto"><i class="bi bi-file-earmark-excel me-1"></i>Exportar</a>
+  <a href="{% url 'productos:inventario' %}?{{ query.urlencode }}" id="btn-inventario" class="btn btn-outline-secondary" title="Inventario en hoja A4 / PDF"><i class="bi bi-file-earmark-pdf me-1"></i>Inventario</a>
 </div>
 
 {% if n_reponer and f.estado != "reponer" %}
@@ -71,6 +72,7 @@
   document.body.addEventListener("htmx:afterSwap", function () {
     var params = new URLSearchParams(new FormData(document.getElementById("filtros")));
     document.getElementById("btn-exportar").href = "{% url 'productos:exportar' %}?" + params.toString();
+    document.getElementById("btn-inventario").href = "{% url 'productos:inventario' %}?" + params.toString();
   });
   // Lectora de código de barras: escribe el código y da Enter. Si hay un solo resultado, abre el producto.
   document.getElementById("q").addEventListener("keydown", function (e) {

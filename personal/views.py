@@ -100,10 +100,26 @@ def pagos(request):
         return descargar("pagos_personal", [(f"{desde:%d.%m} al {hasta:%d.%m.%Y}", ["Persona", "Sueldo", "Comisión", "Le toca", "Pagado", "Falta"],
                                              [[f["persona"].nombre, f["sueldo"], f["comision"], f["toca"], f["pagado"], f["falta"]]
                                               for f in c["filas"]])])
+    if request.GET.get("formato") == "a4":  # planilla del periodo, o la constancia de una persona (?persona=) con su firma
+        from core.documentos import documento
+
+        from .pagos import pagos_de
+
+        pid = request.GET.get("persona")
+        if pid:
+            f = next((x for x in c["filas"] if str(x["persona"].pk) == pid), None)
+            if f is None:
+                messages.info(request, "Esa persona no tiene nada en este periodo.")
+                return redirect(f"{request.path}?desde={desde:%Y-%m-%d}&hasta={hasta:%Y-%m-%d}")
+            return documento(request, "personal/constancia_pago_a4.html", {
+                "f": f, "pagos": pagos_de(f["persona"], desde, hasta), "desde": desde, "hasta": hasta},
+                f"Pagos {f['persona'].nombre} {desde:%d-%m-%Y}")
+        return documento(request, "personal/planilla_a4.html", {"c": c, "desde": desde, "hasta": hasta},
+                         f"Pagos al personal {desde:%d-%m-%Y} al {hasta:%d-%m-%Y}")
     caja = SesionCaja.abierta_de(request.user) if puede(request.user, "caja.usar") else None
     return render(request, "personal/pagos.html", {
         "desde": desde, "hasta": hasta, "atajo": atajo, "atajos": ATAJOS, "c": c, "caja": caja,
-        "fuera": puede(request.user, "caja.ver"), "volver": request.get_full_path(),
+        "fuera": puede(request.user, "caja.ver"), "volver": request.get_full_path(), "a4": True,
     })
 
 

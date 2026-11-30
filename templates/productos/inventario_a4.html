@@ -1,0 +1,26 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Inventario{% endblock %}
+{% block tipo_doc %}Inventario{% if costos %} valorizado{% endif %}{% endblock %}
+{% block numero_doc %}{% if costos %}{{ total|soles }}{% else %}{{ n }} ítems{% endif %}{% endblock %}
+{% block fecha_doc %}<div class="nota">Al {{ generado|date:"d/m/Y H:i" }}{% if f.q %} · «{{ f.q }}»{% endif %}</div>{% endblock %}
+{% block estilo %}.fija { table-layout: fixed; } .tabla td, .tabla th { font-size: 9pt; padding: 1.3mm 2mm; } .bajo { font-weight: 700; }{% endblock %}
+{% block contenido %}
+{% for g in grupos %}
+<h2>{{ g.nombre }}</h2>
+<table class="tabla fija">
+  <colgroup><col><col style="width: 30mm"><col style="width: 22mm"><col style="width: 14mm">{% if costos %}<col style="width: 16mm"><col style="width: 20mm">{% endif %}<col style="width: 20mm"></colgroup>
+  <thead><tr><th>Producto</th><th>Código</th><th class="r">Stock</th><th class="r">Mínimo</th>{% if costos %}<th class="r">Costo</th><th class="r">Valor</th>{% endif %}<th style="width: 22mm">Conteo</th></tr></thead>
+  <tbody>{% for x in g.filas %}<tr><td>{{ x.v.nombre_completo }}</td><td>{{ x.v.codigo|default:"" }}</td>
+    <td class="r{% if x.reponer %} bajo{% endif %}">{{ x.v.stock|cantidad }}{% if x.v.producto.unidad != "UND" %} {{ x.v.producto.get_unidad_display|lower }}{% endif %}</td><td class="r">{{ x.v.producto.stock_minimo|cantidad }}</td>
+    {% if costos %}<td class="r">{{ x.costo|costo|default:"—" }}</td><td class="r">{{ x.valor|monto }}</td>{% endif %}<td></td></tr>{% endfor %}</tbody>
+  {% if costos %}<tfoot><tr><td colspan="5">Valor de {{ g.nombre|lower }}</td><td class="r">{{ g.valor|monto }}</td><td></td></tr></tfoot>{% endif %}
+</table>
+{% empty %}<p class="nota">No hay productos que controlen stock con estos filtros.</p>{% endfor %}
+{% if costos and grupos %}
+<table class="tabla" style="margin-top: 5mm"><tfoot><tr class="total"><td>Valor total del inventario (al costo)</td><td class="r">{{ total|soles }}</td></tr></tfoot></table>
+{% if sin_costo %}<p class="nota">{{ sin_costo }} producto{{ sin_costo|pluralize }} con stock no tiene{{ sin_costo|pluralize:"n" }} costo: no suma{{ sin_costo|pluralize:"n" }} al valor.</p>{% endif %}
+{% endif %}
+<p class="nota">En negrita, lo que está en su mínimo o debajo. La columna «Conteo» sirve para anotar a mano el inventario físico.</p>
+<div class="firmas"><div>Contó</div><div>Revisó</div></div>
+{% endblock %}

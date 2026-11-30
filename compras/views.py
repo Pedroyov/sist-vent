@@ -56,6 +56,16 @@ def lista(request):
                   c.vence or "", "Anulada: " + c.motivo_anulacion if c.anulada else ""] for c in qs.order_by("fecha", "id")[:20000]]
         return descargar("compras", [("Compras", ["Fecha", "Proveedor", "RUC", "Documento", "Valor sin IGV", "IGV", "Total", "Pagado",
                                                   "Falta pagar", "Vence", "Anulada"], filas)])
+    if request.GET.get("formato") == "a4":  # registro de compras en hoja A4 (y PDF si el servidor puede)
+        from core.documentos import documento
+
+        compras = list(qs.order_by("fecha", "id")[:2000])
+        vig = [c for c in compras if not c.anulada]
+        return documento(request, "compras/registro_a4.html", {
+            "compras": compras, "desde": desde, "hasta": hasta, "estado": estado,
+            "proveedor": Proveedor.objects.filter(pk=proveedor).first() if proveedor else None,
+            "tot": {k: sum((getattr(c, k) for c in vig), CERO) for k in ("base", "igv", "total", "pagado", "saldo")}},
+            f"Compras {desde:%d-%m-%Y} al {hasta:%d-%m-%Y}")
     vigentes = Compra.objects.filter(fecha__gte=desde, fecha__lte=hasta, anulada=False)
     query = request.GET.copy()
     query.pop("page", None)
@@ -64,7 +74,7 @@ def lista(request):
         "atajo": atajo, "atajos": ATAJOS, "estado": estado, "proveedor": proveedor,
         "proveedores": Proveedor.objects.filter(compras__isnull=False).distinct(),
         "comprado": vigentes.aggregate(t=Sum("total"))["t"] or CERO, "n": vigentes.count(),
-        "deuda": sum((c.saldo for c in s.con_saldo()), CERO), "vencen": len(s.vencen_pronto()),
+        "deuda": sum((c.saldo for c in s.con_saldo()), CERO), "vencen": len(s.vencen_pronto()), "a4": True,
     })
 
 
@@ -267,8 +277,14 @@ def por_pagar(request):
             ("Compras por pagar", ["Vence", "Proveedor", "Documento", "Fecha", "Total", "Pagado", "Falta", "Estado"],
              [[c.vence or "", str(c.proveedor), c.documento_str, c.fecha, c.total, c.pagado, c.saldo,
                "Vencida" if c.vence and c.vence < hoy else "Por pagar"] for c in compras])])
+    if request.GET.get("formato") == "a4":
+        from core.documentos import documento
+
+        return documento(request, "compras/por_pagar_a4.html", {
+            "deudas": deudas, "compras": compras, "hoy": timezone.localdate(),
+            "total": sum((d["deuda"] for d in deudas), CERO), "vencido": sum((d["vencido"] for d in deudas), CERO)}, "Por pagar")
     return render(request, "compras/por_pagar.html", {
-        "deudas": deudas, "compras": compras[:200], "hoy": timezone.localdate(),
+        "deudas": deudas, "compras": compras[:200], "hoy": timezone.localdate(), "a4": True,
     })
 
 

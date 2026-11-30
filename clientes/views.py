@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import F, Q
@@ -240,6 +242,16 @@ def anular(request, pk):
 def imprimir(request, pk):
     c = get_object_or_404(Cliente, pk=pk)
     abono = c.abonos.filter(pk=request.GET.get("pago") or 0).first()
+    if request.GET.get("formato") == "a4":  # estado de cuenta completo en hoja A4 (y PDF si el servidor puede)
+        from core.documentos import documento
+
+        from .saldo import saldo_a_favor
+        from .servicios import deudas
+
+        pendientes = [d for d in deudas(c) if d["pendiente"] > 0]
+        return documento(request, "clientes/estado_cuenta_a4.html", {
+            "c": c, "saldo": c.saldo, "movimientos": list(reversed(estado_de_cuenta(c, 300))), "pendientes": pendientes,
+            "vencido": sum((d["vencido"] for d in pendientes), Decimal(0)), "a_favor": saldo_a_favor(c)}, f"Estado de cuenta {c.nombre}")
     return render(request, "impresion/estado_cuenta.html", {"c": c, "saldo": c.saldo, "abono": abono,
                                                              "movimientos": estado_de_cuenta(c, 15)})
 
