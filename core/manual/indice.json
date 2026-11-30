@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 29 de noviembre de 2026 (cotizaciones, anticipos, etiquetas, lotes, paquetes, reservas por internet)",
+"fecha": "Actualizado: 29 de noviembre de 2026 (buscador de clientes)",
 "indice": [
 {
 "id": "s-1",
@@ -435,6 +435,11 @@
 "id": "s-12-7",
 "nivel": 2,
 "texto": "12.7 Clientes que no volvieron"
+},
+{
+"id": "s-12-8",
+"nivel": 2,
+"texto": "12.8 Buscar al cliente mientras escribes"
 },
 {
 "id": "s-13",

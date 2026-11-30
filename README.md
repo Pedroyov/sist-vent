@@ -147,6 +147,7 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Paquetes de sesiones** – Plan de pago único con N sesiones de un servicio: la cita se paga «con su paquete» sin pasar por caja, o «Registrar sesión» en la cuenta
 - [x] **Reservas y citas por internet** – Función apagada: página pública sin usuario (enlace y QR) para pedir cita con horas libres reales o reservar mesa; llega «Por confirmar»; freno por conexión y campo trampa
 - [x] **Clientes que no volvieron** – Los que venían y hace 30, 60, 90 días o 6 meses no vienen (compras, citas, ingresos, pedidos y reservas), con invitación por WhatsApp
+- [x] **Buscador de clientes** – En citas, reservas, pedidos/órdenes/cotizaciones y delivery salen los parecidos mientras se escribe el nombre o el celular (registrados y quienes ya vinieron), y al elegir se llenan nombre, celular y dirección; Vender e Inscribir también buscan por celular
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

@@ -40,10 +40,12 @@
           <button type="button" class="btn btn-sm btn-outline-secondary" data-dias="2">Pasado</button></div>
         <div class="d-lg-none mb-3" id="horarios-movil"></div>
         <label class="form-label mb-1" for="f-tel">Celular</label>
-        <input type="tel" name="telefono" id="f-tel" class="form-control mb-1" inputmode="tel" maxlength="20" placeholder="987654321" value="{{ datos.telefono }}" autocomplete="off">
+        <input type="tel" name="telefono" id="f-tel" class="form-control mb-1" inputmode="tel" maxlength="20" placeholder="987654321" value="{{ datos.telefono }}" autocomplete="off"
+               data-sugerir="{% url 'clientes:sugerir' %}?de=citas" data-nombre="#f-nombre" data-tel="#f-tel">
         <div class="small mb-2" id="f-tel-info"></div>
         <label class="form-label mb-1" for="f-nombre">Nombre <span class="text-danger">*</span></label>
-        <input type="text" name="nombre" id="f-nombre" class="form-control mb-2" maxlength="60" value="{{ datos.nombre }}" placeholder="Ej.: Carmen Ruiz">
+        <input type="text" name="nombre" id="f-nombre" class="form-control mb-2" maxlength="60" value="{{ datos.nombre }}" placeholder="Ej.: Carmen Ruiz"
+               data-sugerir="{% url 'clientes:sugerir' %}?de=citas" data-nombre="#f-nombre" data-tel="#f-tel">
         <label class="form-label mb-1" for="f-nota">Nota</label>
         <input type="text" name="nota" id="f-nota" class="form-control" maxlength="200" value="{{ datos.nota }}" placeholder="Ej.: tinte rubio cenizo, trae su foto de referencia">
         {% if gestiona %}<div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="forzar" value="1" id="f-forzar">

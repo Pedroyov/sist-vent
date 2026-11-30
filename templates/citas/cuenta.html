@@ -35,9 +35,9 @@
       <p class="small text-body-secondary">Si no se registró al llegar, ponlo ahora: queda en todos los servicios de esta cuenta y, con el celular, en su historial de cliente.</p>
       <div class="row g-2">
         <div class="col-6"><label class="form-label mb-1" for="e-tel">Celular</label>
-          <input type="tel" name="telefono" id="e-tel" class="form-control" inputmode="tel" maxlength="20" placeholder="Opcional" value="{{ datos.telefono|default:'' }}"></div>
+          <input type="tel" name="telefono" id="e-tel" class="form-control" inputmode="tel" maxlength="20" placeholder="Opcional" value="{{ datos.telefono|default:'' }}" data-sugerir="{% url 'clientes:sugerir' %}?de=citas" data-nombre="#e-nombre" data-tel="#e-tel"></div>
         <div class="col-6"><label class="form-label mb-1" for="e-nombre">Nombre</label>
-          <input type="text" name="nombre" id="e-nombre" class="form-control" maxlength="60" placeholder="Cliente sin cita" value="{{ datos.nombre|default:'' }}"></div>
+          <input type="text" name="nombre" id="e-nombre" class="form-control" maxlength="60" placeholder="Cliente sin cita" value="{{ datos.nombre|default:'' }}" data-sugerir="{% url 'clientes:sugerir' %}?de=citas" data-nombre="#e-nombre" data-tel="#e-tel"></div>
       </div>
     </div>
     <div class="card-footer d-flex gap-2 justify-content-end">

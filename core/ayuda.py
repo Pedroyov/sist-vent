@@ -178,7 +178,8 @@ AYUDA = {
     "clientes:lista": ("Clientes", "Tus clientes, lo que deben y con qué lista de precios compran.", [
         "Filtra los que deben o tienen fiado vencido; baja en Excel.",
         "Toca uno para ver su ficha y registrar pagos.",
-        "«No volvieron»: los que venían y hace tiempo no vienen, para invitarlos por WhatsApp."], "12.1"),
+        "«No volvieron»: los que venían y hace tiempo no vienen, para invitarlos por WhatsApp.",
+        "En citas, reservas, pedidos y delivery, al escribir el nombre o el celular salen los parecidos para elegirlos."], "12.1"),
     "clientes:no_vuelven": ("No volvieron", "Clientes que venían (2 veces o más) y hace tiempo no vienen: compras, citas, ingresos, pedidos o reservas.", [
         "Elige desde hace cuánto: 30, 60, 90 días o 6 meses.",
         "«Invitar» abre WhatsApp con un saludo listo (y el enlace para reservar, si lo usas)."], "12.7"),
@@ -232,7 +233,7 @@ AYUDA = {
         "Marca «En proceso» y «Listo»; con «Avisar» le llega el WhatsApp de que ya puede recoger.",
         "«Entregar» cobra solo lo que falta: el adelanto ya está en la caja."], "19.1"),
     "encargos:nuevo": ("Nuevo pedido, orden o cotización", "Anota al cliente, la fecha (de entrega o hasta cuándo vale la cotización) y lo acordado.", [
-        "Con el celular, el nombre sale solo si ya es cliente.",
+        "Al escribir el nombre o el celular salen los clientes parecidos: toca uno y se llenan sus datos.",
         "El precio se puede cambiar: vale lo acordado con el cliente.",
         "Al guardar, entrega el comprobante de recepción (ticket u hoja A4)."], "19.2"),
     "encargos:editar": ("Cambiar pedido u orden", "Corrige la fecha, el detalle o lo acordado mientras no se entregue.", [

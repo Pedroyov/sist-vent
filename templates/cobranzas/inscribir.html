@@ -13,7 +13,7 @@
     <div class="position-relative mb-2">
       <label class="form-label" for="id_nombre">Cliente</label>
       <input type="text" name="nombre" id="id_nombre" class="form-control" value="{{ form.nombre.value|default:'' }}" maxlength="150" autocomplete="off"
-             placeholder="Busca por nombre o DNI, o escribe uno nuevo">
+             placeholder="Nombre, DNI o celular">
       <div id="sug" class="list-group position-absolute w-100 shadow-sm" style="z-index: 1050"></div>
       <div class="form-text" id="cli-estado">{% if cliente %}Cliente registrado.{% endif %}</div>
     </div>

@@ -28,6 +28,10 @@ class EncargoForm(forms.Form):
 
     def __init__(self, *args, servicio=False, cobrar=False, metodos=(), **kwargs):
         super().__init__(*args, **kwargs)
+        from clientes.servicios import attrs_sugerir
+
+        for c in ("telefono", "nombre"):  # sugerencias mientras se escribe
+            self.fields[c].widget.attrs.update(attrs_sugerir("encargos"))
         from personal.models import Persona
 
         self.fields["tecnico"].queryset = Persona.objects.filter(activo=True)

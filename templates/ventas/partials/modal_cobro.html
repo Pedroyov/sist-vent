@@ -100,7 +100,7 @@ Cuadro de cobro reutilizable (punto de venta, mesas). Se usa con static/js/cobro
             <button type="button" class="btn-close" id="c-cli-quitar" aria-label="Quitar cliente"></button>
           </div>
           <div class="position-relative mt-2" id="c-cli-buscar">
-            <input type="search" class="form-control" id="c-cli-q" placeholder="Buscar cliente: nombre, DNI o RUC" autocomplete="off" data-url="{% url 'clientes:buscar' %}">
+            <input type="search" class="form-control" id="c-cli-q" placeholder="Nombre, DNI, RUC o celular" autocomplete="off" data-url="{% url 'clientes:buscar' %}">
             <div class="list-group position-absolute w-100 shadow" style="z-index: 1060" id="c-cli-res"></div>
           </div>
           <div class="small text-body-secondary mt-1" id="c-cli-ayuda">¿Cliente nuevo? Escribe su nombre y DNI/RUC abajo y se registra solo.</div>

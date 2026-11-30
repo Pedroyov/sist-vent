@@ -19,6 +19,10 @@ class ReservaForm(forms.Form):
 
     def __init__(self, *args, con_mesas=True, **kwargs):
         super().__init__(*args, **kwargs)
+        from clientes.servicios import attrs_sugerir
+
+        for c in ("telefono", "nombre"):  # sugerencias mientras se escribe
+            self.fields[c].widget.attrs.update(attrs_sugerir("reservas"))
         if con_mesas:
             from mesas.models import Mesa
 

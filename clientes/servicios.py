@@ -495,3 +495,113 @@ def mensaje_volver(cliente, enlace=""):
     texto = (f"Hola{' ' + nombre if nombre else ''}, ¡te extrañamos en {Ajustes.cargar().nombre_mostrar}! Hace tiempo que no te vemos. "
              "Cuando quieras, aquí estamos.")
     return texto + (f"\nPuedes reservar aquí: {enlace}" if enlace else "")
+
+
+# --- Buscador de clientes (sugerencias mientras se escribe, en todo el sistema) -----------------------------------
+
+def buscar_clientes(q, qs=None):
+    """Clientes registrados que coinciden con lo escrito: cada palabra en el nombre, o el DNI/RUC que empieza así,
+    o los dígitos en el celular. Lo usan el cobro, Inscribir y las sugerencias."""
+    from django.db.models import Q
+
+    qs = Cliente.objects.filter(activo=True) if qs is None else qs
+    for palabra in str(q or "").split():
+        f = Q(nombre__icontains=palabra) | Q(numero_documento__startswith=palabra)
+        d = digitos(palabra)
+        if len(d) >= 4 and len(d) == len(palabra.replace("+", "")):
+            f |= Q(telefono__contains=d)
+        qs = qs.filter(f)
+    return qs
+
+
+def _registros(de):
+    """(queryset, campo de fecha, «cita»/«citas», con dirección) de lo que guarda cada pantalla, o None."""
+    if de == "citas":
+        from citas.models import Cita
+        from citas.servicios import SIN_NOMBRE
+
+        return Cita.objects.exclude(nombre=SIN_NOMBRE), "fecha", ("cita", "citas"), False
+    if de == "reservas":
+        from reservas.models import Reserva
+
+        return Reserva.objects.all(), "fecha", ("reserva", "reservas"), False
+    if de in ("pedidos", "ordenes", "cotizaciones", "encargos"):
+        from encargos.models import Encargo
+
+        return Encargo.objects.all(), "creado", ("pedido", "pedidos"), False
+    if de == "delivery":
+        from mesas.models import Cuenta
+
+        return Cuenta.objects.filter(tipo=Cuenta.Tipo.DELIVERY).exclude(estado=Cuenta.Estado.ANULADA), "abierta_en", ("pedido", "pedidos"), True
+    return None
+
+
+def sugerencias(q, de="", limite=8):
+    """Lo que se parece a lo escrito (3 letras o 4 dígitos), para elegir y no volver a escribirlo:
+    primero los clientes registrados (con el módulo Clientes), luego quienes ya vinieron a esa pantalla sin estar
+    registrados (sus citas, reservas, pedidos). Una sola fila por celular. [{"id", "n", "tel", "dir", "pista"}]."""
+    from django.db.models import Count, Max, Q
+
+    q = " ".join(str(q or "").split())[:60]
+    d = digitos(q)
+    if len(q.replace(" ", "")) < 3 or (d and d == q.replace(" ", "").replace("+", "") and len(d) < 4):
+        return []
+    salida, vistos = [], set()
+
+    def clave(nombre, tel):
+        return digitos(tel)[-9:] or "n:" + nombre.lower()
+
+    reg = _registros(de)
+    if modulo_activo():
+        for c in buscar_clientes(q).order_by("nombre")[:limite]:
+            salida.append({"id": c.pk, "n": c.nombre, "tel": c.telefono, "dir": c.direccion, "pista": c.documento if c.numero_documento else ""})
+            vistos.add(clave(c.nombre, c.telefono))
+        if reg and salida:  # cuántas veces vino a esta pantalla (por su ficha o por su celular, como el historial)
+            qs, fecha, (uno, varios), _ = reg
+            for s in salida:
+                f = Q(cliente_id=s["id"])
+                if len(digitos(s["tel"])) >= 6:
+                    f |= Q(telefono__endswith=digitos(s["tel"])[-9:])
+                f = qs.filter(f).aggregate(n=Count("pk"), u=Max(fecha))
+                if f["n"]:
+                    u = timezone.localtime(f["u"]).date() if hasattr(f["u"], "hour") else f["u"]
+                    s["pista"] = f"{f['n']} {uno if f['n'] == 1 else varios}, última {u:%d/%m/%Y}"
+    if reg and len(salida) < limite:  # quienes vinieron sin estar registrados (o sin el módulo Clientes)
+        qs, fecha, (uno, varios), con_dir = reg
+        if modulo_activo():
+            qs = qs.filter(cliente__isnull=True)
+        filtro = Q()
+        for palabra in q.split():
+            f = Q(nombre__icontains=palabra)
+            dp = digitos(palabra)
+            if len(dp) >= 4:
+                f |= Q(telefono__contains=dp)
+            filtro &= f
+        campos = ["nombre", "telefono", fecha] + (["direccion"] if con_dir else [])
+        grupos = {}
+        for r in qs.filter(filtro).order_by(f"-{fecha}").values(*campos)[:200]:
+            k = clave(r["nombre"], r["telefono"])
+            if k in vistos:
+                continue
+            g = grupos.setdefault(k, {"r": r, "n": 0})
+            g["n"] += 1
+        for g in list(grupos.values())[: limite - len(salida)]:
+            r, n = g["r"], g["n"]
+            u = r[fecha]
+            u = timezone.localtime(u).date() if hasattr(u, "hour") else u
+            dire = r.get("direccion", "")
+            from mesas.models import SIN_DIRECCION
+
+            salida.append({"id": None, "n": r["nombre"], "tel": r["telefono"], "dir": "" if dire == SIN_DIRECCION else dire,
+                           "pista": f"{n} {uno if n == 1 else varios}, última {u:%d/%m/%Y}"})
+    return salida[:limite]
+
+
+def attrs_sugerir(de, nombre="#id_nombre", tel="#id_telefono", dire=""):
+    """Los atributos que encienden el buscador de cliente (static/js/cliente.js) en un campo de formulario."""
+    from django.urls import reverse
+
+    a = {"data-sugerir": f"{reverse('clientes:sugerir')}?de={de}", "data-nombre": nombre, "data-tel": tel}
+    if dire:
+        a["data-dir"] = dire
+    return a

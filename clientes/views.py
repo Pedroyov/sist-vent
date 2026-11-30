@@ -259,14 +259,14 @@ def imprimir(request, pk):
 
 @permiso_requerido("clientes.ver", "ventas.vender", "mesas.cobrar", "cobranzas.inscribir")
 def buscar(request):
-    """Para el cuadro de cobro: busca por nombre, DNI o RUC."""
+    """Para el cuadro de cobro e Inscribir: busca por nombre, DNI, RUC o celular."""
     q = request.GET.get("q", "").strip()
     if len(q) < 2:
         return JsonResponse({"resultados": []})
-    qs = Cliente.objects.filter(activo=True)
-    for palabra in q.split():
-        qs = qs.filter(Q(nombre__icontains=palabra) | Q(numero_documento__startswith=palabra))
     from .saldo import saldo_a_favor
+    from .servicios import buscar_clientes
+
+    qs = buscar_clientes(q)
     from .servicios import vencidos
 
     clientes = list(con_saldo(qs).select_related("lista").order_by("nombre")[:10])
@@ -297,6 +297,15 @@ def celular(request):
     if not puede(request.user, "clientes.ver", "delivery.atender"):
         datos.pop("debe", None)  # lo que debe solo lo ve quien ve clientes
     return JsonResponse(datos)
+
+
+@permiso_requerido("clientes.ver", "delivery.atender", "reservas.gestionar", "citas.gestionar", "citas.agendar_propias",
+                   "cobranzas.inscribir", "ventas.vender", "pedidos.gestionar", "ordenes.gestionar", "cotizaciones.gestionar")
+def sugerir(request):
+    """Mientras se escribe el nombre o el celular: los que se parecen (ver clientes.servicios.sugerencias)."""
+    from .servicios import sugerencias
+
+    return JsonResponse({"resultados": sugerencias(request.GET.get("q", ""), request.GET.get("de", ""))})
 
 
 PLAZOS_NO_VUELVEN = (30, 60, 90, 180)

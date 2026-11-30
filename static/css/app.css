@@ -165,3 +165,6 @@ textarea::placeholder {
   font-size: .875em;
   opacity: 1;
 }
+
+/* Buscador de cliente (static/js/cliente.js): sugerencias bajo el nombre o el celular */
+.sugerencias { position: absolute; z-index: 1065; left: 0; right: 0; top: 100%; max-height: 18rem; overflow-y: auto; }

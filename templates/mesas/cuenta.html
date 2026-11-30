@@ -102,9 +102,9 @@
   </div>
   <form method="post" action="{% url 'mesas:delivery' c.pk %}" class="collapse card-body border-top" id="dl-editar">{% csrf_token %}<input type="hidden" name="accion" value="datos">
     <div class="row g-2">
-      <div class="col-6"><input type="text" name="nombre" class="form-control form-control-sm" value="{{ c.nombre }}" placeholder="Nombre" maxlength="60"></div>
-      <div class="col-6"><input type="tel" name="telefono" class="form-control form-control-sm" value="{{ c.telefono }}" placeholder="Celular" maxlength="20"></div>
-      <div class="col-12"><input type="text" name="direccion" class="form-control form-control-sm" value="{% if c.direccion != sin_direccion %}{{ c.direccion }}{% endif %}" placeholder="Dirección" maxlength="300"></div>
+      <div class="col-6"><input type="text" name="nombre" id="dle-nombre" class="form-control form-control-sm" value="{{ c.nombre }}" placeholder="Nombre" maxlength="60" data-sugerir="{% url 'clientes:sugerir' %}?de=delivery" data-nombre="#dle-nombre" data-tel="#dle-tel" data-dir="#dle-dir"></div>
+      <div class="col-6"><input type="tel" name="telefono" id="dle-tel" class="form-control form-control-sm" value="{{ c.telefono }}" placeholder="Celular" maxlength="20" data-sugerir="{% url 'clientes:sugerir' %}?de=delivery" data-nombre="#dle-nombre" data-tel="#dle-tel" data-dir="#dle-dir"></div>
+      <div class="col-12"><input type="text" name="direccion" id="dle-dir" class="form-control form-control-sm" value="{% if c.direccion != sin_direccion %}{{ c.direccion }}{% endif %}" placeholder="Dirección" maxlength="300"></div>
       <div class="col-12"><input type="text" name="referencia" class="form-control form-control-sm" value="{{ c.referencia }}" placeholder="Referencia" maxlength="200"></div>
       <div class="col-12">{% include "mesas/partials/campo_ubicacion.html" with id="ed-ubi" valor=c.ubicacion %}</div>
       <div class="col-6"><div class="input-group input-group-sm"><span class="input-group-text">Envío S/</span><input type="number" name="costo_envio" class="form-control" value="{{ c.costo_envio|stringformat:'.2f' }}" min="0" step="0.50"></div></div>

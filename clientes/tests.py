@@ -189,3 +189,56 @@ class NoVuelvenTests(TestCase):
         r = self.client.get(reverse("clientes:no_vuelven"))
         self.assertContains(r, "Pedro Ruiz")
         self.assertContains(r, "extra%C3%B1amos")
+
+
+class SugerenciasTests(TestCase):
+    """El buscador de cliente: sugerencias mientras se escribe, con o sin el módulo Clientes."""
+
+    def setUp(self):
+        from django.utils import timezone
+
+        from core.models import Ajustes
+
+        Ajustes.objects.update_or_create(pk=1, defaults={"modulos_inactivos": []})
+        self.u = User.objects.create_user("cajero", password="x-clave-123")
+        self.u.groups.add(Group.objects.get(name="Cajero"))
+        self.client.force_login(self.u)
+        self.rosa = Cliente.objects.create(nombre="Rosa Quispe", telefono="987111222", numero_documento="45123678")
+        from reservas.models import Reserva
+
+        hoy = timezone.localdate()
+        for nombre, tel in (("Rosa Quispe", "987111222"), ("Rosario Díaz", "987333444"), ("Rosario Díaz", "987333444")):
+            Reserva.objects.create(fecha=hoy, hora="20:00", personas=2, nombre=nombre, telefono=tel, creada_por=self.u,
+                                   cliente=self.rosa if tel == "987111222" else None)
+
+    def pedir(self, q, de="reservas"):
+        return self.client.get(reverse("clientes:sugerir"), {"q": q, "de": de}).json()["resultados"]
+
+    def test_registrados_primero_y_los_que_ya_vinieron_sin_repetir(self):
+        r = self.pedir("ros")
+        self.assertEqual([x["n"] for x in r], ["Rosa Quispe", "Rosario Díaz"])
+        self.assertEqual((r[0]["id"], r[0]["pista"]), (self.rosa.pk, f"1 reserva, última {r[0]['pista'][-10:]}"))
+        self.assertEqual((r[1]["id"], r[1]["pista"][:10]), (None, "2 reservas"))  # una sola fila por celular
+        self.assertEqual([x["n"] for x in self.pedir("3334")], ["Rosario Díaz"])  # por los dígitos del celular
+        self.assertEqual(self.pedir("ro"), [])  # muy corto
+        self.assertEqual(self.pedir("987"), [])  # pocos dígitos
+
+    def test_sin_el_modulo_clientes_salen_de_lo_que_ya_vino(self):
+        from core.models import Ajustes
+
+        Ajustes.objects.filter(pk=1).update(modulos_inactivos=["clientes"])
+        r = self.pedir("rosa")
+        self.assertEqual(sorted(x["n"] for x in r), ["Rosa Quispe", "Rosario Díaz"])
+        self.assertTrue(all(x["id"] is None for x in r))
+
+    def test_cobro_busca_por_celular_y_permiso(self):
+        r = self.client.get(reverse("clientes:buscar"), {"q": "987111"}).json()["resultados"]
+        self.assertEqual([x["n"] for x in r], ["Rosa Quispe"])
+        mozo = User.objects.create_user("cocina", password="x-clave-123")
+        mozo.groups.add(Group.objects.get(name="Cocina"))
+        self.client.force_login(mozo)
+        self.assertNotEqual(self.client.get(reverse("clientes:sugerir"), {"q": "rosa"}).status_code, 200)
+
+    def test_las_pantallas_traen_el_buscador(self):
+        self.assertContains(self.client.get(reverse("reservas:nueva")), "data-sugerir")
+        self.assertContains(self.client.get(reverse("citas:nueva")), "?de=citas")

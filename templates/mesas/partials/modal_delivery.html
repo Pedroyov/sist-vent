@@ -6,10 +6,12 @@
       <div class="modal-body">
         <label class="form-label mb-1" for="dl-tel">Celular</label>
         <input type="tel" name="telefono" id="dl-tel" class="form-control form-control-lg mb-1" inputmode="tel" maxlength="20" placeholder="987654321"
-               data-url="{% url 'clientes:celular' %}" autocomplete="off">
+               data-url="{% url 'clientes:celular' %}" autocomplete="off"
+               data-sugerir="{% url 'clientes:sugerir' %}?de=delivery" data-nombre="#dl-nombre" data-tel="#dl-tel" data-dir="#dl-dir">
         <div class="small mb-2" id="dl-info"></div>
         <label class="form-label mb-1" for="dl-nombre">Nombre</label>
-        <input type="text" name="nombre" id="dl-nombre" class="form-control mb-2" maxlength="60" placeholder="Ej.: Carla">
+        <input type="text" name="nombre" id="dl-nombre" class="form-control mb-2" maxlength="60" placeholder="Ej.: Carla"
+               data-sugerir="{% url 'clientes:sugerir' %}?de=delivery" data-nombre="#dl-nombre" data-tel="#dl-tel" data-dir="#dl-dir">
         <label class="form-label mb-1" for="dl-dir">Dirección</label>
         <input type="text" name="direccion" id="dl-dir" class="form-control mb-2" maxlength="300" placeholder="Ej.: Av. Grau 120, dpto 302">
         <input type="text" name="referencia" id="dl-ref" class="form-control mb-2" maxlength="200" placeholder="Referencia (ej.: frente al parque)">
