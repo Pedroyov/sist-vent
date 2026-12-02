@@ -1,0 +1,23 @@
+{% load sis %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-calendar3 me-1"></i> Ventas por {% if mensual %}mes{% else %}día{% endif %}</h3></div>
+  <div class="card-body"><div class="vbarras {% if fechas|length > 16 %}muchas{% endif %}">
+    {% for f in fechas %}<div class="col-b" title="{{ f.etiqueta }}: {{ f.total|soles }} ({{ f.n }} ventas)"><div class="b" style="height: {{ f.pct|stringformat:'.1f' }}%"><span class="v">{{ f.total|floatformat:0 }}</span></div>
+      <div class="e">{% if fechas|length > 16 %}{{ f.fecha|date:"d" }}{% else %}{{ f.etiqueta }}{% endif %}</div></div>{% endfor %}
+  </div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-7"><div class="card h-100 mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-clock me-1"></i> Horas punta</h3></div>
+    <div class="card-body">{% if horas %}<div class="vbarras {% if horas|length > 12 %}muchas{% endif %}">
+      {% for f in horas %}<div class="col-b" title="{{ f.etiqueta }}: {{ f.total|soles }} ({{ f.n }} ventas)"><div class="b" style="height: {{ f.pct|stringformat:'.1f' }}%"><span class="v">{{ f.total|floatformat:0 }}</span></div><div class="e">{{ f.etiqueta|slice:":2" }}h</div></div>{% endfor %}
+    </div>{% else %}<p class="text-body-secondary mb-0">Sin ventas.</p>{% endif %}</div>
+  </div></div>
+  <div class="col-lg-5"><div class="card h-100 mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-calendar-week me-1"></i> Día de la semana</h3></div>
+    <ul class="list-group list-group-flush">
+      {% for f in semana %}<li class="list-group-item py-2"><div class="d-flex small"><span>{{ f.etiqueta }}</span><span class="ms-auto fw-semibold">{{ f.total|soles }}</span></div>
+        <div class="hbarra mt-1"><div style="width: {{ f.pct|stringformat:'.1f' }}%"></div></div></li>{% endfor %}
+    </ul>
+  </div></div>
+</div>

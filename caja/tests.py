@@ -147,14 +147,15 @@ class GastosTests(TestCase):
         self.assertEqual(g["operativos"], D("370"))
         self.assertEqual(g["retiros"], D("40"))
         self.assertEqual(g["fuera"], D("300"))
-        self.assertEqual([f["etiqueta"] for f in g["filas"]][0], "Gasto del local")
+        self.assertEqual([f["etiqueta"] for f in g["filas"]][0], "Gastos sin tipo")
+        self.assertEqual((g["fijos"], g["variables"], g["sin_tipo"]), (D("50"), D("0"), D("320")))  # personal = fijo
         self.assertEqual(calcular(s)["egresos"], D("140"))  # el gasto fuera de caja no toca la caja
 
         self.client.force_login(self.jefe)
-        r = self.client.get(reverse("reportes:inicio") + "?p=hoy")
+        r = self.client.get(reverse("reportes:seccion", args=["ganancia"]) + "?p=hoy")
         self.assertContains(r, "Ganancia real")
         self.assertEqual(r.context["gastos"]["ganancia_real"], v.total - D("40") - D("370"))  # 60 − 370
-        self.assertEqual(self.client.get(reverse("reportes:inicio") + "?p=hoy&excel=1").status_code, 200)
+        self.assertEqual(self.client.get(reverse("reportes:seccion", args=["ganancia"]) + "?p=hoy&excel=1").status_code, 200)
         r = self.client.get(reverse("caja:gastos"))
         self.assertContains(r, "Alquiler")
         self.assertContains(r, "no es gasto")
@@ -395,3 +396,64 @@ class CostoPromedioTests(TestCase):
         self.assertEqual(v.costo, D("6.88"))
         self.assertEqual(costo_promedio(D("-3"), D("6"), D("10"), D("9")), D("9"))  # stock negativo: manda el nuevo
         self.assertEqual(costo_promedio(D("4"), None, D("10"), D("9")), D("9"))
+
+
+class TiposDeGastoTests(TestCase):
+    """Gastos fijos y variables: cada gasto con su tipo; la lista la edita el negocio."""
+
+    def setUp(self):
+        from core.models import Ajustes
+
+        Ajustes.objects.update_or_create(pk=1, defaults={"modulos_inactivos": []})
+        self.jefe = User.objects.create_user("jefe", password="x-clave-123")
+        self.jefe.groups.add(Group.objects.get(name="Administración"))
+        self.client.force_login(self.jefe)
+
+    def test_fijos_variables_y_poner_tipo(self):
+        from django.utils import timezone
+
+        from .models import TipoGasto
+        from .servicios import gasto_fuera_de_caja, gastos
+
+        C = MovimientoCaja.Categoria
+        hoy = timezone.localdate()
+        alquiler, gas = TipoGasto.objects.get(nombre="Alquiler"), TipoGasto.objects.get(nombre="Gas")
+        self.assertEqual((alquiler.clase, gas.clase), ("FIJ", "VAR"))  # la lista inicial viene clasificada
+        gasto_fuera_de_caja(D("800"), "Alquiler de diciembre", self.jefe, C.GASTO, hoy, tipo_gasto=alquiler)
+        gasto_fuera_de_caja(D("60"), "Balón", self.jefe, C.GASTO, hoy, tipo_gasto=gas)
+        luz = gasto_fuera_de_caja(D("90"), "Luz", self.jefe, C.OTRO, hoy)
+        p = gasto_fuera_de_caja(D("30"), "Arroz", self.jefe, C.PROVEEDOR, hoy, tipo_gasto=gas)
+        self.assertIsNone(p.tipo_gasto)  # a proveedores no se le pone tipo: es mercadería
+        g = gastos(hoy, hoy)
+        self.assertEqual((g["fijos"], g["variables"], g["sin_tipo"], g["proveedores"]), (D("800"), D("60"), D("90"), D("30")))
+        self.assertEqual([gr["titulo"] for gr in g["grupos"]], ["Gastos fijos", "Gastos variables", "Sin tipo"])
+        # ponerle tipo después (no cambia el dinero)
+        self.client.post(reverse("caja:gasto_tipo", args=[luz.pk]), {"tipo_gasto": TipoGasto.objects.get(nombre="Luz").pk})
+        self.assertEqual(gastos(hoy, hoy)["fijos"], D("890"))
+        from core.models import Bitacora
+
+        self.assertTrue(Bitacora.objects.filter(accion="gasto.tipo").exists())
+        r = self.client.get(reverse("caja:gastos"))
+        self.assertContains(r, "Gastos fijos")
+        self.assertContains(r, "Ponerle tipo")
+        r = self.client.get(reverse("reportes:seccion", args=["ganancia"]))
+        self.assertContains(r, "Gastos variables")
+        self.assertContains(r, "Costo de lo vendido")
+
+    def test_lista_de_tipos_y_formulario(self):
+        from django.utils import timezone
+
+        from .models import TipoGasto
+
+        self.client.post(reverse("caja:tipos_gasto"), {"nombre": "  Delivery   por app ", "clase": "VAR", "activo": "on"})
+        t = TipoGasto.objects.get(nombre="Delivery por app")
+        self.client.post(reverse("caja:tipos_gasto") + f"?editar={t.pk}", {"nombre": "Delivery por app", "clase": "VAR"})  # sin «se usa»
+        t.refresh_from_db()
+        self.assertFalse(t.activo)
+        r = self.client.get(reverse("caja:gasto_nuevo"))
+        self.assertContains(r, 'data-mostrar-si="categoria:GAS,OTR"')
+        self.assertNotContains(r, "Delivery por app (variable)")  # el que ya no se usa no se ofrece
+        hoy = timezone.localdate()
+        self.client.post(reverse("caja:gasto_nuevo"), {"dia": hoy.isoformat(), "categoria": MovimientoCaja.Categoria.GASTO,
+                                                       "tipo_gasto": TipoGasto.objects.get(nombre="Gas").pk, "monto": "55", "concepto": "Balón"})
+        self.assertEqual(MovimientoCaja.objects.get(concepto="Balón").tipo_gasto.nombre, "Gas")

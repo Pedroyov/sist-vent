@@ -1520,15 +1520,16 @@
 <h2>6.7 Gastos</h2>
 <p><strong>Gestión → Gastos</strong> (quien supervisa las cajas) reúne todo lo que salió de dinero: lo que se sacó de las cajas y lo que se pagó <strong>fuera de caja</strong>.</p>
 <figure>
-<img src="/static/manual/capturas/83_gastos.jpg" loading="lazy" alt="" /><figcaption>Gastos del periodo por motivo, con el detalle abajo.</figcaption>
+<img src="/static/manual/capturas/166_gastos_por_tipo.jpg" loading="lazy" alt="" /><figcaption>Gastos del periodo por tipo, separados en fijos y variables.</figcaption>
 </figure>
 <ul>
-<li><strong>Gasto fuera de caja:</strong> para lo que se pagó por transferencia, Yape o con dinero que no estaba en el cajón (alquiler, luz, sueldos). Se elige la fecha, el motivo, el monto y el detalle. Sale en los reportes, pero <strong>no descuadra ninguna caja</strong>.</li>
-<li>Arriba se ve el total por motivo (gasto del local, pago a proveedor, personal…) y abajo el detalle, que se puede filtrar por motivo.</li>
+<li><strong>Gasto fuera de caja:</strong> para lo que se pagó por transferencia, Yape o con dinero que no estaba en el cajón (alquiler, luz, sueldos). Se elige la fecha, el motivo, el <strong>tipo de gasto</strong>, el monto y el detalle. Sale en los reportes, pero <strong>no descuadra ninguna caja</strong>.</li>
+<li>Arriba se ve el total <strong>por tipo</strong>, separado en <strong>gastos fijos</strong>, <strong>gastos variables</strong> y <strong>sin tipo</strong>; lo pagado a proveedores va aparte, porque es mercadería. Toca uno para ver su detalle.</li>
+<li>En el detalle, a un gasto sin tipo se le pone con <strong>Ponerle tipo…</strong> (o se le cambia). Solo lo clasifica: no cambia el dinero ni el cuadre de la caja, y queda en la bitácora.</li>
 <li>Un gasto fuera de caja mal registrado <strong>se anula</strong> con motivo; nunca se borra. Los egresos de una caja se ven en esa caja.</li>
 <li>Los <strong>retiros del dueño</strong> no son gastos: salen aparte.</li>
 </ul>
-<p>En <strong>Reportes → Gastos</strong> está la <strong>Ganancia real</strong>: la ganancia de lo vendido menos los gastos (14).</p>
+<p>En <strong>Reportes → Gastos y ganancia</strong> está la <strong>Ganancia real</strong>: lo vendido, menos su costo, menos los gastos variables y fijos (14).</p>
 </section>
 <section id="s-6-8" class="level2">
 <h2>6.8 Pagos al personal</h2>
@@ -1565,6 +1566,23 @@
 <li>El <strong>N° de operación</strong> se escribe al cobrar (7.2). Con él es fácil encontrar cada cobro en la app del banco.</li>
 </ul>
 <p>Lo más práctico es hacerlo cada mañana, con la app del banco abierta: toma un par de minutos.</p>
+</section>
+<section id="s-6-10" class="level2">
+<h2>6.10 Gastos fijos y variables (tipos de gasto)</h2>
+<p>Cada gasto se registra con su <strong>tipo</strong> (alquiler, luz, gas, insumos…), y cada tipo es <strong>fijo</strong> o <strong>variable</strong>:</p>
+<ul>
+<li><strong>Fijo:</strong> se paga igual vendas mucho o poco (alquiler, internet, contador, licencias, sueldos).</li>
+<li><strong>Variable:</strong> sube o baja según cuánto vendes o produces (gas, insumos, empaques, movilidad, comisiones de tarjeta o apps).</li>
+</ul>
+<p>Al <strong>Sacar dinero</strong> de la caja (o en Gasto fuera de caja), con el motivo <strong>Gasto del local</strong> u <strong>Otro</strong>, aparece <strong>Tipo de gasto</strong>. Si no se elige, queda «Sin tipo» y se le puede poner después desde Gastos (6.7).</p>
+<figure>
+<img src="/static/manual/capturas/168_gasto_con_tipo.jpg" loading="lazy" alt="" /><figcaption>Al registrar un gasto se elige su tipo.</figcaption>
+</figure>
+<p><strong>Gastos → Tipos de gasto</strong> tiene la lista, ya clasificada. Se pueden agregar tipos propios, renombrarlos, pasar uno de fijo a variable o desmarcar <strong>Se usa</strong> en los que ya no se usan (no se borran: los gastos viejos los conservan).</p>
+<figure>
+<img src="/static/manual/capturas/167_tipos_gasto.jpg" loading="lazy" alt="" /><figcaption>Tipos de gasto: fijos y variables.</figcaption>
+</figure>
+<p>Sin tener que elegirlo: los <strong>pagos al personal</strong> cuentan como gasto fijo; las <strong>devoluciones a clientes</strong> y las <strong>compras sin producto</strong> (insumos, fletes, 18) como variables. Lo pagado a proveedores por mercadería no es gasto del periodo: su costo sale cuando se vende (es el <strong>costo de lo vendido</strong>).</p>
 </section>
 </section>
 <section id="s-7" class="level1">
@@ -2074,7 +2092,7 @@
 <li>El <strong>Inicio</strong> avisa cuántos clientes tienen fiado vencido y cuánto suman; el aviso lleva a la lista filtrada.</li>
 <li>La <strong>ficha</strong> muestra cada venta pendiente con la fecha en que vence, y las vencidas con sus días de atraso.</li>
 <li><strong>Recordar deuda</strong> arma el mensaje de WhatsApp con lo vencido y las fechas de cada venta.</li>
-<li><strong>Reportes → Deudores</strong> marca lo vencido de cada cliente con sus días de atraso (también en el Excel).</li>
+<li><strong>Reportes → Clientes y deudas</strong> marca lo vencido de cada cliente con sus días de atraso (también en el Excel).</li>
 </ul>
 <figure>
 <img src="/static/manual/capturas/99_fiado_vencido.jpg" loading="lazy" alt="" /><figcaption>Aviso del Inicio y la ficha: qué venció y cuándo vence lo demás.</figcaption>
@@ -2275,7 +2293,7 @@
 <li>Aparece el bloque <strong>Factura al crédito</strong>: la fecha en que pagará (se propone hoy + el plazo) y si paga en <strong>1 pago</strong> o en <strong>2 a 6 cuotas</strong>.</li>
 <li>La factura se envía a SUNAT al momento, con forma de pago <strong>Crédito</strong> y sus cuotas. El ticket lo indica.</li>
 </ol>
-<p>Cada consumo es una factura distinta. Cuando el cliente paga, se registra el pago en su ficha y se descuenta de la factura más antigua. Lo que falta y lo vencido se ven en su cuenta corriente (12.4) y en Reportes → Deudores.</p>
+<p>Cada consumo es una factura distinta. Cuando el cliente paga, se registra el pago en su ficha y se descuenta de la factura más antigua. Lo que falta y lo vencido se ven en su cuenta corriente (12.4) y en Reportes → Clientes y deudas.</p>
 </section>
 <section id="s-13-8" class="level2">
 <h2>13.8 Excel para el contador</h2>
@@ -2296,9 +2314,10 @@
 </section>
 <section id="s-14" class="level1">
 <h1>14. Reportes</h1>
-<p><strong>Gestión → Reportes.</strong> Arriba eliges el periodo (Hoy, Ayer, 7 días, 30 días, Este mes, Mes pasado o fechas a elección), <strong>con qué compararlo</strong> y pulsas <strong>Ver</strong>. También hay botones para las <strong>fechas especiales</strong>: Navidad, Año Nuevo, Día de la Madre, Día del Padre y Fiestas Patrias (14.3). Debajo hay un índice para saltar a cada sección.</p>
+<p><strong>Gestión → Reportes.</strong> Arriba eliges el periodo (Hoy, Ayer, 7 días, 30 días, Este mes, Mes pasado o fechas a elección), <strong>con qué compararlo</strong> y pulsas <strong>Ver</strong>. También hay botones para las <strong>fechas especiales</strong>: Navidad, Año Nuevo, Día de la Madre, Día del Padre y Fiestas Patrias (14.3).</p>
+<p>Debajo está lo principal del periodo (vendido, ventas, ganancia aproximada y por método de pago; si el periodo aún no termina, <strong>Si sigue así</strong>: cuánto se cerraría al mismo ritmo) y la <strong>lista de reportes</strong>. Toca uno para abrirlo: usa el mismo periodo, y arriba tiene una barra para saltar a otro reporte o volver a <strong>Todos</strong>.</p>
 <figure>
-<img src="/static/manual/capturas/35_reportes.jpg" loading="lazy" alt="" /><figcaption>Reportes: totales, ventas por día, horas punta y lo más vendido.</figcaption>
+<img src="/static/manual/capturas/164_reportes_lista.jpg" loading="lazy" alt="" /><figcaption>Reportes: lo principal del periodo y la lista de reportes.</figcaption>
 </figure>
 <div class="table-responsive"><table class="table table-sm table-bordered">
 <colgroup>
@@ -2307,64 +2326,64 @@
 </colgroup>
 <thead>
 <tr class="header">
-<th>Sección</th>
+<th>Reporte</th>
 <th>Qué muestra</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td>Resumen</td>
-<td>Total vendido y comparación con el periodo anterior, número de ventas, ticket promedio, ganancia aproximada, por método de pago, propinas, por cobrar. Si el periodo aún no termina (Este mes), <strong>Si sigue así</strong>: cuánto se cerraría al mismo ritmo</td>
-</tr>
-<tr class="even">
 <td>Comparación</td>
 <td>El periodo frente al que elegiste: total, ventas, ticket promedio y venta por día con su variación; lo que más subió y lo que más bajó; y <strong>qué preparar</strong> (14.3)</td>
 </tr>
-<tr class="odd">
-<td>Gastos</td>
-<td>Gastos por motivo (de las cajas y fuera de caja) y la <strong>Ganancia real</strong>: ganancia de lo vendido menos los gastos. Lo pagado a proveedores no se resta otra vez: su costo ya sale al vender. Los retiros del dueño van aparte</td>
-</tr>
 <tr class="even">
-<td>Compras</td>
-<td>Lo comprado por proveedor y el registro de compras (con el módulo Compras, capítulo 18)</td>
-</tr>
-<tr class="odd">
 <td>Días y horas</td>
-<td>Ventas por día, día de la semana y horas punta</td>
+<td>Ventas por día (o por mes), día de la semana y horas punta</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Productos</td>
 <td>Lo más vendido (cantidad, total y ganancia), por categoría, opciones y adicionales más pedidos, lo que no se vendió</td>
 </tr>
+<tr class="even">
+<td>Gastos y ganancia</td>
+<td>La <strong>Ganancia real</strong> paso a paso: vendido − <strong>costo de lo vendido</strong> = ganancia de las ventas − <strong>gastos variables</strong> − <strong>gastos fijos</strong> = lo que queda. Abajo, los gastos por tipo, separados en fijos y variables (6.10)</td>
+</tr>
 <tr class="odd">
-<td>Personal</td>
-<td>Una fila por persona: lo que cobró en caja (ventas, cuotas y deudas), lo que atendió (mozo o vendedor), propinas, servicios, entregas y comisión. Ver 14.1</td>
+<td>Compras</td>
+<td>Lo comprado por proveedor y el registro de compras (con el módulo Compras, capítulo 18)</td>
 </tr>
 <tr class="even">
-<td>Mesas</td>
-<td>Mesas atendidas, personas, tiempo promedio en mesa, por mesa</td>
+<td>Personal</td>
+<td>Una fila por persona: lo que cobró en caja (ventas, cuotas, deudas y adelantos), lo que atendió (mozo o vendedor), propinas, servicios, entregas y comisión; y los pagos al personal. Ver 14.1</td>
 </tr>
 <tr class="odd">
-<td>Delivery</td>
-<td>Pedidos, ingresos por envío, entregas y tiempo por repartidor</td>
+<td>Mesas y delivery</td>
+<td>Mesas atendidas, personas, tiempo en mesa, por mesa, platos quitados; pedidos de delivery, envíos y tiempo por repartidor</td>
 </tr>
 <tr class="even">
 <td>Inventario</td>
 <td>Valor del inventario a costo, por reponer ahora, mermas y salidas, ajustes por conteo</td>
 </tr>
 <tr class="odd">
-<td>Deudores</td>
-<td>Quién debe, cuánto, cuánto está vencido y hace cuántos días</td>
+<td>Clientes y deudas</td>
+<td>Quién debe, cuánto, cuánto está vencido y hace cuántos días; y el enlace a los clientes que no volvieron (12.7)</td>
 </tr>
 <tr class="even">
 <td>Control</td>
-<td>Diferencias de caja por cajero, Yape, Plin, tarjeta y transferencias frente al banco y los cobros que <strong>no llegaron</strong> (por quién los cobró), ventas anuladas, cortesías y descuentos con quién los autorizó, platos quitados después de enviarse a cocina</td>
+<td>Diferencias de caja por cajero, Yape, Plin, tarjeta y transferencias frente al banco y los cobros que <strong>no llegaron</strong>, ventas anuladas, cortesías y descuentos con quién los autorizó, repartidores que rindieron de menos o de más</td>
+</tr>
+<tr class="odd">
+<td>IGV y adelantos</td>
+<td>El IGV del periodo y los adelantos de pedidos por entregar (14.4)</td>
+</tr>
+<tr class="even">
+<td>Dinero del día</td>
+<td>Día por día: lo que entró, lo que salió y dónde quedó (14.2)</td>
 </tr>
 </tbody>
 </table></div>
-<p>Cada sección aparece solo si el módulo correspondiente está activo. El botón <strong>Excel</strong> descarga todo el periodo en un libro con una hoja por tema, y el de impresora lo imprime.</p>
+<p>Cada reporte aparece solo si el módulo correspondiente está activo. En la lista, <strong>Excel</strong> descarga todo el periodo en un libro con una hoja por tema y <strong>PDF</strong> lo deja en hoja A4. Dentro de cada reporte, <strong>Excel</strong> trae solo sus hojas y el botón de impresora lo imprime.</p>
 <figure>
-<img src="/static/manual/capturas/92_reportes_gastos.jpg" loading="lazy" alt="" /><figcaption>Reportes → Gastos: por motivo y la ganancia real.</figcaption>
+<img src="/static/manual/capturas/165_reportes_ganancia.jpg" loading="lazy" alt="" /><figcaption>Reportes → Gastos y ganancia: de lo vendido a lo que queda, y los gastos fijos y variables.</figcaption>
 </figure>
 <figure>
 <img src="/static/manual/capturas/93_reportes_control.jpg" loading="lazy" alt="" /><figcaption>Reportes → Control: diferencias de caja, conciliación con el banco, anulaciones, cortesías y descuentos.</figcaption>
@@ -2372,7 +2391,7 @@
 <p>La sección <strong>Control</strong> es la que conviene revisar <strong>cada semana</strong>: ahí se ve cualquier cosa rara, siempre con quién la hizo y quién la autorizó.</p>
 <section id="s-14-1" class="level2">
 <h2>14.1 Personal: quién atiende más y comisiones</h2>
-<p>La sección <strong>Personal</strong> de Reportes es la misma para todos los negocios: muestra una fila por persona, de la que más generó a la que menos, con las columnas que tienen sentido para cada negocio.</p>
+<p>El reporte <strong>Personal</strong> es el mismo para todos los negocios: muestra una fila por persona, de la que más generó a la que menos, con las columnas que tienen sentido para cada negocio.</p>
 <figure>
 <img src="/static/manual/capturas/72_reporte_personal_res.jpg" loading="lazy" alt="" /><figcaption>Personal en un restaurante: lo que cobró cada uno, lo que atendió como mozo, propinas y entregas.</figcaption>
 </figure>
@@ -2539,7 +2558,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>La tarjeta <strong>Comparación</strong> pone las dos columnas lado a lado (total vendido, ventas, ticket promedio, venta por día) con la variación en verde si subió y en rojo si bajó. Debajo, <strong>lo que más subió</strong> y <strong>lo que más bajó</strong> por producto, en soles.</p>
+<p>El reporte <strong>Comparación</strong> pone las dos columnas lado a lado (total vendido, ventas, ticket promedio, venta por día) con la variación en verde si subió y en rojo si bajó. Debajo, <strong>lo que más subió</strong> y <strong>lo que más bajó</strong> por producto, en soles.</p>
 <figure>
 <img src="/static/manual/capturas/125_reportes_comparacion.jpg" loading="lazy" alt="" /><figcaption>Comparación: este periodo frente a otras fechas, lo que subió, lo que bajó y qué preparar.</figcaption>
 </figure>
@@ -2550,7 +2569,7 @@
 </section>
 <section id="s-14-4" class="level2">
 <h2>14.4 IGV del periodo y adelantos por entregar</h2>
-<p>En Reportes, antes de <strong>Gastos</strong>, salen dos tarjetas más:</p>
+<p>El reporte <strong>IGV y adelantos</strong> trae dos tarjetas:</p>
 <ul>
 <li><strong>IGV del periodo</strong> (con boletas o facturas): cuánto se vendió con <strong>boleta</strong> y con <strong>factura</strong>, el IGV de cada una, el total con comprobante, la <strong>base imponible</strong> y aparte lo vendido con <strong>nota de venta</strong> (sin comprobante). Las notas de crédito se restan. Es una guía para conversar con el contador: la declaración la hace él con sus registros.</li>
 <li><strong>Adelantos por entregar</strong> (con Pedidos u Órdenes de servicio): el dinero que los clientes ya dejaron por pedidos que aún no se entregan. Ya está en la caja, pero todavía no es venta: cuenta como venta el día que se entrega (19.4).</li>

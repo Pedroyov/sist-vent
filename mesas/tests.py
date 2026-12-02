@@ -447,10 +447,10 @@ class CortesiasYDescuentosTests(TestCase):
         self.client.force_login(self.jefe)
         r = self.client.get(reverse("ventas:ticket", args=[venta.pk]))
         self.assertContains(r, "CORTESÍA")
-        r = self.client.get(reverse("reportes:inicio") + "?p=hoy")
+        r = self.client.get(reverse("reportes:seccion", args=["control"]) + "?p=hoy")
         self.assertEqual(r.context["rebajas"]["valor_cortesias"], D("20.00"))
         self.assertContains(r, "Demora")
-        self.assertEqual(self.client.get(reverse("reportes:inicio") + "?p=hoy&excel=1").status_code, 200)
+        self.assertEqual(self.client.get(reverse("reportes:seccion", args=["control"]) + "?p=hoy&excel=1").status_code, 200)
 
     def test_bloqueo_tras_varios_intentos(self):
         self.client.force_login(self.mozo)
@@ -490,7 +490,7 @@ class CortesiasYDescuentosTests(TestCase):
         v = Venta.objects.get()
         self.assertEqual((v.total, v.descuento, v.descuento_motivo, v.descuento_por, v.usuario), (D("50"), D("10"), "Cliente frecuente", self.jefe, self.cajero))
         self.client.force_login(self.jefe)
-        r = self.client.get(reverse("reportes:inicio") + "?p=hoy")
+        r = self.client.get(reverse("reportes:seccion", args=["control"]) + "?p=hoy")
         self.assertEqual(r.context["rebajas"]["valor_descuentos"], D("10.00"))
         self.assertContains(self.client.get(reverse("ventas:ticket", args=[v.pk])), "Cliente frecuente")
 
@@ -918,8 +918,8 @@ class DeliverySinMesasTests(TestCase):
         jefe = User.objects.create_user("jefe", password="x-clave-123")
         jefe.groups.add(Group.objects.get(name="Administración"))
         self.client.force_login(jefe)
-        r = self.client.get(reverse("reportes:inicio"))
-        self.assertContains(r, 'id="delivery"')
+        r = self.client.get(reverse("reportes:seccion", args=["mesas"]))
+        self.assertContains(r, 'bi-scooter')
         self.assertContains(r, "en productos")
 
     def test_una_mesa_sigue_pidiendo_permisos_de_mesas(self):

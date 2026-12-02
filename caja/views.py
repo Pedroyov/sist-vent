@@ -4,9 +4,11 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from core.permisos import acceso_total_requerido, permiso_requerido, puede
 from core.utils import dias, entero, url_segura
@@ -109,7 +111,8 @@ def nuevo_movimiento(request, pk, tipo):
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
-            movimiento(s, tipo, d["monto"], d["concepto"], request.user, d["categoria"], persona=d.get("persona"))
+            movimiento(s, tipo, d["monto"], d["concepto"], request.user, d["categoria"], persona=d.get("persona"),
+                       tipo_gasto=d.get("tipo_gasto"))
             messages.success(request, f"{MovimientoCaja.Tipo(tipo).label} de S/ {d['monto']:.2f} registrado.")
         except CajaError as e:
             messages.error(request, str(e))
@@ -211,10 +214,15 @@ def lista_gastos(request):
     desde, hasta, atajo = periodo(request, defecto="mes")
     C = MovimientoCaja.Categoria
     qs = (MovimientoCaja.objects.filter(tipo=MovimientoCaja.Tipo.EGRESO, **dias("fecha", desde, hasta))
-          .select_related("sesion", "usuario", "persona", "anulado_por"))
+          .select_related("sesion", "usuario", "persona", "anulado_por", "tipo_gasto"))
     motivo = request.GET.get("motivo", "")
     if motivo in C.values:
         qs = qs.filter(categoria=motivo)
+    tipo = request.GET.get("tipo", "")
+    if tipo == "0":
+        qs = qs.filter(tipo_gasto__isnull=True)
+    elif entero(tipo):
+        qs = qs.filter(tipo_gasto_id=entero(tipo))
     persona = entero(request.GET.get("persona"))
     if persona:
         qs = qs.filter(persona_id=persona)
@@ -223,18 +231,55 @@ def lista_gastos(request):
         from core.templatetags.sis import nombre
 
         filas = [[timezone.localtime(m.fecha).strftime("%d/%m/%Y %H:%M"), m.concepto, m.get_categoria_display(),
+                  m.tipo_gasto.nombre if m.tipo_gasto_id else "", m.clase_texto,
                   m.persona.nombre if m.persona_id else "", "De una caja" if m.sesion_id else "Fuera de caja", nombre(m.usuario),
                   m.monto, "Anulado: " + m.motivo_anulacion if m.anulado else ""] for m in qs.order_by("fecha")[:20000]]
-        return descargar("gastos", [("Gastos", ["Fecha", "Detalle", "Motivo", "Persona", "De dónde salió", "Registró", "Monto",
-                                                "Anulado"], filas)])
+        return descargar("gastos", [("Gastos", ["Fecha", "Detalle", "Motivo", "Tipo de gasto", "Fijo o variable", "Persona", "De dónde salió",
+                                                "Registró", "Monto", "Anulado"], filas)])
     query = request.GET.copy()
     query.pop("page", None)
     filtro = {k: v for k, v in query.items() if k in ("p", "desde", "hasta")}
+    from .models import TipoGasto
+    from .servicios import CON_TIPO
+
     return render(request, "caja/gastos.html", {
         "desde": desde, "hasta": hasta, "atajo": atajo, "atajos": ATAJOS, "g": gastos(desde, hasta),
-        "pagina": Paginator(qs, 50).get_page(request.GET.get("page")), "query": query, "motivo": motivo,
+        "pagina": Paginator(qs, 50).get_page(request.GET.get("page")), "query": query, "motivo": motivo, "tipo": tipo,
         "motivos": [(c.value, c.label.split(" (")[0]) for c in C], "persona": persona, "filtro": filtro,
+        "tipos": TipoGasto.objects.filter(activo=True), "con_tipo": [c.value for c in CON_TIPO],
     })
+
+
+@permiso_requerido("caja.ver")
+@require_POST
+def gasto_tipo(request, pk):
+    """Ponerle (o cambiarle) el tipo a un gasto ya registrado: solo clasifica, no toca el dinero."""
+    from .models import TipoGasto
+    from .servicios import cambiar_tipo_gasto
+
+    m = get_object_or_404(MovimientoCaja, pk=pk)
+    t = entero(request.POST.get("tipo_gasto"))
+    try:
+        cambiar_tipo_gasto(m, get_object_or_404(TipoGasto, pk=t) if t else None, request.user)
+    except CajaError as e:
+        messages.error(request, str(e))
+    return redirect(url_segura(request, request.POST.get("next"), reverse("caja:gastos")))
+
+
+@permiso_requerido("caja.ver")
+def tipos_gasto(request):
+    """La lista de tipos de gasto del negocio: agregar, renombrar, cambiar fijo/variable o dejar de usar (no se borran)."""
+    from .forms import TipoGastoForm
+    from .models import TipoGasto
+
+    editar = get_object_or_404(TipoGasto, pk=entero(request.GET.get("editar"))) if entero(request.GET.get("editar")) else None
+    form = TipoGastoForm(request.POST or None, instance=editar)
+    if request.method == "POST" and form.is_valid():
+        t = form.save()
+        messages.success(request, f"Tipo de gasto «{t.nombre}» guardado.")
+        return redirect("caja:tipos_gasto")
+    tipos = TipoGasto.objects.annotate(veces=Count("gastos")).order_by("-activo", "clase", "orden", "nombre")
+    return render(request, "caja/tipos_gasto.html", {"form": form, "editar": editar, "tipos": tipos})
 
 
 @permiso_requerido("caja.ver")
@@ -244,7 +289,8 @@ def gasto_nuevo(request):
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
-            gasto_fuera_de_caja(d["monto"], d["concepto"], request.user, d["categoria"], d["dia"], d.get("persona"))
+            gasto_fuera_de_caja(d["monto"], d["concepto"], request.user, d["categoria"], d["dia"], d.get("persona"),
+                                tipo_gasto=d.get("tipo_gasto"))
             messages.success(request, f"Gasto de S/ {d['monto']:.2f} registrado (fuera de caja).")
             return redirect(volver)
         except CajaError as e:
@@ -340,7 +386,7 @@ def agregar_salida(request, pk):
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
-            s = salida_olvidada(s, d["monto"], d["concepto"], request.user, d["categoria"], d.get("persona"))
+            s = salida_olvidada(s, d["monto"], d["concepto"], request.user, d["categoria"], d.get("persona"), d.get("tipo_gasto"))
             messages.success(request, f"Salida agregada a la caja {s.numero}. " + ("Ahora cuadra exacto." if s.diferencia == 0 else
                              f"{'Sobrante' if s.diferencia > 0 else 'Faltante'} de S/ {abs(s.diferencia):.2f}."))
             return redirect(url)

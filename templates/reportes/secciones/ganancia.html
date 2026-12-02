@@ -1,0 +1,43 @@
+{% load sis %}
+{% with g=gastos %}
+<div class="row g-3 mb-3">
+  {% if ver_costos %}
+  <div class="col-lg-5"><div class="card h-100 mb-0 card-outline card-info">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-piggy-bank me-1"></i> Ganancia real</h3></div>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item d-flex"><span>Vendido</span><span class="ms-auto text-nowrap">{{ r.total|soles }}</span></li>
+      <li class="list-group-item d-flex"><span>− Costo de lo vendido <span class="small text-body-secondary">(variable)</span></span><span class="ms-auto text-nowrap ps-2 text-danger">{{ g.costo_vendido|soles }}</span></li>
+      <li class="list-group-item d-flex fw-semibold"><span>= Ganancia de las ventas{% if r.total %} <span class="small text-body-secondary fw-normal text-nowrap">({% widthratio r.ganancia r.total 100 %}%)</span>{% endif %}</span><span class="ms-auto text-nowrap ps-2">{{ r.ganancia|soles }}</span></li>
+      {% if g.variables %}<li class="list-group-item d-flex"><span>− Gastos variables</span><span class="ms-auto text-nowrap ps-2 text-danger">{{ g.variables|soles }}</span></li>{% endif %}
+      {% if g.fijos %}<li class="list-group-item d-flex"><span>− Gastos fijos</span><span class="ms-auto text-nowrap ps-2 text-danger">{{ g.fijos|soles }}</span></li>{% endif %}
+      {% if g.sin_tipo %}<li class="list-group-item d-flex"><span>− Gastos sin tipo</span><span class="ms-auto text-nowrap ps-2 text-danger">{{ g.sin_tipo|soles }}</span></li>{% endif %}
+      <li class="list-group-item d-flex fw-bold fs-5"><span>Queda</span><span class="ms-auto text-nowrap ps-2 {% if g.ganancia_real < 0 %}text-danger{% else %}text-success{% endif %}">{{ g.ganancia_real|soles }}</span></li>
+    </ul>
+    <div class="card-footer small text-body-secondary">
+      {% if r.sin_costo %}<span class="text-warning-emphasis">Hay productos vendidos sin costo: su costo cuenta como cero.</span><br>{% endif %}
+      {% if g.proveedores %}Lo pagado a proveedores ({{ g.proveedores|soles }}) no se resta aquí: es mercadería y su costo sale cuando se vende.<br>{% endif %}
+      {% if g.retiros %}Retiros del dueño: {{ g.retiros|soles }} (no son gasto).{% endif %}
+    </div>
+  </div></div>
+  {% endif %}
+  <div class="col-lg-{% if ver_costos %}7{% else %}12{% endif %}"><div class="card h-100 mb-0">
+    <div class="card-header d-flex align-items-center flex-wrap gap-2"><h3 class="card-title mb-0"><i class="bi bi-wallet2 me-1"></i> Gastos <small class="text-body-secondary">{{ g.operativos|soles }}</small></h3>
+      {% if P.caja_ver %}<a href="{% url 'caja:gastos' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}" class="btn btn-sm btn-outline-secondary ms-auto no-print">Ver detalle</a>{% endif %}</div>
+    {% if g.grupos %}
+    <ul class="list-group list-group-flush">
+      {% for gr in g.grupos %}
+      <li class="list-group-item bg-body-tertiary"><div class="d-flex fw-semibold"><span>{{ gr.titulo }}</span><span class="ms-auto ps-2 text-nowrap">{{ gr.total|soles }}</span></div>
+        <div class="small text-body-secondary">{{ gr.ayuda }}</div></li>
+      {% for f in gr.filas %}
+      <li class="list-group-item">
+        <div class="d-flex small"><span>{{ f.etiqueta }} <span class="text-body-secondary">({{ f.n }})</span></span><span class="ms-auto ps-2 fw-semibold text-nowrap">{{ f.total|soles }}</span></div>
+        <div class="hbarra"><div class="{% if f.clase == 'FIJ' %}bg-primary{% elif f.clase == 'VAR' %}bg-warning{% else %}bg-secondary{% endif %}" style="width: {{ f.pct }}%"></div></div>
+      </li>
+      {% endfor %}
+      {% endfor %}
+    </ul>
+    {% else %}<div class="card-body small text-body-secondary">Sin gastos registrados en el periodo. Se registran en la caja con <strong>Sacar dinero</strong>{% if P.caja_ver %} o en <a href="{% url 'caja:gasto_nuevo' %}">Gasto fuera de caja</a>{% endif %}.</div>{% endif %}
+    {% if g.sin_tipo and P.caja_ver %}<div class="card-footer small"><i class="bi bi-lightbulb me-1"></i>Hay gastos sin tipo: <a href="{% url 'caja:gastos' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&tipo=0">ponles tipo</a> para saber si son fijos o variables.</div>{% endif %}
+  </div></div>
+</div>
+{% endwith %}

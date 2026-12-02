@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 29 de noviembre de 2026 (buscador de clientes)",
+"fecha": "Actualizado: 1 de diciembre de 2026 (reportes separados, gastos fijos y variables)",
 "indice": [
 {
 "id": "s-1",
@@ -255,6 +255,11 @@
 "id": "s-6-9",
 "nivel": 2,
 "texto": "6.9 Conciliar Yape, Plin, tarjeta y transferencias con el banco"
+},
+{
+"id": "s-6-10",
+"nivel": 2,
+"texto": "6.10 Gastos fijos y variables (tipos de gasto)"
 },
 {
 "id": "s-7",

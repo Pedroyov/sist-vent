@@ -1,0 +1,78 @@
+{% load sis %}
+{% with a=personal v=personal.ver %}
+{% if v.servicios or v.comisiones %}
+<div class="row g-3 mb-3">
+  {% if v.servicios %}<div class="col-6 col-lg-3"><div class="card mb-0 h-100"><div class="card-body"><div class="small text-body-secondary">Servicios hechos</div><div class="fs-3 fw-bold">{{ a.servicios }}</div><div class="small">por el personal</div></div></div></div>{% endif %}
+  <div class="col-6 col-lg-3"><div class="card mb-0 h-100"><div class="card-body"><div class="small text-body-secondary">Generó el personal</div><div class="fs-3 fw-bold">{{ a.generado|soles }}</div><div class="small">{% if v.servicios %}servicios{% if v.atendio %} + ventas atendidas{% endif %}{% else %}ventas atendidas{% endif %}</div></div></div></div>
+  {% if v.comisiones %}<div class="col-6 col-lg-3"><div class="card mb-0 h-100 card-outline card-success"><div class="card-body"><div class="small text-body-secondary">Comisiones a pagar</div><div class="fs-3 fw-bold text-success">{{ a.comision_total|soles }}</div><div class="small">según el % de cada persona</div></div></div></div>{% endif %}
+</div>
+{% endif %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-person-vcard me-1"></i> Personal</h3></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead class="small"><tr><th class="ps-3">Persona</th><th class="text-end">Cobró en caja</th>
+      {% if v.atendio %}<th class="text-end">Atendió</th>{% endif %}{% if v.propinas %}<th class="text-end">Propinas</th>{% endif %}
+      {% if v.servicios %}<th class="text-end">Servicios</th><th class="text-end">Clientes</th><th class="text-end">Sin cita</th><th class="text-end">No vino</th>{% if v.ocupacion %}<th class="text-end">Ocupación</th>{% endif %}<th>Lo que más hizo</th>{% endif %}
+      {% if v.entregas %}<th class="text-end">Entregas</th>{% endif %}
+      {% if v.atendio or v.servicios %}<th class="text-end{% if not v.comisiones %} pe-3{% endif %}">Generó</th>{% endif %}{% if v.comisiones %}<th class="text-end pe-3">Comisión</th>{% endif %}</tr></thead>
+    <tbody>{% for f in a.filas %}<tr>
+      <td class="ps-3 text-nowrap"><span class="agenda-punto" style="background: {{ f.color }}"></span>{{ f.nombre }}<div class="hbarra mt-1" style="max-width: 160px"><div style="width: {{ f.pct|stringformat:'.1f' }}%"></div></div></td>
+      <td class="text-end text-nowrap">{% if f.cobro_n %}{{ f.cobro|soles }}
+        <div class="small text-body-secondary">{% if f.ventas_n %}{{ f.ventas_n }} venta{{ f.ventas_n|pluralize }}{% if f.promedio %} · prom. {{ f.promedio|soles }}{% endif %}{% endif %}
+          {% if f.cuotas_n %}<div>{{ f.cuotas_n }} cuota{{ f.cuotas_n|pluralize }} · {{ f.cuotas|soles }}</div>{% endif %}
+          {% if f.deudas_n %}<div>{{ f.deudas_n }} pago{{ f.deudas_n|pluralize }} de deuda · {{ f.deudas|soles }}</div>{% endif %}
+          {% if f.adelantos_n %}<div>{{ f.adelantos_n }} adelanto{{ f.adelantos_n|pluralize }} de pedidos · {{ f.adelantos|soles }}</div>{% endif %}</div>
+        {% else %}—{% endif %}</td>
+      {% if v.atendio %}<td class="text-end text-nowrap">{% if f.atendio_n %}{{ f.atendio|soles }}<div class="small text-body-secondary">{{ f.atendio_n }} venta{{ f.atendio_n|pluralize }}</div>{% else %}—{% endif %}</td>{% endif %}
+      {% if v.propinas %}<td class="text-end text-nowrap">{% if f.propinas %}{{ f.propinas|soles }}{% else %}—{% endif %}</td>{% endif %}
+      {% if v.servicios %}<td class="text-end fw-semibold">{{ f.servicios|default:"—" }}</td><td class="text-end">{{ f.clientes|default:"—" }}</td><td class="text-end">{{ f.sin_cita|default:"—" }}</td>
+        <td class="text-end {% if f.no_vino %}text-danger{% endif %}">{{ f.no_vino|default:"—" }}</td>
+        {% if v.ocupacion %}<td class="text-end">{% if f.ocupacion is not None %}{{ f.ocupacion }} %{% else %}—{% endif %}</td>{% endif %}
+        <td class="small">{% for n, k in f.top %}{{ n }} <span class="text-body-secondary">({{ k }})</span>{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>{% endif %}
+      {% if v.entregas %}<td class="text-end">{{ f.entregas|default:"—" }}</td>{% endif %}
+      {% if v.atendio or v.servicios %}<td class="text-end fw-semibold text-nowrap{% if not v.comisiones %} pe-3{% endif %}">{% if f.generado %}{{ f.generado|soles }}{% else %}—{% endif %}</td>{% endif %}
+      {% if v.comisiones %}<td class="text-end pe-3 text-success text-nowrap">{% if f.persona %}{{ f.comision|soles }}<div class="small text-body-secondary">{{ f.pct_comision|floatformat:"-2" }} %</div>{% else %}—{% endif %}</td>{% endif %}
+    </tr>{% empty %}<tr><td colspan="12" class="text-center text-body-secondary py-3">Sin movimientos del personal en el periodo.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="card-footer small text-body-secondary">
+    <strong>Cobró en caja:</strong> todo lo que cobró con su usuario (ventas{% if v.cuotas %}, cuotas{% endif %}{% if v.deudas %}, pagos de deudas{% endif %}{% if v.adelantos %}, adelantos{% endif %}); "prom." es su ticket promedio de ventas.
+    {% if v.atendio %}<strong>Atendió:</strong> ventas que atendió como {% if v.propinas %}mozo{% else %}vendedor{% endif %}.{% endif %}
+    {% if v.ocupacion %}<strong>Ocupación:</strong> tiempo con clientes sobre sus horas de trabajo (hasta hoy).{% endif %}
+    {% if v.comisiones %}La comisión es sobre lo que generó.{% endif %}
+    Quien no está en <a href="{% url 'personal:lista' %}">Personal</a> sale con su nombre de usuario.
+  </div>
+</div>
+{% if a.tabla %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-table me-1"></i> Servicios por persona</h3></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead class="small"><tr><th class="ps-3">Servicio</th>{% for p in a.columnas %}<th class="text-end"><span class="agenda-punto" style="background: {{ p.color }}"></span>{{ p.nombre }}</th>{% endfor %}<th class="text-end pe-3">Total</th></tr></thead>
+    <tbody>{% for f in a.tabla %}<tr><td class="ps-3">{{ f.servicio }}</td>{% for n in f.por %}<td class="text-end {% if not n %}text-body-tertiary{% endif %}">{{ n }}</td>{% endfor %}<td class="text-end pe-3 fw-semibold">{{ f.total }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% if a.tiempos %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-stopwatch me-1"></i> Tiempo real por servicio</h3></div>
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead class="small"><tr><th class="ps-3">Servicio</th><th class="text-end">Veces</th><th class="text-end">Real (promedio)</th><th class="text-end">De … a …</th><th class="text-end">Catálogo</th><th class="text-end pe-3">Diferencia</th></tr></thead>
+    <tbody>{% for t in a.tiempos %}<tr><td class="ps-3">{{ t.servicio }}</td><td class="text-end">{{ t.veces }}</td>
+      <td class="text-end fw-semibold">{{ t.real }} min</td><td class="text-end small text-body-secondary">{{ t.minimo }}–{{ t.maximo }} min</td>
+      <td class="text-end">{% if t.catalogo %}{{ t.catalogo }} min{% else %}—{% endif %}</td>
+      <td class="text-end pe-3 {% if t.diferencia and t.diferencia > 10 %}text-danger{% elif t.diferencia and t.diferencia < -10 %}text-success{% endif %}">{% if t.diferencia is not None %}{% if t.diferencia > 0 %}+{% endif %}{{ t.diferencia }} min{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="card-footer small text-body-secondary">Solo cuenta lo marcado con <strong>Empezar</strong> y <strong>Terminar</strong>, cuando en esa atención se hizo un solo servicio. Si la diferencia es grande, ajusta la duración del servicio en Productos: así la agenda bloquea el tiempo correcto.</div>
+</div>
+{% endif %}
+{% endwith %}
+{% if pagos %}
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0"><i class="bi bi-cash-coin me-1"></i> Pagos al personal</h3>
+    {% if P.personal_editar %}<a href="{% url 'personal:pagos' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}" class="btn btn-sm btn-outline-secondary ms-auto no-print">Pagar</a>{% endif %}</div>
+  {% if pagos.filas %}<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead class="small"><tr><th class="ps-3">Persona</th><th class="text-end">Sueldo</th>{% if pagos.con_comision %}<th class="text-end">Comisión</th>{% endif %}<th class="text-end">Le toca</th><th class="text-end">Pagado</th><th class="text-end pe-3">Falta</th></tr></thead>
+    <tbody>{% for f in pagos.filas %}<tr><td class="ps-3">{{ f.persona.nombre }}</td><td class="text-end">{{ f.sueldo|soles }}</td>{% if pagos.con_comision %}<td class="text-end">{{ f.comision|soles }}</td>{% endif %}
+      <td class="text-end">{{ f.toca|soles }}</td><td class="text-end">{{ f.pagado|soles }}</td><td class="text-end pe-3 fw-semibold {% if f.falta > 0 %}text-success{% elif f.falta < 0 %}text-warning-emphasis{% endif %}">{{ f.falta|soles }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}<div class="card-body small text-body-secondary">Nadie tiene sueldo ni pagos en el periodo.</div>{% endif %}
+</div>
+{% endif %}

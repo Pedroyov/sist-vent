@@ -4,4 +4,8 @@ from . import views
 
 app_name = "reportes"
 
-urlpatterns = [path("", views.inicio, name="inicio"), path("dinero/", views.dinero, name="dinero")]
+urlpatterns = [
+    path("", views.inicio, name="inicio"),
+    path("dinero/", views.dinero, name="dinero"),
+    path("<slug:clave>/", views.seccion, name="seccion"),
+]

@@ -64,12 +64,12 @@ def bloquear_abierta(sesion):
 
 
 def movimiento(sesion, tipo, monto, concepto, usuario, categoria=MovimientoCaja.Categoria.OTRO, automatico=False, persona=None,
-               compra=None):
+               compra=None, tipo_gasto=None):
     with transaction.atomic():
         bloquear_abierta(sesion)
         return MovimientoCaja.objects.create(sesion=sesion, tipo=tipo, monto=monto, concepto=concepto[:150], categoria=categoria,
                                              usuario=usuario, automatico=automatico, persona=_persona(categoria, persona),
-                                             compra=compra)
+                                             compra=compra, tipo_gasto=_tipo_gasto(tipo, categoria, tipo_gasto))
 
 
 def devolver_efectivo(sesion_origen, monto, usuario, concepto):
@@ -86,7 +86,7 @@ def devolver_efectivo(sesion_origen, monto, usuario, concepto):
                       automatico=True)
 
 
-def gasto_fuera_de_caja(monto, concepto, usuario, categoria, fecha=None, persona=None, compra=None):
+def gasto_fuera_de_caja(monto, concepto, usuario, categoria, fecha=None, persona=None, compra=None, tipo_gasto=None):
     """Un gasto que no salió del cajón (transferencia, Yape, dinero del dueño): cuenta en los reportes, no en el cuadre de caja."""
     C = MovimientoCaja.Categoria
     if categoria == C.RETIRO:
@@ -99,7 +99,7 @@ def gasto_fuera_de_caja(monto, concepto, usuario, categoria, fecha=None, persona
             momento = timezone.make_aware(datetime(fecha.year, fecha.month, fecha.day, 12, 0))
     return MovimientoCaja.objects.create(sesion=None, tipo=MovimientoCaja.Tipo.EGRESO, monto=monto, concepto=concepto[:150],
                                          categoria=categoria, usuario=usuario, fecha=momento, persona=_persona(categoria, persona),
-                                         compra=compra)
+                                         compra=compra, tipo_gasto=_tipo_gasto(MovimientoCaja.Tipo.EGRESO, categoria, tipo_gasto))
 
 
 def anular_gasto(gasto, usuario, motivo):
@@ -125,27 +125,80 @@ def _persona(categoria, persona):
     return persona if categoria == MovimientoCaja.Categoria.PERSONAL else None
 
 
+CON_TIPO = (MovimientoCaja.Categoria.GASTO, MovimientoCaja.Categoria.OTRO)  # los motivos que llevan tipo de gasto
+
+
+def _tipo_gasto(tipo, categoria, tipo_gasto):
+    return tipo_gasto if tipo == MovimientoCaja.Tipo.EGRESO and categoria in CON_TIPO else None
+
+
+def cambiar_tipo_gasto(gasto, tipo_gasto, usuario):
+    """Clasifica un gasto ya registrado (no cambia el dinero ni el cuadre de caja). Va a la bitácora."""
+    if gasto.tipo != MovimientoCaja.Tipo.EGRESO or gasto.categoria not in CON_TIPO:
+        raise CajaError("Solo los gastos (motivo «Gasto» u «Otro») llevan tipo de gasto.")
+    antes = gasto.tipo_gasto.nombre if gasto.tipo_gasto_id else "Sin tipo"
+    gasto.tipo_gasto = tipo_gasto
+    gasto.save(update_fields=["tipo_gasto"])
+    from core.bitacora import anotar
+
+    anotar("gasto.tipo", f"Gasto «{gasto.concepto}» (S/ {gasto.monto:.2f}): {antes} → {tipo_gasto.nombre if tipo_gasto else 'Sin tipo'}",
+           objeto=gasto, usuario=usuario)
+    return gasto
+
+
 def gastos(desde, hasta):
-    """Gastos del periodo por motivo (de las cajas y fuera de caja). No son gastos: los retiros del dueño ni lo que el
-    sistema devolvió al anular un cobro (la venta anulada ya no suma). Las compras a proveedores van aparte en la ganancia:
-    el costo de lo vendido ya se resta en la ganancia de las ventas."""
-    C = MovimientoCaja.Categoria
+    """Gastos del periodo, por tipo y separados en fijos y variables (de las cajas y fuera de caja). Única definición.
+    No son gastos: los retiros del dueño ni lo que el sistema devolvió al anular un cobro (la venta anulada ya no suma).
+    Lo pagado a proveedores es mercadería: va aparte, porque su costo ya se resta cuando se vende.
+    Clase: el tipo de gasto decide; pagos al personal = fijo; devoluciones y compras sin producto (insumos) = variable;
+    un «Gasto» u «Otro» sin tipo queda «Sin tipo» (se le pone en Gastos)."""
+    from .models import TipoGasto
+
+    C, K = MovimientoCaja.Categoria, TipoGasto.Clase
     qs = (MovimientoCaja.objects.filter(tipo=MovimientoCaja.Tipo.EGRESO, automatico=False, anulado=False, **dias("fecha", desde, hasta))
           .exclude(categoria=C.RETIRO))
-    datos = {r["categoria"]: r for r in qs.values("categoria").annotate(total=Sum("monto"), n=Count("id"))}
-    filas = [{"categoria": c.value, "etiqueta": c.label.split(" (")[0], "total": datos[c.value]["total"], "n": datos[c.value]["n"]}
-             for c in C if c.value in datos]
+    filas = []
+    for r in qs.values("categoria", "tipo_gasto", "tipo_gasto__nombre", "tipo_gasto__clase").annotate(total=Sum("monto"), n=Count("id")):
+        cat = r["categoria"]
+        if r["tipo_gasto"]:
+            f = {"clave": f"t{r['tipo_gasto']}", "etiqueta": r["tipo_gasto__nombre"], "clase": r["tipo_gasto__clase"],
+                 "filtro": f"motivo={cat}&tipo={r['tipo_gasto']}"}
+        elif cat == C.PROVEEDOR:
+            f = {"clave": cat, "etiqueta": C(cat).label.split(" (")[0], "clase": "", "filtro": f"motivo={cat}"}
+        else:
+            clase = K.FIJO if cat == C.PERSONAL else K.VARIABLE if cat == C.DEVOLUCION else ""
+            etiqueta = {C.PERSONAL: "Pagos al personal", C.DEVOLUCION: "Devoluciones a clientes", C.GASTO: "Gastos sin tipo",
+                        C.OTRO: "Otros sin tipo"}.get(cat, C(cat).label.split(" (")[0])
+            f = {"clave": cat, "etiqueta": etiqueta, "clase": clase, "filtro": f"motivo={cat}" + ("&tipo=0" if cat in CON_TIPO else "")}
+        previo = next((x for x in filas if x["clave"] == f["clave"]), None)  # el mismo tipo en «Gasto» y en «Otro»
+        if previo:
+            previo["total"] += r["total"]
+            previo["n"] += r["n"]
+        else:
+            filas.append({**f, "categoria": cat, "total": r["total"], "n": r["n"]})
     libres = compras_sin_producto(desde, hasta)
     if libres["n"]:
-        filas.append({"categoria": COMPRAS_SIN_PRODUCTO, "etiqueta": "Compras sin producto (insumos, fletes)", **libres})
+        filas.append({"clave": COMPRAS_SIN_PRODUCTO, "categoria": COMPRAS_SIN_PRODUCTO, "etiqueta": "Compras sin producto (insumos, fletes)",
+                      "clase": K.VARIABLE, "filtro": "", **libres})
     filas.sort(key=lambda f: -f["total"])
-    total = sum((f["total"] for f in filas), CERO)
+    for f in filas:
+        f["clase_txt"] = K(f["clase"]).label if f["clase"] else ("" if f["categoria"] == C.PROVEEDOR else "Sin tipo")
+    suma = lambda cond: sum((f["total"] for f in filas if cond(f)), CERO)
+    total = suma(lambda f: True)
+    proveedores = suma(lambda f: f["categoria"] == C.PROVEEDOR)
+    fijos, variables = suma(lambda f: f["clase"] == K.FIJO), suma(lambda f: f["clase"] == K.VARIABLE)
+    sin_tipo = suma(lambda f: not f["clase"] and f["categoria"] != C.PROVEEDOR)
     maximo = max((f["total"] for f in filas), default=0) or 1
     for f in filas:
         f["pct"] = round(float(f["total"]) / float(maximo) * 100, 1)
-    proveedores = datos.get(C.PROVEEDOR, {}).get("total") or CERO
+    grupos = [(K.FIJO, "Gastos fijos", "Se pagan igual vendas mucho o poco", fijos),
+              (K.VARIABLE, "Gastos variables", "Suben o bajan según cuánto vendes o produces", variables),
+              ("", "Sin tipo", "Ponles tipo en Gastos para saber si son fijos o variables", sin_tipo)]
     retiros = sum(retiros_por_dia(desde, hasta).values(), CERO)
     return {"filas": filas, "total": total, "proveedores": proveedores, "operativos": total - proveedores, "retiros": retiros,
+            "fijos": fijos, "variables": variables, "sin_tipo": sin_tipo,
+            "grupos": [{"clase": k, "titulo": t, "ayuda": a, "total": v, "filas": [f for f in filas if f["clase"] == k and f["categoria"] != C.PROVEEDOR]}
+                       for k, t, a, v in grupos if v],
             "fuera": qs.filter(sesion__isnull=True).aggregate(t=Sum("monto"))["t"] or CERO}
 
 
@@ -358,7 +411,7 @@ def por_que_no_reabrir(sesion):
     return ""
 
 
-def salida_olvidada(sesion, monto, concepto, usuario, categoria, persona=None):
+def salida_olvidada(sesion, monto, concepto, usuario, categoria, persona=None, tipo_gasto=None):
     """Una salida de dinero que pasó en el turno pero no se anotó (pago a proveedor, gasto, adelanto). Se agrega a la caja ya
     cerrada sin reabrirla: lo que debía haber baja y la diferencia se recalcula. Lo contado no cambia. Va a la bitácora."""
     concepto = " ".join(str(concepto or "").split())[:150]
@@ -371,7 +424,8 @@ def salida_olvidada(sesion, monto, concepto, usuario, categoria, persona=None):
         if s.abierta:
             raise CajaError("La caja está abierta: registra la salida normalmente.")
         m = MovimientoCaja.objects.create(sesion=s, tipo=MovimientoCaja.Tipo.EGRESO, monto=monto, concepto=concepto, categoria=categoria,
-                                          usuario=usuario, persona=_persona(categoria, persona), fecha=s.cerrada_en, despues_del_cierre=True)
+                                          usuario=usuario, persona=_persona(categoria, persona), fecha=s.cerrada_en, despues_del_cierre=True,
+                                          tipo_gasto=_tipo_gasto(MovimientoCaja.Tipo.EGRESO, categoria, tipo_gasto))
         antes = {"esperado": s.esperado, "diferencia": s.diferencia}
         s.esperado -= monto
         s.diferencia = s.contado - s.esperado

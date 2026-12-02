@@ -76,7 +76,7 @@ class ConciliacionTests(Base):
         self.assertEqual(r.context["sin_explicar"], D("0.00"))
         rep = para_reportes(self.hoy, self.hoy)
         self.assertEqual(rep["por_cajero"], [{"etiqueta": "Luis", "n": 1, "total": D("10.00")}])
-        self.assertContains(self.client.get(reverse("reportes:inicio")), "frente al banco")
+        self.assertContains(self.client.get(reverse("reportes:seccion", args=["control"])), "frente al banco")
         # corregir lo del banco y deshacer el «no llegó» queda en la bitácora
         self.client.post(url, {"accion": "guardar", "banco": "35"})
         c.refresh_from_db()

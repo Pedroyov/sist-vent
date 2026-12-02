@@ -1,0 +1,29 @@
+{% load sis %}
+{% with a=cmp.ahora b=cmp.antes %}
+<div class="card mb-3" id="comparar">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-arrow-left-right me-1"></i> Comparación
+    <small class="text-body-secondary">{{ a.desde|date:"d/m/Y" }}{% if a.desde != a.hasta %} al {{ a.hasta|date:"d/m/Y" }}{% endif %} frente a {{ b.desde|date:"d/m/Y" }}{% if b.desde != b.hasta %} al {{ b.hasta|date:"d/m/Y" }}{% endif %}</small></h3></div>
+  <div class="card-body">
+    {% if futuro %}<div class="alert alert-info py-2 small"><i class="bi bi-calendar-event me-1"></i>Esta fecha todavía no llega: abajo tienes lo que se vendió el año pasado para <strong>preparar</strong> compras y producción.</div>{% endif %}
+    {% if comparar == "anio" %}{% firstof "Año pasado" as etiqueta %}{% else %}{% firstof "Antes" as etiqueta %}{% endif %}
+    <div class="row row-cols-1 row-cols-md-2 gx-5 mb-3">
+      {% include "reportes/partials/fila_comparar.html" with titulo="Total vendido" ahora=a.total|soles antes=b.total|soles var=a.var_total %}
+      {% include "reportes/partials/fila_comparar.html" with titulo="Ventas" ahora=a.n antes=b.n var=a.var_n %}
+      {% include "reportes/partials/fila_comparar.html" with titulo="Ticket promedio" ahora=a.promedio|soles antes=b.promedio|soles var=a.var_promedio %}
+      {% include "reportes/partials/fila_comparar.html" with titulo="Venta por día" ahora=a.por_dia|soles antes=b.por_dia|soles var=a.var_por_dia %}
+      {% if proyeccion %}<div class="col"><div class="border-bottom py-2"><div class="small text-body-secondary"><i class="bi bi-graph-up me-1"></i>Si sigue así, al cierre (día {{ proyeccion.pasados }} de {{ proyeccion.todos }})</div>
+        <div class="fs-5 fw-semibold">{{ proyeccion.total|soles }}</div></div></div>{% endif %}
+    </div>
+    <div class="row g-3">
+      {% if cmp.subieron %}<div class="col-md-6"><h6 class="small text-uppercase text-success"><i class="bi bi-arrow-up-right"></i> Lo que más subió</h6>
+        <ul class="list-group list-group-flush small">{% for f in cmp.subieron %}<li class="list-group-item d-flex px-0 py-1"><span class="text-truncate">{{ f.nombre }}</span>
+          <span class="ms-auto text-nowrap text-success">+{{ f.dif|soles }}</span></li>{% endfor %}</ul></div>{% endif %}
+      {% if cmp.bajaron %}<div class="col-md-6"><h6 class="small text-uppercase text-danger"><i class="bi bi-arrow-down-right"></i> Lo que más bajó</h6>
+        <ul class="list-group list-group-flush small">{% for f in cmp.bajaron %}<li class="list-group-item d-flex px-0 py-1"><span class="text-truncate">{{ f.nombre }}</span>
+          <span class="ms-auto text-nowrap text-danger">{{ f.dif|soles }}</span></li>{% endfor %}</ul></div>{% endif %}
+      {% if cmp.preparar and comparar != "anterior" %}<div class="col-12"><h6 class="small text-uppercase text-body-secondary"><i class="bi bi-basket me-1"></i> Qué preparar: lo más vendido {% if comparar == "anio" %}el año pasado en estas fechas{% else %}en las fechas comparadas{% endif %}</h6>
+        <div class="d-flex flex-wrap gap-1">{% for f in cmp.preparar %}<span class="badge text-bg-light border fw-normal fs-6"><strong>{{ f.cantidad|cantidad }}</strong> {{ f.nombre }}</span>{% endfor %}</div></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endwith %}

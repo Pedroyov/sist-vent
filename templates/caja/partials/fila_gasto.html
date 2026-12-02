@@ -1,0 +1,4 @@
+{% load sis %}<li class="list-group-item">
+  <a href="{% if f.categoria == 'CSP' %}{% url 'compras:lista' %}{% else %}?{{ filtro|urlencode }}&{{ f.filtro }}{% endif %}" class="d-flex text-reset text-decoration-none"><span>{{ f.etiqueta }} <span class="small text-body-secondary">({{ f.n }})</span></span><span class="ms-auto ps-2 fw-semibold text-nowrap">{{ f.total|soles }}</span></a>
+  <div class="progress mt-1" style="height: .35rem"><div class="progress-bar {% if f.clase == 'FIJ' %}bg-primary{% elif f.clase == 'VAR' %}bg-warning{% else %}bg-secondary{% endif %}" style="width: {{ f.pct }}%"></div></div>
+</li>

@@ -148,6 +148,8 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Reservas y citas por internet** – Función apagada: página pública sin usuario (enlace y QR) para pedir cita con horas libres reales o reservar mesa; llega «Por confirmar»; freno por conexión y campo trampa
 - [x] **Clientes que no volvieron** – Los que venían y hace 30, 60, 90 días o 6 meses no vienen (compras, citas, ingresos, pedidos y reservas), con invitación por WhatsApp
 - [x] **Buscador de clientes** – En citas, reservas, pedidos/órdenes/cotizaciones y delivery salen los parecidos mientras se escribe el nombre o el celular (registrados y quienes ya vinieron), y al elegir se llenan nombre, celular y dirección; Vender e Inscribir también buscan por celular
+- [x] **Reportes separados** – Reportes es una lista: cada reporte (comparación, días y horas, productos, gastos y ganancia, compras, personal, mesas y delivery, inventario, clientes, control, IGV) abre en su página con el mismo periodo y su propio Excel
+- [x] **Gastos fijos y variables** – Cada gasto con su tipo (alquiler, luz, gas, insumos…), editable y clasificado en fijo o variable; la ganancia real paso a paso (vendido − costo − variables − fijos)
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

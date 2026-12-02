@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Tipos de gasto{% endblock %}
+{% block page_title %}Tipos de gasto{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'caja:gastos' %}">Gastos</a></li><li class="breadcrumb-item active">Tipos de gasto</li>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7 order-2 order-lg-1">
+    {% regroup tipos by get_clase_display as grupos %}
+    {% for gr in grupos %}
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title mb-0">{% if gr.grouper == "Fijo" %}Fijos <small class="text-body-secondary">se pagan igual vendas mucho o poco</small>{% else %}Variables <small class="text-body-secondary">suben o bajan según lo que vendes</small>{% endif %}</h3></div>
+      <ul class="list-group list-group-flush">
+        {% for t in gr.list %}
+        <li class="list-group-item d-flex align-items-center gap-2">
+          <span class="flex-grow-1 {% if not t.activo %}text-body-secondary text-decoration-line-through{% endif %}">{{ t.nombre }}
+            {% if t.veces %}<span class="small text-body-secondary">· {{ t.veces }} gasto{{ t.veces|pluralize }}</span>{% endif %}
+            {% if not t.activo %}<span class="badge text-bg-secondary">No se usa</span>{% endif %}</span>
+          <a href="?editar={{ t.pk }}" class="btn btn-sm btn-outline-secondary" title="Editar"><i class="bi bi-pencil"></i></a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% empty %}<div class="alert alert-secondary">Todavía no hay tipos de gasto.</div>{% endfor %}
+  </div>
+  <div class="col-lg-5 order-1 order-lg-2">
+    <form method="post" class="card">{% csrf_token %}
+      <div class="card-header"><h3 class="card-title mb-0">{% if editar %}Editar «{{ editar.nombre }}»{% else %}Nuevo tipo de gasto{% endif %}</h3></div>
+      <div class="card-body">{{ form|crispy }}</div>
+      <div class="card-footer d-flex gap-2">
+        {% if editar %}<a href="{% url 'caja:tipos_gasto' %}" class="btn btn-outline-secondary">Cancelar</a>{% endif %}
+        <button class="btn btn-primary ms-auto"><i class="bi bi-check-lg me-1"></i>Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

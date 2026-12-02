@@ -140,9 +140,13 @@ AYUDA = {
     "caja:historial": ("Historial de cajas", "Todos los turnos de caja, abiertos y cerrados, con sus diferencias.", [
         "Filtra por cajero o estado; baja en Excel."], "6.4"),
     "caja:gastos": ("Gastos", "Todo lo que salió: de las cajas y fuera de caja (alquiler, sueldos, transferencias).", [
-        "Por motivo y en detalle, del periodo que elijas.",
+        "Por tipo, separados en fijos y variables, y en detalle, del periodo que elijas.",
+        "A un gasto sin tipo se le pone con «Ponerle tipo…» en el detalle (no cambia el dinero).",
         "«Gasto fuera de caja» para lo que no salió del cajón.",
         "Baja en Excel o imprime."], "6.7"),
+    "caja:tipos_gasto": ("Tipos de gasto", "La lista de tipos de gasto del negocio, cada uno fijo o variable.", [
+        "Fijo: se paga igual vendas mucho o poco (alquiler, internet). Variable: sube o baja con lo que vendes (gas, insumos).",
+        "Agrega los tuyos o cambia uno de fijo a variable; lo que ya no uses, desmárcalo (no se borra)."], "6.10"),
     "caja:puntos": ("Cajas y series", "Cada caja física (Caja 1, Barra) con sus propias series de boletas y facturas.", [
         "Útil si cobras en más de un lugar o tienes otro local con su serie."], "6.5"),
     # --- Mesas, cocina y delivery ---
@@ -192,9 +196,11 @@ AYUDA = {
         "Registrar pago, recordar la deuda por WhatsApp o imprimir el estado de cuenta.",
         "Saldo a favor: de devoluciones y del monedero; se usa al cobrar."], "12.3"),
     # --- Reportes ---
-    "reportes:inicio": ("Reportes", "Cómo va el negocio en el periodo: ventas, ganancia, productos, gastos, caja y control.", [
-        "Elige el periodo arriba; el índice salta a cada parte.",
-        "Excel trae todo en hojas; el botón de impresora lo imprime o guarda como PDF."], "14"),
+    "reportes:inicio": ("Reportes", "Lo principal del periodo y la lista de reportes: toca uno para abrirlo.", [
+        "Elige el periodo arriba: cada reporte lo usa.",
+        "Excel y PDF de esta página traen todo el periodo junto."], "14"),
+    "reportes:seccion": ("Reporte", "Un reporte del periodo. Arriba cambias el periodo o saltas a otro reporte.", [
+        "Su Excel trae solo lo de este reporte; la impresora lo imprime o guarda como PDF."], "14"),
     "reportes:dinero": ("Dinero del día", "Día por día: lo que entró, lo que salió y dónde quedó el dinero.", [
         "Efectivo y cada medio electrónico, gastos y retiros.",
         "Baja en Excel o imprime."], "14.2"),

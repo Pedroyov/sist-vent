@@ -109,17 +109,24 @@ class ReportesTests(TestCase):
         self.assertEqual(self.client.get(reverse("reportes:inicio")).status_code, 403)
         self.client.force_login(self.jefe)
         r = self.client.get(reverse("reportes:inicio") + "?p=hoy")
-        self.assertContains(r, "Lo más vendido")
-        self.assertContains(r, "ventas que atendió como mozo")  # restaurante: mesas activas
-        self.assertContains(r, "Deudores")       # clientes activo
-        r = self.client.get(reverse("reportes:inicio") + "?p=30d&excel=1")
+        self.assertContains(r, "Clientes y deudas")  # la lista de reportes (clientes activo)
+        self.assertContains(r, reverse("reportes:seccion", args=["mesas"]) + "?p=hoy")  # cada reporte guarda el periodo
+        sec = lambda k, q="?p=hoy": self.client.get(reverse("reportes:seccion", args=[k]) + q)
+        self.assertContains(sec("productos"), "Lo más vendido")
+        self.assertContains(sec("personal"), "ventas que atendió como mozo")  # restaurante: mesas activas
+        self.assertContains(sec("clientes"), "Deudores")
+        r = self.client.get(reverse("reportes:inicio") + "?p=30d&excel=1")  # Excel completo
         hojas = load_workbook(BytesIO(r.content)).sheetnames
         self.assertIn("Productos", hojas)
         self.assertIn("Platos quitados", hojas)
+        hojas = load_workbook(BytesIO(sec("productos", "?p=30d&excel=1").content)).sheetnames  # solo lo de ese reporte
+        self.assertIn("Productos", hojas)
+        self.assertNotIn("Platos quitados", hojas)
+        self.assertEqual(sec("raro").status_code, 404)
         Ajustes.objects.filter(pk=1).update(modulos_inactivos=["mesas", "clientes"])
-        r = self.client.get(reverse("reportes:inicio"))
-        self.assertNotContains(r, "ventas que atendió como mozo")
-        self.assertNotContains(r, "Deudores (fiado)")
+        self.assertNotContains(sec("personal", ""), "ventas que atendió como mozo")
+        self.assertNotContains(self.client.get(reverse("reportes:inicio")), "Clientes y deudas")
+        self.assertEqual(sec("clientes").status_code, 404)
 
 
 class ComparacionTests(TestCase):
@@ -174,7 +181,7 @@ class ComparacionTests(TestCase):
         self.vender([(self.gas, 2)], [{"metodo": "EFE", "monto": "6"}])
         self.vender([(self.lomo, 1)], [{"metodo": "EFE", "monto": "20"}], dias_atras=1)
         self.client.force_login(self.jefe)
-        url = reverse("reportes:inicio")
+        url = reverse("reportes:seccion", args=["comparacion"])
         r = self.client.get(url + "?p=hoy")
         self.assertContains(r, "Comparación")
         self.assertNotContains(r, "Qué preparar")  # con el periodo anterior no se sugiere qué preparar
@@ -184,7 +191,7 @@ class ComparacionTests(TestCase):
         r = self.client.get(url + f"?p=hoy&comparar=fechas&c_desde={self.hoy - timedelta(days=1)}&c_hasta={self.hoy - timedelta(days=1)}")
         self.assertContains(r, "Qué preparar")
         self.assertContains(r, "Lomo")
-        r = self.client.get(url + "?p=mes")
+        r = self.client.get(reverse("reportes:inicio") + "?p=mes")
         if self.hoy.day < 28:  # el mes aún no termina: «Si sigue así»
             self.assertContains(r, "Si sigue así")
         r = self.client.get(url + "?p=hoy&comparar=raro&excel=1")  # un valor desconocido no rompe nada

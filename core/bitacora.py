@@ -41,6 +41,7 @@ ACCIONES = {
     "caja.correccion": ("Conteo de caja corregido", "Caja"),
     "caja.reabierta": ("Caja reabierta", "Caja"),
     "caja.salida_olvidada": ("Salida agregada a una caja cerrada", "Caja"),
+    "gasto.tipo": ("Tipo de gasto cambiado", "Caja"),
     "conciliacion.diferencia": ("Conciliación con diferencia", "Caja"),
     "conciliacion.cambiada": ("Conciliación corregida", "Caja"),
     "pago.no_llego": ("Cobro electrónico que no llegó", "Caja"),

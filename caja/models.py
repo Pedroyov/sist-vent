@@ -108,6 +108,27 @@ class SesionCaja(models.Model):
         return cls.objects.filter(usuario=usuario, estado=cls.Estado.ABIERTA).first()
 
 
+class TipoGasto(models.Model):
+    """Tipos de gasto del negocio (alquiler, luz, gas, insumos…), cada uno fijo o variable. La lista la edita el negocio."""
+
+    class Clase(models.TextChoices):
+        FIJO = "FIJ", "Fijo"
+        VARIABLE = "VAR", "Variable"
+
+    nombre = models.CharField(max_length=60, unique=True)
+    clase = models.CharField("fijo o variable", max_length=3, choices=Clase.choices, default=Clase.VARIABLE)
+    activo = models.BooleanField("se usa", default=True)
+    orden = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "tipo de gasto"
+        verbose_name_plural = "tipos de gasto"
+        ordering = ["clase", "orden", "nombre"]
+
+    def __str__(self):
+        return self.nombre
+
+
 class MovimientoCaja(models.Model):
     """Dinero que entra o sale del cajón sin ser una venta: pago a proveedor, gastos, sencillo, retiro del dueño…"""
 
@@ -143,6 +164,8 @@ class MovimientoCaja(models.Model):
                                help_text="Pago de una compra registrada (módulo Compras).")
     persona = models.ForeignKey("personal.Persona", on_delete=models.SET_NULL, null=True, blank=True, related_name="pagos",
                                 verbose_name="a quién", help_text="Pagos y adelantos al personal (función «Pagos al personal»).")
+    tipo_gasto = models.ForeignKey(TipoGasto, on_delete=models.PROTECT, null=True, blank=True, related_name="gastos",
+                                   verbose_name="tipo de gasto")
 
     class Meta:
         verbose_name = "movimiento de caja"
@@ -157,6 +180,22 @@ class MovimientoCaja(models.Model):
     def motivo(self):
         """El motivo sin la explicación entre paréntesis: «Gasto del local»."""
         return self.get_categoria_display().split(" (")[0]
+
+    @property
+    def clase(self):
+        """Fijo o variable, para separar los gastos. Vacío = sin tipo (o no es un gasto del negocio)."""
+        C = self.Categoria
+        if self.tipo_gasto_id:
+            return self.tipo_gasto.clase
+        if self.categoria == C.PERSONAL:
+            return TipoGasto.Clase.FIJO  # sueldos y adelantos al personal
+        if self.categoria == C.DEVOLUCION:
+            return TipoGasto.Clase.VARIABLE
+        return ""
+
+    @property
+    def clase_texto(self):
+        return TipoGasto.Clase(self.clase).label if self.clase else ("" if self.categoria == self.Categoria.PROVEEDOR else "Sin tipo")
 
     @property
     def fuera_de_caja(self):

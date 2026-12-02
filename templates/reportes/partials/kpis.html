@@ -1,0 +1,15 @@
+{% load sis %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="small-box text-bg-success mb-0 h-100 kpi"><div class="inner"><h3>{{ r.total|soles }}</h3>
+    <p class="mb-0">Vendido{% if r.variacion is not None %} · <span class="fw-bold">{% if r.variacion >= 0 %}▲ +{% else %}▼ {% endif %}{{ r.variacion }}%</span>{% endif %}</p>
+    <div class="small opacity-75">{% if comparar == "anio" %}el año pasado{% else %}antes{% endif %}: {{ r.anterior.total|soles }}{% if r.devuelto %} · devoluciones −{{ r.devuelto|soles }}{% endif %}</div>
+    {% if proyeccion %}<div class="small fw-semibold mt-1"><i class="bi bi-graph-up"></i> Si sigue así: {{ proyeccion.total|soles }} al cierre</div>{% endif %}</div><i class="small-box-icon bi bi-cash-stack"></i></div></div>
+  <div class="col-6 col-lg-3"><div class="small-box text-bg-primary mb-0 h-100 kpi"><div class="inner"><h3>{{ r.n }}</h3><p class="mb-0">Ventas · {{ r.promedio|soles }} c/u</p>
+    <div class="small opacity-75">{{ r.por_dia|soles }} por día</div></div><i class="small-box-icon bi bi-receipt"></i></div></div>
+  {% if ver_costos %}<div class="col-6 col-lg-3"><div class="small-box text-bg-info mb-0 h-100 kpi"><div class="inner"><h3>{{ r.ganancia|soles }}</h3>
+    <p class="mb-0">Ganancia aprox.</p><div class="small opacity-75">{% if r.sin_costo %}hay productos sin costo{% else %}precio − costo{% endif %}</div></div><i class="small-box-icon bi bi-graph-up-arrow"></i></div></div>{% endif %}
+  <div class="col-6 col-lg-3"><div class="card h-100 mb-0"><ul class="list-group list-group-flush small">
+    {% for m in r.metodos %}<li class="list-group-item d-flex py-1"><span>{{ m.metodo }}</span><span class="ms-auto fw-semibold">{{ m.total|soles }}</span></li>
+    {% empty %}<li class="list-group-item text-body-secondary">Sin ventas</li>{% endfor %}
+  </ul></div></div>
+</div>

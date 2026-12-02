@@ -205,3 +205,19 @@ document.addEventListener("htmx:beforeSwap", function (e) {
   barra.addEventListener("click", guardar);
   window.addEventListener("pagehide", guardar);
 })();
+
+/* Campo que solo se muestra según otro: data-mostrar-si="categoria:GAS,OTR" (el campo «categoria» del mismo formulario
+   vale GAS u OTR). Oculta todo su bloque (etiqueta incluida); el valor se sigue enviando y el servidor decide. */
+(function () {
+  function iniciar(el) {
+    var partes = el.dataset.mostrarSi.split(":"), form = el.form, valores = (partes[1] || "").split(",");
+    var otro = form && form.elements[partes[0]];
+    if (!otro) return;
+    var bloque = el.closest(".mb-3") || el.parentNode;
+    function ver() { bloque.classList.toggle("d-none", valores.indexOf(otro.value) < 0); }
+    otro.addEventListener("change", ver);
+    ver();
+  }
+  function todos() { document.querySelectorAll("[data-mostrar-si]").forEach(iniciar); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", todos); else todos();
+})();

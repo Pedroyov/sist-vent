@@ -189,10 +189,10 @@ class ConexionesTests(Base):
         self.arroz.producto.stock_minimo = D("50")  # 16 en stock: queda por reponer
         self.arroz.producto.save()
         self.client.force_login(self.jefe)
-        r = self.client.get(reverse("reportes:inicio") + "?p=hoy")
-        self.assertContains(r, 'id="compras"')
+        r = self.client.get(reverse("reportes:seccion", args=["compras"]) + "?p=hoy")
+        self.assertContains(r, 'Registro de compras')
         self.assertEqual((r.context["compras"]["total"], r.context["compras"]["deuda"]), (D("34"), D("34")))
-        libro = load_workbook(BytesIO(self.client.get(reverse("reportes:inicio") + "?p=hoy&excel=1").content))
+        libro = load_workbook(BytesIO(self.client.get(reverse("reportes:seccion", args=["compras"]) + "?p=hoy&excel=1").content))
         self.assertIn("Registro de compras", libro.sheetnames)
         fila = [c.value for c in libro["Registro de compras"][2]]
         self.assertEqual((fila[1], fila[2], fila[3], fila[8], fila[9], fila[12]), ("Factura", "F001", "7", 34, "Crédito", 34))

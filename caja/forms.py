@@ -64,7 +64,7 @@ class MovimientoForm(forms.ModelForm):
 
     class Meta:
         model = MovimientoCaja
-        fields = ["categoria", "persona", "monto", "concepto"]
+        fields = ["categoria", "tipo_gasto", "persona", "monto", "concepto"]
         widgets = {"monto": forms.NumberInput(attrs={**DINERO, "autofocus": True})}
 
     def __init__(self, *args, tipo=MovimientoCaja.Tipo.EGRESO, **kwargs):
@@ -78,10 +78,21 @@ class MovimientoForm(forms.ModelForm):
         else:
             opciones = self.EGRESOS
         self.fields["categoria"].choices = [(c.value, c.label) for c in opciones]
+        if tipo == MovimientoCaja.Tipo.EGRESO:  # gastos: de qué tipo (fijo o variable); vacío = sin tipo
+            from .models import TipoGasto
+
+            t = self.fields["tipo_gasto"]
+            t.queryset = TipoGasto.objects.filter(activo=True)
+            t.label_from_instance = lambda x: f"{x.nombre} ({x.get_clase_display().lower()})"
+            t.empty_label = "Sin tipo"
+            t.required = False
+            t.widget.attrs["data-mostrar-si"] = "categoria:GAS,OTR"
+        else:
+            del self.fields["tipo_gasto"]
         if tipo == MovimientoCaja.Tipo.EGRESO and Ajustes.cargar().usa_pagos:
             self.fields["persona"].queryset = Persona.objects.filter(activo=True)
             self.fields["persona"].empty_label = "—"
-            self.fields["persona"].help_text = "Solo para «Pago o adelanto a personal»."
+            self.fields["persona"].widget.attrs["data-mostrar-si"] = "categoria:PER"
         else:
             del self.fields["persona"]
 
@@ -101,7 +112,7 @@ class GastoForm(MovimientoForm):
     dia = forms.DateField(label="Fecha", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
 
     class Meta(MovimientoForm.Meta):
-        fields = ["categoria", "persona", "monto", "concepto"]
+        fields = ["categoria", "tipo_gasto", "persona", "monto", "concepto"]
 
     EGRESOS = [MovimientoCaja.Categoria.PROVEEDOR, MovimientoCaja.Categoria.GASTO, MovimientoCaja.Categoria.PERSONAL,
                MovimientoCaja.Categoria.DEVOLUCION, MovimientoCaja.Categoria.OTRO]
@@ -127,3 +138,15 @@ class CerrarForm(forms.Form):
 
     nota = forms.CharField(label="Nota del cierre", max_length=300, required=False,
                            widget=forms.TextInput(attrs={"placeholder": "Ej.: faltan S/ 2, se dio mal un vuelto"}))
+
+
+class TipoGastoForm(forms.ModelForm):
+    class Meta:
+        from .models import TipoGasto
+
+        model = TipoGasto
+        fields = ["nombre", "clase", "activo"]
+        widgets = {"nombre": forms.TextInput(attrs={"placeholder": "Ej.: Gas"})}
+
+    def clean_nombre(self):
+        return " ".join(self.cleaned_data["nombre"].split())

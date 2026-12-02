@@ -23,7 +23,9 @@
     {% if proyeccion %}<tr><td>Si sigue así, al cierre del periodo</td><td class="r">{{ proyeccion.total|soles }}</td></tr>{% endif %}
     {% if ver_costos %}<tr><td>Ganancia aproximada de las ventas</td><td class="r">{{ r.ganancia|soles }}</td></tr>{% endif %}
     {% if gastos %}
-    <tr><td>Gastos (sin proveedores)</td><td class="r">− {{ gastos.operativos|soles }}</td></tr>
+    {% if gastos.variables %}<tr><td>Gastos variables</td><td class="r">− {{ gastos.variables|soles }}</td></tr>{% endif %}
+    {% if gastos.fijos %}<tr><td>Gastos fijos</td><td class="r">− {{ gastos.fijos|soles }}</td></tr>{% endif %}
+    {% if gastos.sin_tipo %}<tr><td>Gastos sin tipo</td><td class="r">− {{ gastos.sin_tipo|soles }}</td></tr>{% endif %}
     {% if ver_costos %}<tr><td><strong>Ganancia real</strong></td><td class="r"><strong>{{ gastos.ganancia_real|soles }}</strong></td></tr>{% endif %}
     {% if gastos.proveedores %}<tr><td>Pagos a proveedores (mercadería)</td><td class="r">{{ gastos.proveedores|soles }}</td></tr>{% endif %}
     {% if gastos.retiros %}<tr><td>Retiros del dueño</td><td class="r">{{ gastos.retiros|soles }}</td></tr>{% endif %}
@@ -76,11 +78,11 @@
 {% endif %}
 
 {% if gastos.filas %}
-<h2>Gastos por motivo</h2>
+<h2>Gastos por tipo</h2>
 <table class="tabla">
-  <thead><tr><th>Motivo</th><th class="r">Veces</th><th class="r">Total</th></tr></thead>
-  <tbody>{% for f in gastos.filas %}<tr><td>{{ f.etiqueta }}</td><td class="r">{{ f.n }}</td><td class="r">{{ f.total|monto }}</td></tr>{% endfor %}</tbody>
-  <tfoot><tr><td colspan="2">Total</td><td class="r">{{ gastos.total|soles }}</td></tr></tfoot>
+  <thead><tr><th>Tipo</th><th>Fijo o variable</th><th class="r">Veces</th><th class="r">Total</th></tr></thead>
+  <tbody>{% for f in gastos.filas %}<tr><td>{{ f.etiqueta }}</td><td>{{ f.clase_txt }}</td><td class="r">{{ f.n }}</td><td class="r">{{ f.total|monto }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><td colspan="3">Total</td><td class="r">{{ gastos.total|soles }}</td></tr></tfoot>
 </table>
 {% endif %}
 <p class="nota">La ganancia aproximada resta el costo de lo vendido; la ganancia real resta además los gastos del periodo. Lo pagado a proveedores por mercadería no se resta otra vez.</p>

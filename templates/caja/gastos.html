@@ -23,22 +23,24 @@
 <div class="row g-3 mb-3">
   <div class="col-lg-5">
     <div class="card h-100 mb-0">
-      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-wallet2 me-1"></i> Por motivo</h3></div>
+      <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0"><i class="bi bi-wallet2 me-1"></i> Por tipo</h3>
+        <a href="{% url 'caja:tipos_gasto' %}" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-tags me-1"></i>Tipos de gasto</a></div>
       {% if g.filas %}
       <ul class="list-group list-group-flush">
-        {% for f in g.filas %}
-        <li class="list-group-item">
-          <a href="{% if f.categoria == 'CSP' %}{% url 'compras:lista' %}{% else %}?{{ filtro|urlencode }}&motivo={{ f.categoria }}{% endif %}" class="d-flex text-reset text-decoration-none"><span>{{ f.etiqueta }} <span class="small text-body-secondary">({{ f.n }})</span></span><span class="ms-auto fw-semibold">{{ f.total|soles }}</span></a>
-          <div class="progress mt-1" style="height: .35rem"><div class="progress-bar bg-danger" style="width: {{ f.pct }}%"></div></div>
-        </li>
+        {% for gr in g.grupos %}
+        <li class="list-group-item bg-body-tertiary d-flex fw-semibold small text-uppercase"><span>{{ gr.titulo }}</span><span class="ms-auto">{{ gr.total|soles }}</span></li>
+        {% for f in gr.filas %}{% include "caja/partials/fila_gasto.html" %}{% endfor %}
         {% endfor %}
-        <li class="list-group-item d-flex fw-bold"><span>Total gastos</span><span class="ms-auto text-danger">{{ g.total|soles }}</span></li>
+        {% for f in g.filas %}{% if f.categoria == "PRO" %}
+        <li class="list-group-item bg-body-tertiary small text-uppercase fw-semibold">Mercadería (no es gasto del periodo)</li>
+        {% include "caja/partials/fila_gasto.html" %}{% endif %}{% endfor %}
+        <li class="list-group-item d-flex fw-bold"><span>Total que salió</span><span class="ms-auto text-danger">{{ g.total|soles }}</span></li>
       </ul>
       {% else %}<div class="card-body small text-body-secondary">Sin gastos en el periodo.</div>{% endif %}
       <div class="card-footer small text-body-secondary">
         {% if g.fuera %}{{ g.fuera|soles }} se pagaron fuera de caja.<br>{% endif %}
         {% if g.retiros %}Retiros del dueño: {{ g.retiros|soles }} (no son gasto).<br>{% endif %}
-        La ganancia real está en <a href="{% url 'reportes:inicio' %}?{{ filtro|urlencode }}#gastos">Reportes</a>.
+        La ganancia real está en <a href="{% url 'reportes:seccion' 'ganancia' %}?{{ filtro|urlencode }}">Reportes → Gastos y ganancia</a>.
       </div>
     </div>
   </div>
@@ -50,6 +52,7 @@
           {% for k, v in filtro.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
           <select name="motivo" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">Todos los motivos</option>
             {% for v, t in motivos %}<option value="{{ v }}" {% if motivo == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+          {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
         </form>
       </div>
       {% if pagina.object_list %}
@@ -59,10 +62,16 @@
           <tr>
             <td class="ps-3 small text-nowrap">{{ m.fecha|date:"d/m" }}<div class="text-body-secondary">{{ m.fecha|date:"H:i" }}</div></td>
             <td>{% if m.anulado %}<s class="text-body-secondary">{{ m.concepto }}</s> <span class="badge text-bg-secondary">Anulado</span>{% else %}{{ m.concepto }}{% endif %}{% if m.persona %} <span class="badge text-bg-light border">{{ m.persona }}</span>{% endif %}
-              <div class="small text-body-secondary">{{ m.motivo }} ·
+              <div class="small text-body-secondary">{{ m.motivo }}{% if m.tipo_gasto and not m.es_gasto %} · {{ m.tipo_gasto }}{% endif %} ·
                 {% if m.sesion %}<a href="{% url 'caja:sesion' m.sesion_id %}">Caja {{ m.sesion.numero }}</a>{% else %}fuera de caja{% endif %} · {{ m.usuario|nombre }}
                 {% if m.anulado %}<br>Anulado por {{ m.anulado_por|nombre }} el {{ m.anulado_en|date:"d/m H:i" }}: {{ m.motivo_anulacion }}
-                {% elif not m.es_gasto %}· <span class="text-warning-emphasis">no es gasto</span>{% endif %}</div></td>
+                {% elif not m.es_gasto %}· <span class="text-warning-emphasis">no es gasto</span>{% endif %}</div>
+              {% if m.categoria in con_tipo and m.es_gasto %}<form method="post" action="{% url 'caja:gasto_tipo' m.pk %}" class="mt-1">{% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <select name="tipo_gasto" class="form-select form-select-sm py-0" style="max-width: 13rem" onchange="this.form.submit()" aria-label="Tipo de gasto">
+                  <option value="">{% if m.tipo_gasto %}Quitar el tipo{% else %}Ponerle tipo…{% endif %}</option>
+                  {% for t in tipos %}<option value="{{ t.pk }}" {% if t.pk == m.tipo_gasto_id %}selected{% endif %}>{{ t.nombre }} ({{ t.get_clase_display|lower }})</option>{% endfor %}
+                </select></form>{% endif %}</td>
             <td class="text-end text-nowrap fw-semibold">{{ m.monto|soles }}</td>
             <td class="pe-3 text-end">{% if not m.sesion and not m.anulado %}
               <form method="post" action="{% url 'caja:gasto_anular' m.pk %}" onsubmit="var x = prompt('¿Por qué se anula este gasto?'); if (!x) return false; this.motivo.value = x;">{% csrf_token %}

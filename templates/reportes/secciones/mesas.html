@@ -1,0 +1,39 @@
+{% load sis %}
+{% if con_mesas %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card mb-0 h-100"><div class="card-body"><div class="small text-body-secondary">Mesas atendidas</div><div class="fs-3 fw-bold">{{ mesas.atenciones }}</div><div class="small">{{ mesas.para_llevar }} para llevar</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card mb-0 h-100"><div class="card-body"><div class="small text-body-secondary">Personas atendidas</div><div class="fs-3 fw-bold">{{ mesas.personas }}</div><div class="small">{{ mesas.por_persona|soles }} por persona</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card mb-0 h-100"><div class="card-body"><div class="small text-body-secondary">Tiempo promedio en mesa</div><div class="fs-3 fw-bold">{% if mesas.minutos_promedio is not None %}{{ mesas.minutos_promedio }} min{% else %}—{% endif %}</div><div class="small">de que se sientan a que pagan</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card mb-0 h-100 {% if mesas.quitados %}border-danger{% endif %}"><div class="card-body"><div class="small text-body-secondary">Platos quitados tras enviarse</div><div class="fs-3 fw-bold {% if mesas.quitados %}text-danger{% endif %}">{{ mesas.quitados|length }}</div><div class="small">{{ mesas.quitados_valor|soles }} que no se cobraron</div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-{% if mesas.quitados %}6{% else %}12{% endif %}"><div class="card h-100 mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-grid-3x3-gap me-1"></i> Por mesa</h3></div>
+    <ul class="list-group list-group-flush">{% for f in mesas.por_mesa|slice:":12" %}<li class="list-group-item py-2"><div class="d-flex small"><span>Mesa {{ f.etiqueta }} <span class="text-body-secondary">({{ f.cuentas }})</span></span><span class="ms-auto fw-semibold">{{ f.total|soles }}</span></div>
+      <div class="hbarra mt-1"><div style="width: {{ f.pct|stringformat:'.1f' }}%"></div></div></li>{% empty %}<li class="list-group-item small text-body-secondary">Sin mesas cobradas.</li>{% endfor %}</ul>
+  </div></div>
+  {% if mesas.quitados %}<div class="col-lg-6"><div class="card card-outline card-danger h-100 mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-x-octagon me-1"></i> Platos quitados (ya estaban en cocina)</h3></div>
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0"><tbody>{% for i in mesas.quitados|slice:":15" %}<tr>
+      <td class="ps-3 small text-nowrap">{{ i.creado|date:"d/m H:i" }}</td>
+      <td>{{ i.cantidad|cantidad }} × {{ i.descripcion }}<div class="small text-body-secondary">{{ i.cuenta.titulo }} · {{ i.motivo_anulacion }} · quitó {{ i.anulado_por|nombre }}</div></td>
+      <td class="text-end pe-3 text-danger text-nowrap">{{ i.subtotal|soles }}</td></tr>{% endfor %}</tbody></table></div>
+  </div></div>{% endif %}
+</div>
+{% endif %}
+{% if con_delivery or mesas.delivery.n %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-5"><div class="card h-100 mb-0"><div class="card-body">
+    <div class="small text-body-secondary"><i class="bi bi-scooter me-1"></i>Delivery</div>
+    <div class="fs-3 fw-bold">{{ mesas.delivery.n }} pedido{{ mesas.delivery.n|pluralize }}</div>
+    <div class="small">{{ mesas.delivery.consumo|soles }} en {% if con_mesas %}comida{% else %}productos{% endif %} · <strong>{{ mesas.delivery.envios|soles }}</strong> en envíos</div>
+    {% if mesas.delivery.minutos_promedio is not None %}<div class="small text-body-secondary">{{ mesas.delivery.minutos_promedio }} min en promedio desde el pedido hasta la entrega</div>{% endif %}
+  </div></div></div>
+  <div class="col-lg-7"><div class="card h-100 mb-0">
+    <div class="card-header"><h3 class="card-title mb-0">Por repartidor</h3></div>
+    <ul class="list-group list-group-flush">{% for f in mesas.delivery.repartidores %}<li class="list-group-item py-2"><div class="d-flex small"><span>{{ f.etiqueta }}</span>
+      <span class="ms-auto">{% if f.minutos is not None %}<span class="text-body-secondary me-2">{{ f.minutos }} min</span>{% endif %}<strong>{{ f.total }}</strong> entrega{{ f.total|pluralize }}</span></div>
+      <div class="hbarra mt-1"><div style="width: {{ f.pct|stringformat:'.1f' }}%"></div></div></li>{% empty %}<li class="list-group-item small text-body-secondary">Sin deliverys en el periodo.</li>{% endfor %}</ul>
+  </div></div>
+</div>
+{% endif %}

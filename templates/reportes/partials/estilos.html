@@ -1,0 +1,16 @@
+<style>
+  .indice { position: sticky; top: 0; z-index: 5; }
+  .indice .nav-link { white-space: nowrap; padding: .3rem .7rem; }
+  .vbarras { display: flex; align-items: flex-end; gap: 3px; height: 180px; padding-top: 1.2rem; }
+  .vbarras .col-b { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .vbarras .b { width: 100%; max-width: 46px; background: var(--bs-primary); border-radius: 4px 4px 0 0; min-height: 1px; position: relative; }
+  .vbarras .b:hover { background: var(--bs-primary-text-emphasis); }
+  .vbarras .b .v { position: absolute; top: -1.15rem; left: 50%; transform: translateX(-50%); font-size: .68rem; white-space: nowrap; color: var(--bs-secondary-color); }
+  .vbarras .e { font-size: .68rem; color: var(--bs-secondary-color); margin-top: .25rem; white-space: nowrap; overflow: hidden; text-overflow: clip; max-width: 100%; }
+  .vbarras.muchas .b .v { display: none; }
+  .hbarra { height: .5rem; background: var(--bs-tertiary-bg); border-radius: 1rem; overflow: hidden; }
+  .hbarra > div { height: 100%; background: var(--bs-primary); border-radius: 1rem; }
+  .kpi h3 { font-size: clamp(1.2rem, 3.5vw, 1.8rem); }
+  section { scroll-margin-top: 4rem; }
+  @media print { .indice, .no-print { display: none !important; } .card { break-inside: avoid; } }
+</style>

@@ -99,10 +99,10 @@ class PersonalTests(Base):
     def test_reportes_muestra_la_seccion_personal(self):
         registrar_venta(self.cajero, [{"variante": self.polo.pk, "cantidad": "1"}], [{"metodo": "EFE", "monto": "50"}])
         self.client.force_login(self.jefe)
-        resp = self.client.get(reverse("reportes:inicio"))
+        resp = self.client.get(reverse("reportes:seccion", args=["personal"]))
         self.assertContains(resp, "Cobró en caja")
         self.assertNotContains(resp, "Comisiones a pagar")
-        self.assertEqual(self.client.get(reverse("reportes:inicio"), {"excel": 1}).status_code, 200)
+        self.assertEqual(self.client.get(reverse("reportes:seccion", args=["personal"]), {"excel": 1}).status_code, 200)
 
 
 class CobrosTests(Base):
@@ -127,7 +127,7 @@ class CobrosTests(Base):
         self.assertEqual(luis["cobro"], D("200"))
         self.assertTrue(rp["ver"]["cuotas"] and rp["ver"]["deudas"])
         self.client.force_login(self.jefe)
-        self.assertContains(self.client.get(reverse("reportes:inicio")), "pago de deuda")
+        self.assertContains(self.client.get(reverse("reportes:seccion", args=["personal"])), "pago de deuda")
 
 
 class PagosTests(Base):
@@ -182,7 +182,7 @@ class PagosTests(Base):
         self.client.force_login(self.jefe)
         r = self.client.get(reverse("personal:pagos"))
         self.assertContains(r, "Pagó fuera de caja")
-        self.assertContains(self.client.get(reverse("reportes:inicio")), "Pagos al personal")
+        self.assertContains(self.client.get(reverse("reportes:seccion", args=["personal"])), "Pagos al personal")
         # la ficha pide el sueldo solo con la función encendida
         self.client.post(reverse("personal:persona", args=[self.ana.pk]),
                          {"nombre": "Ana", "color": "#0d6efd", "orden": 0, "activo": "on", "comision": "10", "sueldo": "1200", "sueldo_cada": "QUI"})

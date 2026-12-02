@@ -1,0 +1,57 @@
+{% load sis %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-6"><div class="card h-100 mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-safe2 me-1"></i> Diferencias de caja</h3></div>
+    {% if cajas.filas %}<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th class="ps-3">Cajero</th><th class="text-end">Cierres</th><th class="text-end">Faltante</th><th class="text-end pe-3">Sobrante</th></tr></thead>
+      <tbody>{% for f in cajas.filas %}<tr><td class="ps-3">{{ f.etiqueta }}</td><td class="text-end">{{ f.cajas }}{% if f.con_diferencia %} <span class="small text-body-secondary">({{ f.con_diferencia }} con dif.)</span>{% endif %}</td>
+        <td class="text-end {% if f.faltante %}text-danger fw-semibold{% endif %}">{{ f.faltante|soles }}</td><td class="text-end pe-3">{{ f.sobrante|soles }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="card-body small text-body-secondary">No se cerraron cajas en el periodo.</div>{% endif %}
+  </div></div>
+  <div class="col-lg-6"><div class="card h-100 mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-x-circle me-1"></i> Ventas anuladas <small class="text-body-secondary">{{ r.anuladas }} · {{ r.anuladas_monto|soles }}</small></h3></div>
+    {% if anuladas %}<div class="table-responsive"><table class="table table-sm align-middle mb-0"><tbody>{% for v in anuladas|slice:":10" %}<tr>
+      <td class="ps-3"><a href="{% url 'ventas:ticket' v.pk %}">{{ v.numero_str }}</a><div class="small text-body-secondary">{{ v.fecha|date:"d/m H:i" }}</div></td>
+      <td class="small">{{ v.motivo_anulacion }}<div class="text-body-secondary">anuló {{ v.anulada_por|nombre }}</div></td><td class="text-end pe-3">{{ v.total|soles }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="card-body small text-body-secondary">Ninguna venta anulada.</div>{% endif %}
+  </div></div>
+  {% if rendiciones %}
+  <div class="col-12"><div class="card mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-scooter me-1"></i> Repartidores que rindieron de menos o de más</h3></div>
+    <ul class="list-group list-group-flush small">
+      {% for r in rendiciones %}<li class="list-group-item d-flex align-items-center gap-2"><span class="text-body-secondary">{{ r.fecha|date:"d/m H:i" }}</span>
+        <span class="flex-grow-1">{{ r.nombre }} <span class="text-body-secondary">· debía {{ r.efectivo_esperado|soles }}, entregó {{ r.efectivo_recibido|soles }} · recibió {{ r.usuario|nombre }}</span></span>
+        <strong class="{% if r.diferencia < 0 %}text-danger{% else %}text-warning-emphasis{% endif %}">{{ r.diferencia|soles }}</strong></li>{% endfor %}
+    </ul>
+  </div></div>
+  {% endif %}
+  {% if conciliacion.hay %}
+  <div class="col-12"><div class="card mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-bank me-1"></i> Yape, Plin, tarjeta y transferencias frente al banco
+      {% if conciliacion.diferencia %}<small class="text-danger">diferencia {{ conciliacion.diferencia|soles }}</small>{% else %}<small class="text-success">cuadra</small>{% endif %}</h3>
+      {% if P.ventas_conciliar %}<a href="{% url 'ventas:conciliar' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}" class="small ms-auto">Conciliar</a>{% endif %}</div>
+    <ul class="list-group list-group-flush">
+      {% for f in conciliacion.por_metodo %}<li class="list-group-item d-flex align-items-center gap-2"><span class="flex-grow-1">{{ f.nombre }} <span class="small text-body-secondary">{{ f.n }} día{{ f.n|pluralize }} · banco {{ f.banco|soles }}</span></span>
+        <span class="{% if f.dif < 0 %}text-danger fw-semibold{% elif f.dif > 0 %}text-warning-emphasis{% else %}text-success{% endif %}">{% if f.dif %}{{ f.dif|soles }}{% else %}<i class="bi bi-check-lg"></i>{% endif %}</span></li>{% endfor %}
+      {% for f in conciliacion.por_cajero %}<li class="list-group-item d-flex align-items-center gap-2 list-group-item-danger"><span class="flex-grow-1"><i class="bi bi-x-circle me-1"></i>No llegaron: cobró {{ f.etiqueta }} <span class="small">({{ f.n }})</span></span><strong>{{ f.total|soles }}</strong></li>{% endfor %}
+    </ul>
+  </div></div>
+  {% endif %}
+  <div class="col-12"><div class="card mb-0">
+    <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-gift me-1"></i> Cortesías y descuentos
+      <small class="text-body-secondary">{{ rebajas.cortesias|length }} cortesía{{ rebajas.cortesias|length|pluralize }} · {{ rebajas.valor_cortesias|soles }} &nbsp;|&nbsp; {{ rebajas.descuentos|length }} descuento{{ rebajas.descuentos|length|pluralize }} · {{ rebajas.valor_descuentos|soles }}{% if rebajas.promociones %} &nbsp;|&nbsp; promociones · {{ rebajas.valor_promociones|soles }}{% endif %}</small></h3></div>
+    {% if rebajas.promociones %}<ul class="list-group list-group-flush small">{% for p in rebajas.promociones %}<li class="list-group-item d-flex flex-wrap gap-2"><span><span class="badge text-bg-info">Promo</span> {{ p.nombre }}</span><span class="text-body-secondary">{{ p.ventas }} venta{{ p.ventas|pluralize }} · vendido {{ p.vendido|soles }}</span><span class="ms-auto fw-semibold">−{{ p.rebajado|soles }}</span></li>{% endfor %}</ul>{% endif %}
+    {% if rebajas.cortesias or rebajas.descuentos %}
+    {% if rebajas.motivos %}<div class="card-body py-2 small d-flex flex-wrap gap-2">{% for m in rebajas.motivos %}<span class="badge text-bg-light border">{{ m.etiqueta }}: {{ m.veces }} · {{ m.valor|soles }}</span>{% endfor %}</div>{% endif %}
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th class="ps-3">Venta</th><th>Qué</th><th>Motivo</th><th>Atendió / autorizó</th><th class="text-end pe-3">Valor</th></tr></thead><tbody>
+      {% for i in rebajas.cortesias|slice:":15" %}<tr><td class="ps-3 text-nowrap"><a href="{% url 'ventas:ticket' i.venta.pk %}">{{ i.venta.numero_str }}</a><div class="small text-body-secondary">{{ i.venta.fecha|date:"d/m H:i" }}</div></td>
+        <td><span class="badge text-bg-success">Cortesía</span> {{ i.cantidad|cantidad }} × {{ i.descripcion }}</td><td class="small">{{ i.cortesia_motivo }}</td>
+        <td class="small">{{ i.venta.atendio|default:i.venta.usuario|nombre }}<div class="text-body-secondary">{% if i.cortesia_por %}autorizó {{ i.cortesia_por|nombre }}{% endif %}</div></td>
+        <td class="text-end pe-3">{{ i.valor|soles }}</td></tr>{% endfor %}
+      {% for v in rebajas.descuentos|slice:":15" %}<tr><td class="ps-3 text-nowrap"><a href="{% url 'ventas:ticket' v.pk %}">{{ v.numero_str }}</a><div class="small text-body-secondary">{{ v.fecha|date:"d/m H:i" }}</div></td>
+        <td><span class="badge text-bg-warning">Descuento</span> sobre {{ v.subtotal|soles }}</td><td class="small">{{ v.descuento_motivo|default:"—" }}</td>
+        <td class="small">{{ v.atendio|default:v.usuario|nombre }}<div class="text-body-secondary">{% if v.descuento_por %}autorizó {{ v.descuento_por|nombre }}{% endif %}</div></td>
+        <td class="text-end pe-3">{{ v.descuento|soles }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% elif not rebajas.promociones %}<div class="card-body small text-body-secondary">No se dieron cortesías ni descuentos en el periodo.</div>{% endif %}
+  </div></div>
+</div>

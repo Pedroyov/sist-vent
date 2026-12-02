@@ -128,4 +128,4 @@ class PromocionesTests(TestCase):
         self.assertEqual((r.json()["subtotal"], r.json()["lineas"][0]["desc"]), ("4.00", "4.00"))
         v = self.vender([(self.chicha, 2)], "4.00")
         self.assertContains(self.client.get(reverse("ventas:ticket", args=[v.pk])), "PROMO 2×1")
-        self.assertContains(self.client.get(reverse("reportes:inicio")), "2×1 chicha")
+        self.assertContains(self.client.get(reverse("reportes:seccion", args=["control"])), "2×1 chicha")

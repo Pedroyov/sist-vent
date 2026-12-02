@@ -1,4 +1,4 @@
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.http import content_disposition_header
@@ -27,69 +27,51 @@ def _comparar(request, desde, hasta, atajo):
     return modo, d0, d1
 
 
-def _datos(request):
+# Cada reporte del periodo es una página propia (Reportes muestra la lista). (clave, título, ícono, de qué trata).
+SECCIONES = [
+    ("comparacion", "Comparación", "bi-arrow-left-right", "Frente al periodo anterior o al año pasado, qué subió y qué preparar"),
+    ("tiempo", "Días y horas", "bi-calendar3", "Ventas por día o mes, horas punta y día de la semana"),
+    ("productos", "Productos", "bi-trophy", "Lo más vendido, por categoría, lo que no se vende y los adicionales"),
+    ("ganancia", "Gastos y ganancia", "bi-piggy-bank", "Costo de lo vendido, gastos fijos y variables, y lo que queda"),
+    ("compras", "Compras", "bi-truck", "Por proveedor, registro de compras y lo que se debe"),
+    ("personal", "Personal", "bi-person-vcard", "Quién cobró, vendió o atendió, comisiones y pagos"),
+    ("mesas", "Mesas y delivery", "bi-grid-3x3-gap", "Por mesa, platos quitados y repartidores"),
+    ("inventario", "Inventario", "bi-box-seam", "Lo que vale el stock y las salidas"),
+    ("clientes", "Clientes y deudas", "bi-journal-text", "Quién debe, cuánto y desde cuándo, y quién no volvió"),
+    ("control", "Control", "bi-shield-check", "Diferencias de caja, anuladas, cortesías y bancos"),
+    ("impuestos", "IGV y adelantos", "bi-receipt-cutoff", "IGV del periodo y adelantos de pedidos por entregar"),
+]
+CLAVES = [c[0] for c in SECCIONES]
+
+
+def _visibles(request, d):
+    """Las secciones que tienen sentido con los módulos encendidos."""
+    u = request.user
+    from compras.models import Compra
+
+    ver = {"comparacion": True, "tiempo": True, "personal": True, "control": True,
+           "productos": d["con_productos"], "inventario": d["con_productos"], "ganancia": d["con_caja"] or d["ver_costos"],
+           "compras": modulo_activo(u, "compras") or Compra.objects.filter(fecha__gte=d["desde"], fecha__lte=d["hasta"]).exists(),
+           "mesas": d["con_mesas"] or d["con_delivery"], "clientes": d["con_clientes"],
+           "impuestos": any(modulo_activo(u, m) for m in ("facturacion", "pedidos", "ordenes"))}
+    return [x for x in SECCIONES if ver[x[0]]]
+
+
+def _datos(request, solo=None):
+    """Los datos del periodo. `solo` = las secciones que se van a mostrar (None = todas: Excel completo y hoja A4)."""
+    quiere = (lambda k: True) if solo is None else (lambda k: k in solo)
     desde, hasta, atajo = s.periodo(request)
     modo, d0, d1 = _comparar(request, desde, hasta, atajo)
-    fechas, mensual = s.por_fecha(desde, hasta)
     hoy = timezone.localdate()
     d = {
         "desde": desde, "hasta": hasta, "atajo": atajo, "atajos": s.ATAJOS,
         "especiales": [(k, n, s.especial_cercana(k, hoy)) for k, n in s.FECHAS_ESPECIALES],
-        "comparar": modo, "opciones_comparar": s.COMPARAR, "cmp": s.comparacion(desde, hasta, d0, d1),
-        "r": s.resumen(desde, hasta, d0, d1), "fechas": fechas, "mensual": mensual,
-        "horas": s.por_hora(desde, hasta), "semana": s.por_dia_semana(desde, hasta),
-        "productos": s.productos(desde, hasta), "categorias": s.categorias(desde, hasta),
-        "sin_ventas": s.sin_ventas(desde, hasta), "opciones": s.opciones(desde, hasta),
-        "anuladas": s.anuladas(desde, hasta), "rebajas": s.cortesias_descuentos(desde, hasta), "cajas": s.cajas(desde, hasta),
+        "comparar": modo, "opciones_comparar": s.COMPARAR, "r": s.resumen(desde, hasta, d0, d1),
         "ver_costos": puede(request.user, "productos.costos"),
         "con_mesas": modulo_activo(request.user, "mesas"), "con_clientes": modulo_activo(request.user, "clientes"),
         "con_productos": modulo_activo(request.user, "productos"), "con_delivery": modulo_activo(request.user, "delivery"),
-        "con_citas": modulo_activo(request.user, "citas"),
+        "con_citas": modulo_activo(request.user, "citas"), "con_caja": modulo_activo(request.user, "caja"),
     }
-    from personal.reportes import de_negocio
-
-    d["personal"] = de_negocio(desde, hasta)
-    from ventas.conciliacion import para_reportes
-
-    d["conciliacion"] = para_reportes(desde, hasta)
-    from django.db.models import F
-
-    from mesas.models import Rendicion
-
-    d["rendiciones"] = list(Rendicion.objects.filter(**dias("fecha", desde, hasta)).exclude(efectivo_recibido=F("efectivo_esperado"))
-                            .select_related("usuario").order_by("-fecha")[:30])
-    d["con_caja"] = modulo_activo(request.user, "caja")
-    if d["con_caja"]:
-        from caja.servicios import gastos
-
-        g = d["gastos"] = gastos(desde, hasta)
-        # Ganancia real: la de las ventas (ya resta el costo de lo vendido) menos los demás gastos. Lo pagado a proveedores
-        # no se resta otra vez: es mercadería, y su costo sale cuando se vende.
-        g["ganancia_real"] = d["r"]["ganancia"] - g["operativos"]
-    from compras.models import Compra
-
-    if modulo_activo(request.user, "compras") or Compra.objects.filter(fecha__gte=desde, fecha__lte=hasta).exists():
-        from compras.servicios import por_proveedor, registro
-
-        d["compras"] = por_proveedor(desde, hasta)
-        d["compras"]["registro"] = registro(desde, hasta)
-    from core.models import Ajustes
-
-    if Ajustes.cargar().usa_pagos:
-        from personal.pagos import cuentas
-
-        d["pagos"] = cuentas(desde, hasta)
-    if d["con_mesas"] or d["con_delivery"]:
-        d["mesas"] = s.mesas(desde, hasta)
-    if d["con_clientes"]:
-        d["deudores"] = s.deudores()
-    d["inventario"] = s.inventario(desde, hasta)
-    d["igv"] = s.igv(desde, hasta)
-    if modulo_activo(request.user, "pedidos") or modulo_activo(request.user, "ordenes"):
-        from encargos.servicios import por_entregar
-
-        d["por_entregar"] = por_entregar()
-    d["opciones_ingreso"] = sum((f["ingreso"] for f in d["opciones"]), s.CERO)
     fin = hasta
     if atajo == "mes":  # «Este mes» llega hasta hoy: la proyección es al último día del mes
         import calendar
@@ -97,30 +79,109 @@ def _datos(request):
         fin = hoy.replace(day=calendar.monthrange(hoy.year, hoy.month)[1])
     d["proyeccion"] = s.proyeccion(desde, fin, d["r"]["total"], hoy)
     d["futuro"] = desde > hoy  # una fecha especial que todavía no llega: sirve para preparar
-    d["top"] = d["productos"][:20]
-    d["menos"] = [p for p in reversed(d["productos"][20:])][:10] if len(d["productos"]) > 20 else []
+    if quiere("comparacion"):
+        d["cmp"] = s.comparacion(desde, hasta, d0, d1)
+    if quiere("tiempo"):
+        d["fechas"], d["mensual"] = s.por_fecha(desde, hasta)
+        d["horas"], d["semana"] = s.por_hora(desde, hasta), s.por_dia_semana(desde, hasta)
+    if quiere("productos") and d["con_productos"]:
+        d["productos"], d["categorias"] = s.productos(desde, hasta), s.categorias(desde, hasta)
+        d["sin_ventas"], d["opciones"] = s.sin_ventas(desde, hasta), s.opciones(desde, hasta)
+        d["opciones_ingreso"] = sum((f["ingreso"] for f in d["opciones"]), s.CERO)
+        d["top"] = d["productos"][:20]
+        d["menos"] = [p for p in reversed(d["productos"][20:])][:10] if len(d["productos"]) > 20 else []
+    if quiere("ganancia") and (d["con_caja"] or d["ver_costos"]):
+        from caja.servicios import gastos
+
+        g = d["gastos"] = gastos(desde, hasta)
+        # Ganancia real: lo vendido − su costo − los gastos (fijos, variables y sin tipo). Lo pagado a proveedores no se resta
+        # otra vez: es mercadería, y su costo sale cuando se vende.
+        g["costo_vendido"] = d["r"]["total"] - d["r"]["ganancia"]
+        g["ganancia_real"] = d["r"]["ganancia"] - g["operativos"]
+    if quiere("compras"):
+        from compras.models import Compra
+
+        if modulo_activo(request.user, "compras") or Compra.objects.filter(fecha__gte=desde, fecha__lte=hasta).exists():
+            from compras.servicios import por_proveedor, registro
+
+            d["compras"] = por_proveedor(desde, hasta)
+            d["compras"]["registro"] = registro(desde, hasta)
+    if quiere("personal"):
+        from core.models import Ajustes
+        from personal.reportes import de_negocio
+
+        d["personal"] = de_negocio(desde, hasta)
+        if Ajustes.cargar().usa_pagos:
+            from personal.pagos import cuentas
+
+            d["pagos"] = cuentas(desde, hasta)
+    if quiere("mesas") and (d["con_mesas"] or d["con_delivery"]):
+        d["mesas"] = s.mesas(desde, hasta)
+    if quiere("inventario") and d["con_productos"]:
+        d["inventario"] = s.inventario(desde, hasta)
+    if quiere("clientes") and d["con_clientes"]:
+        d["deudores"] = s.deudores()
+    if quiere("control"):
+        from django.db.models import F
+
+        from mesas.models import Rendicion
+        from ventas.conciliacion import para_reportes
+
+        d["anuladas"], d["rebajas"], d["cajas"] = s.anuladas(desde, hasta), s.cortesias_descuentos(desde, hasta), s.cajas(desde, hasta)
+        d["conciliacion"] = para_reportes(desde, hasta)
+        d["rendiciones"] = list(Rendicion.objects.filter(**dias("fecha", desde, hasta)).exclude(efectivo_recibido=F("efectivo_esperado"))
+                                .select_related("usuario").order_by("-fecha")[:30])
+    if quiere("impuestos"):
+        d["igv"] = s.igv(desde, hasta)
+        if modulo_activo(request.user, "pedidos") or modulo_activo(request.user, "ordenes"):
+            from encargos.servicios import por_entregar
+
+            d["por_entregar"] = por_entregar()
     return d
+
+
+def _query(request):
+    query = request.GET.copy()
+    for k in ("excel", "formato"):
+        query.pop(k, None)
+    return query
 
 
 @permiso_requerido("reportes.ver")
 def inicio(request):
-    d = _datos(request)
+    """La lista de reportes, con lo principal del periodo arriba. Excel completo y hoja A4 del periodo."""
     if request.GET.get("excel"):
-        return _excel(d)
+        return _excel(_datos(request))
     if request.GET.get("formato") == "a4":  # resumen del periodo en hoja A4 (y PDF si el servidor puede)
         from core.documentos import documento
         from ventas.conciliacion import de_donde
 
+        d = _datos(request)
         d["dd"] = de_donde(d["desde"], d["hasta"])
         d["etiqueta_comparar"] = dict(s.COMPARAR).get(d["comparar"], "")
         return documento(request, "reportes/periodo_a4.html", d, f"Reporte {d['desde']:%d-%m-%Y} al {d['hasta']:%d-%m-%Y}")
-    query = request.GET.copy()
-    query.pop("excel", None)
-    d["query"] = query
+    d = _datos(request, solo=set())
+    d["secciones"], d["query"] = _visibles(request, d), _query(request)
     return render(request, "reportes/inicio.html", d)
 
 
-def _excel(d):
+@permiso_requerido("reportes.ver")
+def seccion(request, clave):
+    """Un reporte del periodo: solo calcula lo suyo; su Excel trae solo sus hojas."""
+    if clave not in CLAVES:
+        raise Http404
+    d = _datos(request, solo={clave})
+    visibles = _visibles(request, d)
+    if clave not in [x[0] for x in visibles]:
+        raise Http404
+    if request.GET.get("excel"):
+        return _excel(d, solo={clave})
+    d["secciones"], d["query"], d["clave"] = visibles, _query(request), clave
+    d["titulo"], d["icono"] = next((t, i) for k, t, i, _ in SECCIONES if k == clave)
+    return render(request, "reportes/seccion.html", d)
+
+
+def _excel(d, solo=None):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
     from openpyxl.utils import get_column_letter
@@ -129,9 +190,12 @@ def _excel(d):
 
     wb = Workbook()
     azul = PatternFill("solid", fgColor="0D6EFD")
+    quiere = (lambda k: True) if solo is None else (lambda k: k in solo)
+    hechas = []
 
     def hoja(titulo, encabezados, filas, primera=False):
-        ws = wb.active if primera else wb.create_sheet()
+        ws = wb.create_sheet() if hechas else wb.active
+        hechas.append(titulo)
         ws.title = titulo[:31]
         ws.append(encabezados)
         for i, _ in enumerate(encabezados, start=1):
@@ -144,6 +208,27 @@ def _excel(d):
         ws.freeze_panes = "A2"
         return ws
 
+    r = d["r"]
+    if solo is None:
+        _hoja_resumen(d, hoja)
+    if quiere("impuestos") and d.get("igv"):
+        g = d["igv"]
+        hoja("IGV", ["Comprobantes", "Cantidad", "Op. gravada", "Op. exonerada", "Op. inafecta", "IGV", "Total"],
+             [[f["nombre"], f["n"], f["signo"] * f["gravada"], f["signo"] * f["exonerada"], f["signo"] * f["inafecta"], f["signo"] * f["igv"],
+               f["signo"] * f["total"]] for f in g["filas"]]
+             + [["Total con comprobante", "", g["total"]["gravada"], g["total"]["exonerada"], g["total"]["inafecta"], g["total"]["igv"],
+                 g["total"]["total"]], ["Notas de venta (sin comprobante)", g["sin_n"], "", "", "", "", g["sin_comprobante"]]]
+             + ([[], ["Adelantos de pedidos por entregar (aún no es venta)", d["por_entregar"]["n"], "", "", "", "", d["por_entregar"]["total"]]]
+                if d.get("por_entregar") else []))
+    _hojas(d, hoja, quiere)
+    if not hechas:
+        _hoja_resumen(d, hoja)
+    resp = HttpResponse(a_bytes(wb), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resp["Content-Disposition"] = content_disposition_header(True, f"reporte{'_' + '_'.join(sorted(solo)) if solo else ''}_{d['desde']:%Y%m%d}_{d['hasta']:%Y%m%d}.xlsx")
+    return resp
+
+
+def _hoja_resumen(d, hoja):
     r = d["r"]
     filas = [["Periodo", f"{d['desde']:%d/%m/%Y} al {d['hasta']:%d/%m/%Y}"], ["Total vendido", r["total"]], ["Ventas", r["n"]],
              ["Ticket promedio", r["promedio"]], ["Promedio por día", r["por_dia"]], ["Descuentos", r["descuentos"]],
@@ -162,17 +247,39 @@ def _excel(d):
     filas += [[f"Cobrado con {m['metodo']}", m["total"]] for m in r["metodos"]]
     if d.get("por_entregar") and d["por_entregar"]["total"]:
         filas.append(["Adelantos de pedidos por entregar (aún no es venta)", d["por_entregar"]["total"]])
-    hoja("Resumen", ["Concepto", "Valor"], filas, primera=True)
-    if d.get("igv"):
-        g = d["igv"]
-        hoja("IGV", ["Comprobantes", "Cantidad", "Op. gravada", "Op. exonerada", "Op. inafecta", "IGV", "Total"],
-             [[f["nombre"], f["n"], f["signo"] * f["gravada"], f["signo"] * f["exonerada"], f["signo"] * f["inafecta"], f["signo"] * f["igv"],
-               f["signo"] * f["total"]] for f in g["filas"]]
-             + [["Total con comprobante", "", g["total"]["gravada"], g["total"]["exonerada"], g["total"]["inafecta"], g["total"]["igv"],
-                 g["total"]["total"]], ["Notas de venta (sin comprobante)", g["sin_n"], "", "", "", "", g["sin_comprobante"]]])
+    hoja("Resumen", ["Concepto", "Valor"], filas)
+
+
+def _hojas(d, hoja, quiere):
+    if quiere("tiempo"):
+        _hojas_tiempo(d, hoja)
+    if quiere("productos") and d.get("productos") is not None:
+        _hojas_productos(d, hoja)
+    if quiere("personal"):
+        _hojas_personal(d, hoja)
+    if quiere("compras") and d.get("compras"):
+        _hojas_compras(d, hoja)
+    if quiere("ganancia") and d.get("gastos"):
+        _hojas_gastos(d, hoja)
+    if quiere("mesas") and d.get("mesas") and d["con_mesas"]:
+        _hojas_mesas(d, hoja)
+    if quiere("inventario") and d.get("inventario"):
+        _hojas_inventario(d, hoja)
+    if quiere("clientes") and d.get("deudores"):
+        _hojas_clientes(d, hoja)
+    if quiere("control"):
+        _hojas_control(d, hoja)
+    if quiere("comparacion") and d.get("cmp"):
+        _hojas_comparacion(d, hoja)
+
+
+def _hojas_tiempo(d, hoja):
     hoja("Por mes" if d["mensual"] else "Por día", ["Fecha", "Total", "Ventas"], [[f["etiqueta"], f["total"], f["n"]] for f in d["fechas"]])
     hoja("Por hora", ["Hora", "Total", "Ventas"], [[f["etiqueta"], f["total"], f["n"]] for f in d["horas"]])
     hoja("Por día de semana", ["Día", "Total", "Ventas"], [[f["etiqueta"], f["total"], f["n"]] for f in d["semana"]])
+
+
+def _hojas_productos(d, hoja):
     cab = ["Producto", "Categoría", "Cantidad", "Total", "% del total", "Ventas"] + (["Costo", "Ganancia"] if d["ver_costos"] else [])
     hoja("Productos", cab, [[p["nombre"], p["categoria"], p["cantidad"], p["total"], p["participacion"], p["n_ventas"]]
                             + ([p["costo"], p["ganancia"]] if d["ver_costos"] else []) for p in d["productos"]])
@@ -181,6 +288,9 @@ def _excel(d):
     hoja("Opciones y adicionales", ["Opción", "Grupo", "Veces", "Cobrado aparte"],
          [[f["etiqueta"], f["grupo"], f["veces"], f["ingreso"]] for f in d["opciones"]])
     hoja("Sin ventas", ["Producto", "Categoría"], [[p.nombre, p.categoria.nombre if p.categoria else ""] for p in d["sin_ventas"]])
+
+
+def _hojas_personal(d, hoja):
     pe = d["personal"]
     v = pe["ver"]
     cab = ["Persona", "Cobró en caja", "Ventas que cobró", "Ventas S/", "Ticket promedio"]
@@ -230,36 +340,66 @@ def _excel(d):
     if pe["tiempos"]:
         hoja("Tiempo real por servicio", ["Servicio", "Veces", "Real promedio (min)", "Mínimo (min)", "Máximo (min)", "Catálogo (min)", "Diferencia (min)"],
              [[t["servicio"], t["veces"], t["real"], t["minimo"], t["maximo"], t["catalogo"], t["diferencia"]] for t in pe["tiempos"]])
-    if d.get("compras"):
-        co = d["compras"]
-        hoja("Compras por proveedor", ["Proveedor", "RUC", "Compras", "Total", "Se le debe hoy"],
-             [[f["proveedor"].nombre, f["proveedor"].ruc, f["n"], f["total"], f["deuda"]] for f in co["filas"]])
-        hoja("Registro de compras", ["Fecha", "Documento", "Serie", "Número", "RUC/DNI", "Proveedor", "Valor sin IGV", "IGV", "Total",
-                                     "Forma de pago", "Vence", "Pagado", "Pendiente", "Estado"],
-             [[c.fecha.strftime("%d/%m/%Y"), c.get_documento_display(), c.serie, c.numero, c.proveedor.ruc, c.proveedor.nombre,
-               c.base if c.igv else "", c.igv if c.igv else "", c.total, "Crédito" if c.vence else "Contado",
-               c.vence.strftime("%d/%m/%Y") if c.vence else "", c.pagado, c.saldo, c.estado] for c in co["registro"]])
     if d.get("pagos"):
         hoja("Pagos al personal", ["Persona", "Sueldo", "Comisión", "Le toca", "Pagado", "Falta"],
              [[f["persona"].nombre, f["sueldo"], f["comision"], f["toca"], f["pagado"], f["falta"]] for f in d["pagos"]["filas"]])
-    if d.get("gastos"):
-        from caja.models import MovimientoCaja
 
-        hoja("Gastos", ["Motivo", "Veces", "Total"], [[f["etiqueta"], f["n"], f["total"]] for f in d["gastos"]["filas"]])
-        hoja("Gastos (detalle)", ["Fecha", "Motivo", "Detalle", "Persona", "Monto", "De dónde", "Registró"],
-             [[timezone.localtime(m.fecha).strftime("%d/%m/%Y %H:%M"), m.motivo, m.concepto, m.persona.nombre if m.persona else "", m.monto,
-               f"Caja {m.sesion.numero}" if m.sesion else "Fuera de caja", m.usuario.get_full_name() or m.usuario.username]
-              for m in MovimientoCaja.objects.filter(tipo=MovimientoCaja.Tipo.EGRESO, **dias("fecha", d["desde"], d["hasta"]))
-              .select_related("sesion", "usuario", "persona").order_by("fecha") if m.es_gasto])
-    if d["con_mesas"]:
-        hoja("Platos quitados", ["Fecha", "Mesa", "Plato", "Cantidad", "Valor", "Motivo", "Mozo", "Quitó"],
-             [[timezone.localtime(i.creado).strftime("%d/%m/%Y %H:%M"), i.cuenta.titulo, i.descripcion, i.cantidad, i.subtotal,
-               i.motivo_anulacion, i.cuenta.mozo.get_full_name(), i.anulado_por.get_full_name() if i.anulado_por else ""]
-              for i in d["mesas"]["quitados"]])
-    if d["con_clientes"]:
-        hoja("Deudores", ["Cliente", "Documento", "Debe", "Vencido", "Días de atraso", "Días sin pagar", "Celular"],
-             [[f["cliente"].nombre, f["cliente"].documento, f["saldo"], f["vencido"], f["dias_vencido"] or "", f["dias"], f["cliente"].telefono]
-              for f in d["deudores"]["filas"]])
+
+def _hojas_compras(d, hoja):
+    co = d["compras"]
+    hoja("Compras por proveedor", ["Proveedor", "RUC", "Compras", "Total", "Se le debe hoy"],
+         [[f["proveedor"].nombre, f["proveedor"].ruc, f["n"], f["total"], f["deuda"]] for f in co["filas"]])
+    hoja("Registro de compras", ["Fecha", "Documento", "Serie", "Número", "RUC/DNI", "Proveedor", "Valor sin IGV", "IGV", "Total",
+                                 "Forma de pago", "Vence", "Pagado", "Pendiente", "Estado"],
+         [[c.fecha.strftime("%d/%m/%Y"), c.get_documento_display(), c.serie, c.numero, c.proveedor.ruc, c.proveedor.nombre,
+           c.base if c.igv else "", c.igv if c.igv else "", c.total, "Crédito" if c.vence else "Contado",
+           c.vence.strftime("%d/%m/%Y") if c.vence else "", c.pagado, c.saldo, c.estado] for c in co["registro"]])
+
+
+def _hojas_gastos(d, hoja):
+    from caja.models import MovimientoCaja
+
+    g = d["gastos"]
+    filas = []
+    if d["ver_costos"]:
+        filas += [["Vendido", "", "", d["r"]["total"]], ["− Costo de lo vendido", "Variable", "", g["costo_vendido"]]]
+    filas += [[f["etiqueta"], f["clase_txt"], f["n"], f["total"]] for f in g["filas"]]
+    filas += [[], ["Gastos fijos", "", "", g["fijos"]], ["Gastos variables", "", "", g["variables"]]]
+    if g["sin_tipo"]:
+        filas.append(["Sin tipo", "", "", g["sin_tipo"]])
+    if d["ver_costos"]:
+        filas.append(["Queda (ganancia real)", "", "", g["ganancia_real"]])
+    if g["proveedores"]:
+        filas.append(["Pagos a proveedores (mercadería, no se restan)", "", "", g["proveedores"]])
+    hoja("Gastos", ["Concepto", "Fijo o variable", "Veces", "Total"], filas)
+    hoja("Gastos (detalle)", ["Fecha", "Motivo", "Tipo de gasto", "Fijo o variable", "Detalle", "Persona", "Monto", "De dónde", "Registró"],
+         [[timezone.localtime(m.fecha).strftime("%d/%m/%Y %H:%M"), m.motivo, m.tipo_gasto.nombre if m.tipo_gasto else "", m.clase_texto,
+           m.concepto, m.persona.nombre if m.persona else "", m.monto,
+           f"Caja {m.sesion.numero}" if m.sesion else "Fuera de caja", m.usuario.get_full_name() or m.usuario.username]
+          for m in MovimientoCaja.objects.filter(tipo=MovimientoCaja.Tipo.EGRESO, **dias("fecha", d["desde"], d["hasta"]))
+          .select_related("sesion", "usuario", "persona", "tipo_gasto").order_by("fecha") if m.es_gasto])
+
+
+def _hojas_mesas(d, hoja):
+    hoja("Platos quitados", ["Fecha", "Mesa", "Plato", "Cantidad", "Valor", "Motivo", "Mozo", "Quitó"],
+         [[timezone.localtime(i.creado).strftime("%d/%m/%Y %H:%M"), i.cuenta.titulo, i.descripcion, i.cantidad, i.subtotal,
+           i.motivo_anulacion, i.cuenta.mozo.get_full_name(), i.anulado_por.get_full_name() if i.anulado_por else ""]
+          for i in d["mesas"]["quitados"]])
+
+
+def _hojas_inventario(d, hoja):
+    inv = d["inventario"]
+    hoja("Inventario", ["Concepto", "Valor"], [["Valor del stock (al costo)", inv["valor"]], ["Productos con stock", inv["con_stock"]],
+                                              ["Productos sin costo", inv["sin_costo"]]])
+
+
+def _hojas_clientes(d, hoja):
+    hoja("Deudores", ["Cliente", "Documento", "Debe", "Vencido", "Días de atraso", "Días sin pagar", "Celular"],
+         [[f["cliente"].nombre, f["cliente"].documento, f["saldo"], f["vencido"], f["dias_vencido"] or "", f["dias"], f["cliente"].telefono]
+          for f in d["deudores"]["filas"]])
+
+
+def _hojas_control(d, hoja):
     hoja("Cajas", ["Cajero", "Cajas cerradas", "Con diferencia", "Faltante", "Sobrante"],
          [[f["etiqueta"], f["cajas"], f["con_diferencia"], f["faltante"], f["sobrante"]] for f in d["cajas"]["filas"]])
     if d["rendiciones"]:
@@ -283,6 +423,9 @@ def _excel(d):
                nom(i.venta.atendio or i.venta.usuario), nom(i.cortesia_por)] for i in rb["cortesias"]]
              + [[fecha(v.fecha), v.numero_str, "Descuento", f"Venta de {v.subtotal}", v.descuento, v.descuento_motivo,
                  nom(v.atendio or v.usuario), nom(v.descuento_por)] for v in rb["descuentos"]])
+
+
+def _hojas_comparacion(d, hoja):
     cm = d["cmp"]
     hoja("Comparación", ["", f"{cm['ahora']['desde']:%d/%m/%Y} al {cm['ahora']['hasta']:%d/%m/%Y}",
                          f"{cm['antes']['desde']:%d/%m/%Y} al {cm['antes']['hasta']:%d/%m/%Y}", "Variación %"],
@@ -292,9 +435,6 @@ def _excel(d):
           ["Venta por día", cm["ahora"]["por_dia"], cm["antes"]["por_dia"], cm["ahora"]["var_por_dia"]], [],
           ["Producto", "Vendido ahora", "Vendido antes", "Diferencia S/"]]
          + [[f["nombre"], f["total_ahora"], f["total_antes"], f["dif"]] for f in cm["subieron"] + cm["bajaron"]])
-    resp = HttpResponse(a_bytes(wb), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    resp["Content-Disposition"] = content_disposition_header(True, f"reporte_{d['desde']:%Y%m%d}_{d['hasta']:%Y%m%d}.xlsx")
-    return resp
 
 
 @permiso_requerido("reportes.ver")
