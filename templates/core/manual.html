@@ -54,6 +54,15 @@
 {% block extra_js %}
 <script>
 (function () {
+  // al abrir desde el «?» de una pantalla: ir a la sección y volver a ubicarla cuando terminen de cargar las capturas
+  var h = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (h) {
+    var ir = function () { h.scrollIntoView(); };
+    ir();
+    window.addEventListener("load", ir);
+  }
+})();
+(function () {
   var art = document.getElementById("manual"), q = document.getElementById("buscar-manual");
   if (!art || !q) return;
   var norm = function (t) { return (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); };

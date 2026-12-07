@@ -62,13 +62,25 @@ class Command(BaseCommand):
         usadas = set(re.findall(r'src="capturas/([^"]+)"', cuerpo))
         for nombre in sorted(usadas):
             self._captura(origen.parent / "capturas" / nombre, estaticos / "capturas" / (Path(nombre).stem + ".jpg"))
-        cuerpo = re.sub(r'src="capturas/([^"]+?)\.\w+"', lambda m: f'src="{settings.STATIC_URL}manual/capturas/{m.group(1)}.jpg" loading="lazy"', cuerpo)
         cuerpo = re.sub(r'\s(?:style="width:[^"]*"|width="[^"]*")', "", cuerpo)
+        # con su ancho y alto, el navegador reserva el lugar de cada captura antes de cargarla:
+        # así el enlace a una sección («?» de cada pantalla) cae justo ahí y no más arriba
+        cuerpo = re.sub(r'src="capturas/([^"]+?)\.\w+"', lambda m: f'src="{settings.STATIC_URL}manual/capturas/{m.group(1)}.jpg"'
+                        + self._medidas(estaticos / "capturas" / f"{m.group(1)}.jpg") + ' loading="lazy"', cuerpo)
         cuerpo = cuerpo.replace("<table>", '<div class="table-responsive"><table class="table table-sm table-bordered">').replace("</table>", "</table></div>")
         (destino / "manual.html").write_text(cuerpo, encoding="utf-8")
         (destino / "indice.json").write_text(json.dumps({"fecha": fecha, "indice": indice}, ensure_ascii=False, indent=0), encoding="utf-8")
         self.stdout.write(f"Manual: {len(indice)} secciones, {len(usadas)} capturas.")
         self._pdf(cuerpo, fecha, estaticos / "manual.pdf", base)
+
+    def _medidas(self, archivo):
+        from PIL import Image
+
+        try:
+            with Image.open(archivo) as im:
+                return f' width="{im.width}" height="{im.height}"'
+        except OSError:
+            return ""
 
     def _captura(self, origen, destino):
         from PIL import Image
