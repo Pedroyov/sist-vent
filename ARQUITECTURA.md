@@ -369,6 +369,12 @@ Las demás apps del negocio (ventas, caja, clientes, etc.) se crean como apps nu
 - Si hay categorías o productos de **Barra**, la pantalla tiene pestañas Cocina | Barra: una tablet en la barra abre la pestaña Barra. "Todo listo" solo marca lo de su área.
 - Datos del negocio → "la cocina usa la pantalla de cocina" cambia los textos del mozo ("Enviado a la pantalla de cocina" en vez de "Díctale a cocina").
 
+
+## Almacenes y nota de pedido para caja
+
+- **Almacenes y ubicaciones** (función `ubicaciones`, apagada): `productos.Almacen` → `Seccion` (nombre vacío = «sin sección», se crea sola con cada almacén) y `Producto.ubicaciones` (M2M a `Seccion`). El stock sigue siendo uno solo por producto: la ubicación solo dice dónde buscarlo. `productos:ubicaciones` (agregar, renombrar, «se usa»; no se borra), filtro `ub` en la lista (`<seccion>`, `a<almacen>`, `sin`), campo en `ProductoForm` (se quita si la función está apagada), ficha, Excel y `"ub"` en el catálogo de Vender.
+- **Vendedor envía a caja** (función `pedido_caja`, apagada; `ventas/pedidos_caja.py` es la única puerta): `ventas.PedidoCaja` (número del día `P-012`, `items` en JSON como los de Vender, PEN/COB/CAN, `venta` OneToOne). `enviar` valida con `armar_lineas` (sin precio a mano si no hay permiso) y numera con `select_for_update`; no mueve stock ni dinero. La cajera lo abre en `ventas:pedidos_caja` (busca `P-12`, `p12` o `12`, o el código de barras del papelito `ventas:pedido_ticket`) → `pos?pedido=<id>` carga el carrito. `registrar` con `datos["pedido"]` llama a `cobrado` dentro de la transacción de la venta: marca COB y deja `venta.atendio` = la vendedora y `atendio_persona` = su Persona. Lo no cobrado vence al terminar el día (`PedidoCaja.vencido`). `personal.reportes` cuenta «Atendió» también con esta función.
+
 ## Rubros
 
 `core.models.Rubro` guarda el tipo de negocio (tienda, restaurante, ropa, librería/útiles, peluquería, academia/gimnasio, panadería/pastelería, taller/servicio técnico/lavandería, otro). Se elige en Datos del negocio y sirve para ajustar textos y opciones por rubro (mesas en restaurante, tallas y colores en ropa, servicios y citas en peluquería) sin hacer un sistema distinto para cada uno.

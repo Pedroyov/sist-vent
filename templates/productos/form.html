@@ -51,6 +51,8 @@
             <div class="col-6">{{ form.stock_minimo|as_crispy_field }}</div>
           </div>
           {% if form.vence %}<div class="con-stock">{{ form.vence|as_crispy_field }}</div>{% endif %}
+          {% if form.ubicaciones %}<div class="con-stock ubicaciones-lista">{{ form.ubicaciones|as_crispy_field }}
+            {% if not form.ubicaciones.field.queryset.exists %}<p class="small text-body-secondary mb-0">Primero arma tus almacenes y secciones en <a href="{% url 'productos:ubicaciones' %}">Productos → Almacenes</a>.</p>{% endif %}</div>{% endif %}
           {% if producto and producto.maneja_stock %}
           <p class="small text-body-secondary mb-0 con-stock"><i class="bi bi-info-circle me-1"></i>El stock actual se cambia con
             <a href="{% url 'productos:movimiento' producto.pk %}">ingresos, salidas o conteos</a>, para que quede en el historial.</p>

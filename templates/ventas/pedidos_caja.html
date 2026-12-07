@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Por cobrar en caja{% endblock %}
+{% block page_title %}Por cobrar en caja{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'ventas:pos' %}">Vender</a></li><li class="breadcrumb-item active">Por cobrar en caja</li>{% endblock %}
+{% block content %}
+<form method="get" class="input-group input-group-lg mb-3" style="max-width: 28rem">
+  <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+  <input type="search" name="q" class="form-control" placeholder="P-012" value="{{ q }}" autofocus autocomplete="off" data-escaner>
+  <button class="btn btn-primary">Buscar</button>
+</form>
+<div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 mb-4">
+  {% for p in pendientes %}
+  <div class="col"><div class="card h-100 mb-0">
+    <div class="card-header d-flex align-items-center"><span class="fs-4 fw-bold">{{ p.codigo }}</span>
+      <span class="ms-auto small text-body-secondary text-end">{{ p.creado|date:"H:i" }}<br>{{ p.vendedor.first_name|default:p.vendedor.username }}</span></div>
+    <div class="card-body py-2 small">{{ p.items|length }} producto{{ p.items|length|pluralize }}{% if p.nota %} · {{ p.nota }}{% endif %}</div>
+    <div class="card-footer d-flex align-items-center gap-2">
+      <span class="fw-bold fs-5">{{ p.total|soles }}</span>
+      <form method="post" action="{% url 'ventas:pedido_cancelar' p.pk %}" class="ms-auto" onsubmit="return confirm('¿Cancelar el pedido {{ p.codigo }}?')">{% csrf_token %}
+        <button class="btn btn-sm btn-outline-danger" title="Cancelar"><i class="bi bi-x-lg"></i></button></form>
+      <a href="{% url 'ventas:pedido_ticket' p.pk %}" class="btn btn-sm btn-outline-secondary" title="Imprimir"><i class="bi bi-printer"></i></a>
+      <a href="{% url 'ventas:pos' %}?pedido={{ p.pk }}" class="btn btn-success"><i class="bi bi-cash-coin me-1"></i>Cobrar</a>
+    </div>
+  </div></div>
+  {% empty %}
+  <div class="col-12"><div class="text-center text-body-secondary py-5"><i class="bi bi-inbox display-6"></i><p class="mt-2 mb-0">No hay pedidos esperando en caja.</p></div></div>
+  {% endfor %}
+</div>
+{% if cerrados %}
+<div class="card"><div class="card-header"><h3 class="card-title mb-0">Hoy, ya atendidos</h3></div>
+  <ul class="list-group list-group-flush">
+    {% for p in cerrados %}<li class="list-group-item d-flex align-items-center gap-2 small">
+      <span class="fw-semibold">{{ p.codigo }}</span><span class="text-body-secondary">{{ p.vendedor.first_name|default:p.vendedor.username }}</span>
+      <span class="ms-auto">{% if p.venta %}<a href="{% url 'ventas:ticket' p.venta.pk %}">{{ p.estado_texto }} · {{ p.venta.numero_str }}</a>{% else %}{{ p.estado_texto }}{% endif %}</span>
+    </li>{% endfor %}
+  </ul></div>
+{% endif %}
+{% endblock %}

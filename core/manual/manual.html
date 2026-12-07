@@ -821,8 +821,10 @@
 <li><strong>Control de ingreso (gimnasios):</strong> con Cobranzas, en la puerta se busca al socio (o su QR) y sale si puede entrar; planes con número de clases. Ver 15.10.</li>
 <li><strong>Lotes y vencimiento:</strong> en los productos que se vencen, cada ingreso guarda su lote y fecha; al vender sale primero lo que vence antes y el sistema avisa lo que está por vencer. Ver 4.16.</li>
 <li><strong>Reservas y citas por internet:</strong> una página sin usuario, con su enlace y QR, donde los clientes piden cita o reservan mesa. Ver 16.8 y 17.9.</li>
+<li><strong>Almacenes y ubicaciones:</strong> en qué almacén y sección (estante, pasillo, vitrina) está cada producto, para encontrarlo rápido. Ver 4.17.</li>
+<li><strong>Vendedor envía a caja:</strong> la vendedora arma la venta y la envía a caja con un número; la cajera la cobra. Ver 7.6.</li>
 </ul>
-<p>Las nueve últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
+<p>Las once últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
 <figure>
 <img src="/static/manual/capturas/143_funciones_plan.jpg" loading="lazy" alt="" /><figcaption>Con plan, lo que no incluye se ve con candado y no se puede marcar.</figcaption>
 </figure>
@@ -1338,6 +1340,30 @@
 </figure>
 <p>Lo vencido se saca con <strong>Dar de baja</strong>: baja del stock y queda como merma en Movimientos de stock. Lo que vence pronto conviene ponerlo adelante o en promoción (4.12).</p>
 </section>
+<section id="s-4-17" class="level2">
+<h2>4.17 Almacenes y ubicaciones</h2>
+<p>Para saber <strong>dónde está</strong> cada producto: en qué almacén (Tienda, Depósito, Bodega de atrás) y en qué sección (Estante 3, Pasillo A, Vitrina). Sirve en librerías, ferreterías, farmacias y tiendas con mucho surtido. Se enciende en <strong>Datos del negocio → Funciones → Almacenes y ubicaciones</strong>.</p>
+<ol type="1">
+<li>Entra a <strong>Productos → Almacenes</strong>. Escribe el nombre del almacén y pulsa <strong>Agregar</strong>.</li>
+<li>En cada almacén, escribe sus secciones y pulsa <strong>+ Sección</strong>. Si el almacén no tiene secciones, se usa tal cual («sin sección»).</li>
+<li>En cada producto (Editar), en <strong>Dónde está</strong>, marca todos los lugares donde lo tienes. Un producto puede estar en varios.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/174_almacenes.jpg" loading="lazy" alt="" /><figcaption>Almacenes y sus secciones, con cuántos productos hay en cada una.</figcaption>
+</figure>
+<figure>
+<img src="/static/manual/capturas/175_producto_donde_esta.jpg" loading="lazy" alt="" /><figcaption>En el producto se marca dónde está; puede ser más de un lugar.</figcaption>
+</figure>
+<ul>
+<li>En <strong>Productos</strong>, el filtro <strong>Todos los almacenes</strong> muestra lo de un almacén entero, de una sección o lo que está <strong>sin ubicación</strong> (para completarlo). Al tocar el número de productos de una sección se abre esa lista.</li>
+<li>En <strong>Vender</strong> y en la ficha del producto sale debajo del nombre dónde está, para ir a buscarlo. También sale en el Excel de productos.</li>
+<li>El <strong>stock es uno solo</strong> por producto: la ubicación dice dónde buscarlo, no cuánto hay en cada lugar.</li>
+<li>Un almacén o sección que ya no se usa se edita con el lápiz y se desmarca <strong>Se usa</strong>: no se borra, deja de ofrecerse.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/176_lista_ubicacion.jpg" loading="lazy" alt="" /><figcaption>Productos de una sección, con su ubicación.</figcaption>
+</figure>
+</section>
 </section>
 <section id="s-5" class="level1">
 <h1>5. Hoy: menú del día y agotados</h1>
@@ -1724,6 +1750,44 @@
 <figure>
 <img src="/static/manual/capturas/95_venta_devoluciones.jpg" loading="lazy" alt="" /><figcaption>La venta con su devolución y la nota de crédito parcial.</figcaption>
 </figure>
+</section>
+<section id="s-7-6" class="level2">
+<h2>7.6 Enviar a caja (la vendedora no cobra)</h2>
+<p>En librerías y tiendas donde <strong>las vendedoras atienden pero no cobran</strong>: en vez del papelito con los artículos, la vendedora arma la venta en el sistema y la envía a caja. Se enciende en <strong>Datos del negocio → Funciones → Vendedor envía a caja</strong>.</p>
+<p><strong>La vendedora</strong> (en la computadora o en el celular, sin caja abierta):</p>
+<ol type="1">
+<li>En <strong>Vender</strong> arma la venta como siempre: busca o escanea los productos y ajusta cantidades.</li>
+<li>Pulsa <strong>Enviar a caja</strong>. Sale un número corto del día, por ejemplo <strong>P-004</strong>.</li>
+<li>Dale el número al cliente. Si quieres, pulsa <strong>Imprimir</strong>: sale un papelito con el número, su código de barras, lo que lleva y el total aproximado.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/169_pos_enviar_caja.jpg" loading="lazy" alt="" /><figcaption>La vendedora sin caja: arma la venta y toca Enviar a caja.</figcaption>
+</figure>
+<figure>
+<img src="/static/manual/capturas/170_enviado_a_caja.jpg" loading="lazy" alt="" /><figcaption>El número del pedido para el cliente.</figcaption>
+</figure>
+<figure>
+<img src="/static/manual/capturas/173_pedido_ticket.jpg" loading="lazy" alt="" /><figcaption>El papelito para el cliente, con el código para el lector.</figcaption>
+</figure>
+<p><strong>La cajera</strong>:</p>
+<ol type="1">
+<li>Entra a <strong>Por cobrar en caja</strong> (en el menú, o el aviso azul en Vender). Están los pedidos de hoy, el más antiguo primero, con quién lo atendió.</li>
+<li>Escribe el número (P-4, p4 o solo 4) y pulsa <strong>Buscar</strong>, o <strong>lee el código del papelito con el lector</strong>. También puede tocar <strong>Cobrar</strong> en el pedido.</li>
+<li>Todo se carga en Vender. Revisa y <strong>cobra como siempre</strong>, con nota de venta, boleta o factura, y cualquier forma de pago.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/171_por_cobrar_en_caja.jpg" loading="lazy" alt="" /><figcaption>Por cobrar en caja: los pedidos que esperan.</figcaption>
+</figure>
+<figure>
+<img src="/static/manual/capturas/172_cobrando_pedido.jpg" loading="lazy" alt="" /><figcaption>La cajera cobra el pedido; «Atendió» ya viene con la vendedora.</figcaption>
+</figure>
+<ul>
+<li>La venta queda con <strong>Atendió = la vendedora que envió el pedido</strong>, sin que nadie la elija: cuenta para su reporte y su comisión (14.1). Para eso, la vendedora debe estar en el Personal con su usuario (3.9).</li>
+<li>Enviar a caja <strong>no mueve stock ni dinero</strong>: eso pasa recién al cobrar. Los precios y las promociones se calculan al cobrar.</li>
+<li>Si el cliente se arrepiente, la cajera toca la <strong>X</strong> del pedido para cancelarlo. Un pedido cobrado o cancelado ya no se vuelve a cargar.</li>
+<li>Los números empiezan cada día en P-001. Lo que nadie cobró <strong>vence al terminar el día</strong>: no se cobra otro día (la vendedora lo vuelve a armar).</li>
+<li>Si la vendedora sí tiene caja abierta, ve los dos botones: <strong>Cobrar</strong> (cobra ella) o <strong>Enviar a caja</strong>.</li>
+</ul>
 </section>
 </section>
 <section id="s-8" class="level1">
@@ -2416,8 +2480,8 @@
 </tr>
 <tr class="even">
 <td>Atendió</td>
-<td>Ventas que atendió como mozo o vendedor</td>
-<td>Usa Mesas, o la función “Quién atendió”</td>
+<td>Ventas que atendió como mozo o vendedor (también los pedidos que envió a caja, 7.6)</td>
+<td>Usa Mesas, o la función “Quién atendió” o “Vendedor envía a caja”</td>
 </tr>
 <tr class="odd">
 <td>Propinas</td>

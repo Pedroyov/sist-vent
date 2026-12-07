@@ -28,6 +28,10 @@ FUNCIONES = [
               "y cuánto falta pagarle a cada uno."),
     ("en_linea", "Reservas y citas por internet", "Una página sin usuario, con su enlace y QR, donde tus clientes piden cita (eligen "
                  "servicio y hora libre) o reservan mesa. Llega «Por confirmar» y tú la confirmas por WhatsApp. Necesita Citas o Reservas."),
+    ("ubicaciones", "Almacenes y ubicaciones", "Anota en qué almacén y sección (pasillo, estante, vitrina) está cada producto: "
+                    "sale al buscarlo en Vender, en su ficha y para contar el inventario por sección. El stock sigue siendo uno."),
+    ("pedido_caja", "Vendedor envía a caja", "La vendedora arma la venta sin caja y la envía a caja con un número (P-012); la cajera la "
+                    "busca, la cobra y la venta queda como atendida por esa vendedora (su comisión y su reporte)."),
     ("lotes", "Lotes y vencimiento", "En los productos que se vencen (abarrotes, lácteos, medicinas), cada ingreso guarda su lote y "
               "fecha de vencimiento; al vender sale primero lo que vence antes y el sistema avisa lo que está por vencer."),
 ]
@@ -105,6 +109,14 @@ def en_uso(funcion):
         from productos.models import GrupoOpciones
 
         return GrupoOpciones.objects.filter(diario=True, productos__activo=True).exists()
+    if funcion == "ubicaciones":
+        from productos.models import Seccion
+
+        return Seccion.objects.filter(productos__isnull=False).exists()
+    if funcion == "pedido_caja":
+        from ventas.models import PedidoCaja
+
+        return PedidoCaja.objects.exists()
     if funcion == "en_linea":
         from citas.models import Cita
         from reservas.models import Reserva

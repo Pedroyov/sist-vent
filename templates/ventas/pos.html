@@ -28,10 +28,21 @@
 
 {% block content %}
 {% csrf_token %}
-{% if falta_caja %}
+{% if falta_caja and pedido_caja %}
+<div class="alert alert-info py-2 d-flex align-items-center gap-2 small"><i class="bi bi-send fs-5"></i>
+  <div class="flex-grow-1">Arma la venta y toca <strong>Enviar a caja</strong>: el cliente paga en caja con el número.</div>
+  {% if P.caja_usar %}<a href="{% url 'caja:mi_caja' %}?next={% url 'ventas:pos' %}" class="btn btn-sm btn-outline-secondary">Abrir mi caja</a>{% endif %}</div>
+{% elif falta_caja %}
 <div class="alert alert-warning d-flex align-items-center gap-2"><i class="bi bi-safe2 fs-4"></i>
   <div class="flex-grow-1">Para cobrar, primero abre tu caja.</div>
   <a href="{% url 'caja:mi_caja' %}?next={% url 'ventas:pos' %}" class="btn btn-warning">Abrir caja</a></div>
+{% endif %}
+{% if pedido %}
+<div class="alert alert-success py-2 small"><i class="bi bi-receipt me-1"></i>Cobrando el pedido <strong>{{ pedido.codigo }}</strong> de {{ pedido.vendedor.first_name|default:pedido.vendedor.username }}.</div>
+{% elif n_pedidos and not falta_caja %}
+<div class="alert alert-primary py-2 d-flex align-items-center gap-2 small"><i class="bi bi-receipt"></i>
+  <span class="flex-grow-1">Hay {{ n_pedidos }} pedido{{ n_pedidos|pluralize }} de las vendedoras esperando en caja.</span>
+  <a href="{% url 'ventas:pedidos_caja' %}" class="btn btn-sm btn-primary">Por cobrar en caja ({{ n_pedidos }})</a></div>
 {% endif %}
 {% if n_por_cobrar or citas_texto %}
 <div class="alert alert-info py-2 d-flex flex-wrap align-items-center gap-2 small">
@@ -78,7 +89,8 @@
           </select></div>
         {% endif %}
         <div class="d-flex align-items-end mb-3"><span class="fw-semibold">Total</span><span class="ms-auto total-grande" id="total">S/ 0.00</span></div>
-        <button type="button" class="btn btn-success btn-lg w-100" id="btn-cobrar" disabled><i class="bi bi-cash-coin me-1"></i>Cobrar <small class="opacity-75">(F9)</small></button>
+        <button type="button" class="btn btn-success btn-lg w-100 {% if falta_caja and pedido_caja %}d-none{% endif %}" id="btn-cobrar" disabled><i class="bi bi-cash-coin me-1"></i>Cobrar <small class="opacity-75">(F9)</small></button>
+        {% if pedido_caja and not pedido %}<button type="button" class="btn {% if falta_caja %}btn-primary btn-lg{% else %}btn-outline-primary mt-2{% endif %} w-100" id="btn-enviar" disabled><i class="bi bi-send me-1"></i>Enviar a caja</button>{% endif %}
         {% if con_delivery %}<button type="button" class="btn btn-outline-primary w-100 mt-2" id="btn-delivery" disabled><i class="bi bi-scooter me-1"></i>Enviar por delivery</button>{% endif %}
       </div>
     </div>
@@ -90,17 +102,33 @@
   <div class="d-flex align-items-center gap-2">
     <a href="#panel-carrito" class="text-body text-decoration-none"><i class="bi bi-cart3"></i> <span id="n-items-m">0</span> · <strong class="fs-5" id="total-m">S/ 0.00</strong></a>
     {% if con_delivery %}<button type="button" class="btn btn-outline-primary ms-auto" id="btn-delivery-m" disabled aria-label="Enviar por delivery"><i class="bi bi-scooter"></i></button>{% endif %}
-    <button type="button" class="btn btn-success {% if not con_delivery %}ms-auto{% endif %}" id="btn-cobrar-m" disabled><i class="bi bi-cash-coin me-1"></i>Cobrar</button>
+    {% if pedido_caja and not pedido %}<button type="button" class="btn {% if falta_caja %}btn-primary{% else %}btn-outline-primary{% endif %} {% if not con_delivery %}ms-auto{% endif %}" id="btn-enviar-m" disabled aria-label="Enviar a caja"><i class="bi bi-send"></i>{% if falta_caja %} Enviar a caja{% endif %}</button>{% endif %}
+    <button type="button" class="btn btn-success {% if not con_delivery and not pedido_caja %}ms-auto{% endif %} {% if falta_caja and pedido_caja %}d-none{% endif %}" id="btn-cobrar-m" disabled><i class="bi bi-cash-coin me-1"></i>Cobrar</button>
   </div>
 </div>
 
 {% include "productos/partials/modal_opciones.html" %}
 {% include "ventas/partials/modal_cobro.html" %}
 {% if con_delivery %}{% include "mesas/partials/modal_delivery.html" %}{% endif %}
+{% if pedido_caja %}
+<div class="modal fade" id="m-enviado" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content text-center">
+  <div class="modal-body py-4">
+    <div class="text-success"><i class="bi bi-check-circle display-6"></i></div>
+    <div class="small text-body-secondary mt-2">Enviado a caja con el número</div>
+    <div class="display-5 fw-bold" id="env-codigo">P-000</div>
+    <div class="small text-body-secondary" id="env-total"></div>
+    <p class="small mt-2 mb-0">Dale el número al cliente para que pague en caja.</p>
+  </div>
+  <div class="modal-footer justify-content-center">
+    <a href="#" class="btn btn-outline-secondary" id="env-imprimir" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Imprimir</a>
+    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Nueva venta</button>
+  </div>
+</div></div></div>
+{% endif %}
 
 {{ catalogo|json_script:"datos-catalogo" }}
 {{ categorias|json_script:"datos-categorias" }}
-{{ agregar|json_script:"datos-agregar" }}{{ citas|json_script:"datos-citas" }}
+{{ agregar|json_script:"datos-agregar" }}{{ citas|json_script:"datos-citas" }}{{ pedido_lineas|json_script:"datos-pedido" }}
 {% endblock %}
 
 {% block extra_js %}
@@ -116,6 +144,8 @@
   var PUEDE_PRECIO = {{ puede_precio|yesno:"true,false" }};
   var URL_REGISTRAR = "{% url 'ventas:registrar' %}";
   var GUARDADO = "pos_carrito_{{ user.pk }}";
+  var PEDIDO_CAJA = {{ pedido_caja|yesno:"true,false" }};  // «Vendedor envía a caja»
+  var URL_ENVIAR = "{% url 'ventas:enviar_caja' %}", URL_PEDIDOS = "{% url 'ventas:pedidos_caja' %}";
 
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; };
@@ -131,19 +161,20 @@
   });
 
   // ---------------- estado ----------------
-  var carrito = [], categoria = "", token = nuevoToken(), citas = [], clienteCotiza = null;
+  var carrito = [], categoria = "", token = nuevoToken(), citas = [], clienteCotiza = null, pedido = null;
   try {
     var g = JSON.parse(sessionStorage.getItem(GUARDADO) || "null");
     if (g && g.items) {
       carrito = g.items.filter(function (l) { return porVariante[l.vid]; }).map(function (l) { l.ops = l.ops || []; l.txt = l.txt || ""; return l; });
       token = g.token || token;
       citas = g.citas || [];
+      pedido = g.pedido || null;
       if (g.atendio && $("atendio")) $("atendio").value = g.atendio;
       if (g.descuento && $("descuento")) $("descuento").value = g.descuento;
     }
   } catch (e) {}
   function guardar() {
-    try { sessionStorage.setItem(GUARDADO, JSON.stringify({items: carrito, token: token, citas: citas, atendio: $("atendio") ? $("atendio").value : "", descuento: $("descuento") ? $("descuento").value : ""})); } catch (e) {}
+    try { sessionStorage.setItem(GUARDADO, JSON.stringify({items: carrito, token: token, citas: citas, pedido: pedido, atendio: $("atendio") ? $("atendio").value : "", descuento: $("descuento") ? $("descuento").value : ""})); } catch (e) {}
   }
 
   // ---------------- catálogo ----------------
@@ -181,6 +212,7 @@
         '<div class="img">' + (p.img ? '<img src="' + esc(p.img) + '" alt="" loading="lazy">' : '<i class="bi ' + (p.s ? "bi-scissors" : "bi-box") + '"></i>') + "</div>" +
         '<div class="card-body p-2"><div class="nombre">' + esc(p.n) + "</div>" +
         '<div class="d-flex align-items-center mt-1"><span class="fw-bold">' + precioDe(p) + '</span><span class="ms-auto">' + stockDe(p) + "</span></div>" +
+        (p.ub ? '<div class="small text-body-secondary text-truncate" title="' + esc(p.ub) + '"><i class="bi bi-geo-alt"></i> ' + esc(p.ub) + "</div>" : "") +
         (p.v.length > 1 || (p.g && p.g.length) ? '<div class="small text-primary">' + (p.v.length > 1 ? p.v.length + " opciones" : "con opciones") + "</div>" : "") + "</div></div></div>";
     });
     if (lista.length > 120) html += '<div class="col-12 small text-body-secondary text-center">… y ' + (lista.length - 120) + " más. Escribe para filtrar.</div>";
@@ -267,6 +299,7 @@
     $("n-items").textContent = n;
     $("n-items-m").textContent = n;
     $("btn-cobrar").disabled = $("btn-cobrar-m").disabled = !n;
+    if ($("btn-enviar")) $("btn-enviar").disabled = $("btn-enviar-m").disabled = !n;
     if ($("btn-delivery")) $("btn-delivery").disabled = $("btn-delivery-m").disabled = !n;
   }
 
@@ -283,6 +316,7 @@
       var t = totales();
       datos.token = token;
       datos.citas = carrito.length ? citas : [];
+      if (pedido) datos.pedido = pedido;
       if ($("atendio")) datos.atendio = $("atendio").value;
       datos.items = itemsVenta();
       datos.descuento = (t.desc / 100).toFixed(2);
@@ -317,6 +351,7 @@
     e.preventDefault();
     var q = this.value.trim();
     if (!q) return;
+    if (PEDIDO_CAJA && /^p\s*-?\s*\d{1,4}$/i.test(q)) { location.href = URL_PEDIDOS + "?q=" + encodeURIComponent(q); return; }  // el número de un pedido
     var vid = porCodigo[q.toLowerCase()];
     if (vid) { elegir(porVariante[vid].p, vid); this.value = ""; grid(); return; }
     var lista = filtrados();
@@ -358,12 +393,30 @@
   if ($("descuento")) $("descuento").addEventListener("input", function () { actualizarTotales(); guardar(); });
   $("vaciar").addEventListener("click", function () {
     if (carrito.length && !confirm("¿Vaciar la venta?")) return;
-    carrito = []; token = nuevoToken(); citas = [];
+    carrito = []; token = nuevoToken(); citas = []; pedido = null;
     if ($("atendio")) $("atendio").value = "";
     if ($("descuento")) $("descuento").value = "";
     pintar(); $("buscar").focus();
   });
   $("btn-cobrar").addEventListener("click", abrirCobro);
+  // «Enviar a caja»: la vendedora no cobra; queda un número del día y la cajera lo carga
+  function enviarCaja() {
+    if (!carrito.length) return;
+    var b = $("btn-enviar"); b.disabled = $("btn-enviar-m").disabled = true;
+    var items = itemsVenta().map(function (it, i) { it.txt = carrito[i].txt || ""; it.extra = carrito[i].extra || 0; return it; });
+    Cobro.enviar(URL_ENVIAR, {items: items}).then(function (d) {
+      if (!d.ok) { alert(d.error || "No se pudo enviar a caja."); actualizarTotales(); return; }
+      carrito = []; token = nuevoToken(); citas = []; pedido = null;
+      if ($("atendio")) $("atendio").value = "";
+      if ($("descuento")) $("descuento").value = "";
+      pintar();
+      $("env-codigo").textContent = d.codigo;
+      $("env-total").textContent = "Total aprox. S/ " + d.total;
+      $("env-imprimir").href = d.url;
+      bootstrap.Modal.getOrCreateInstance(document.getElementById("m-enviado")).show();
+    });
+  }
+  if ($("btn-enviar")) { $("btn-enviar").addEventListener("click", enviarCaja); $("btn-enviar-m").addEventListener("click", enviarCaja); }
   // Delivery: el carrito pasa a un pedido de delivery (dirección, "paga con", repartidor) y se cobra ahí
   function abrirDelivery() {
     if (!carrito.length) return;
@@ -393,6 +446,19 @@
     var deQuien = {{ atendio_inicial|default:"null" }};
     if (deQuien && $("atendio") && !$("atendio").value) $("atendio").value = String(deQuien);
     if (deCitas.length) guardar();
+    var dePedido = JSON.parse(document.getElementById("datos-pedido").textContent || "[]");
+    if (dePedido.length) {  // la cajera carga el pedido de una vendedora: reemplaza lo que hubiera en la venta
+      carrito = dePedido.filter(function (l) { return porVariante[l.vid]; }).map(function (l) {
+        var v = porVariante[l.vid].v;
+        return {vid: l.vid, ops: l.ops || [], txt: l.txt || "", cant: l.cant, extra: l.extra || 0, manual: l.precio != null,
+                precio: l.precio != null ? (cent(l.precio) / 100).toFixed(2) : ((cent(v.p) + (l.extra || 0)) / 100).toFixed(2)};
+      });
+      pedido = {{ pedido.pk|default:"null" }}; token = nuevoToken(); citas = [];
+      if (deQuien && $("atendio")) $("atendio").value = String(deQuien);
+      pintar();
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+      return;
+    }
     if (!ids.length) return;
     ids.forEach(function (vid) { if (porVariante[vid]) agregar({vid: vid}); });
     try { history.replaceState(null, "", location.pathname); } catch (e) {}

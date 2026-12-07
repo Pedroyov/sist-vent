@@ -45,8 +45,9 @@ def _filtrar(request):
     cat = request.GET.get("cat", "")
     estado = request.GET.get("estado", "activos")
     tipo = request.GET.get("tipo", "")
+    ub = request.GET.get("ub", "")
     productos = Producto.objects.select_related("categoria").prefetch_related(
-        Prefetch("variantes", queryset=Variante.objects.filter(activa=True), to_attr="vars"))
+        Prefetch("variantes", queryset=Variante.objects.filter(activa=True), to_attr="vars"), "ubicaciones__almacen")
     for palabra in q.split():
         productos = productos.filter(Q(nombre__icontains=palabra) | Q(variantes__codigo__iexact=palabra)
                                      | Q(variantes__nombre__icontains=palabra) | Q(categoria__nombre__icontains=palabra))
@@ -56,13 +57,19 @@ def _filtrar(request):
         productos = productos.filter(categoria_id=entero(cat))
     if tipo in ("P", "S", "C"):
         productos = productos.filter(tipo=tipo)
+    if ub == "sin":  # almacenes y ubicaciones: los que aún no tienen dónde
+        productos = productos.filter(ubicaciones__isnull=True)
+    elif ub.startswith("a") and entero(ub[1:]):  # todo un almacén
+        productos = productos.filter(ubicaciones__almacen_id=entero(ub[1:]))
+    elif entero(ub):
+        productos = productos.filter(ubicaciones=entero(ub))
     if estado == "inactivos":
         productos = productos.filter(activo=False)
     elif estado == "reponer":
         productos = productos.filter(pk__in=por_reponer().values("producto_id"))
     elif estado != "todos":
         productos = productos.filter(activo=True)
-    filtros = {"q": q, "cat": cat, "estado": estado, "tipo": tipo}
+    filtros = {"q": q, "cat": cat, "estado": estado, "tipo": tipo, "ub": ub}
     return productos.distinct().order_by("nombre"), filtros
 
 
@@ -90,6 +97,14 @@ def lista(request):
     if request.htmx and not request.htmx.boosted:
         return render(request, "productos/partials/tabla.html", contexto)
     contexto["categorias"] = Categoria.objects.all()
+    from core.models import Ajustes
+
+    if Ajustes.cargar().usa_ubicaciones:
+        from .models import Almacen
+
+        contexto["almacenes"] = list(Almacen.objects.filter(activo=True).prefetch_related("secciones"))
+        for a in contexto["almacenes"]:
+            a.clave = f"a{a.pk}"
     contexto["n_reponer"] = por_reponer().values("producto_id").distinct().count()
     return render(request, "productos/lista.html", contexto)
 
@@ -188,7 +203,12 @@ def exportar(request):
     productos, _ = _filtrar(request)
     variantes = (Variante.objects.filter(producto__in=productos, activa=True)
                  .select_related("producto__categoria").order_by("producto__nombre", "orden", "id"))
-    return _excel(excel.exportar(variantes, puede(request.user, "productos.costos")), "productos")
+    from core.models import Ajustes
+
+    con_ub = Ajustes.cargar().usa_ubicaciones
+    if con_ub:
+        variantes = variantes.prefetch_related("producto__ubicaciones__almacen")
+    return _excel(excel.exportar(variantes, puede(request.user, "productos.costos"), con_ub), "productos")
 
 
 # --- Crear / editar ----------------------------------------------------------------
@@ -1047,3 +1067,47 @@ def deshacer_precios(request, pk):
     except pb.PreciosError as e:
         messages.error(request, str(e))
     return redirect("productos:cambiar_precios")
+
+
+@permiso_requerido("productos.editar")
+def ubicaciones(request):
+    """Almacenes y sus secciones (función «Almacenes y ubicaciones»): agregar, renombrar o dejar de usar (no se borran)."""
+    from django.db import IntegrityError
+    from django.db.models import Count
+
+    from .models import Almacen, Seccion
+
+    if request.method == "POST":
+        nombre = " ".join(request.POST.get("nombre", "").split())[:60]
+        activo = request.POST.get("activo") == "on"
+        try:
+            with transaction.atomic():
+                if request.POST.get("accion") == "almacen":
+                    if not nombre:
+                        raise ValueError("Escribe el nombre del almacén.")
+                    a = Almacen.objects.filter(pk=entero(request.POST.get("pk"))).first() or Almacen()
+                    nuevo = a.pk is None
+                    a.nombre, a.activo = nombre, activo if not nuevo else True
+                    a.save()
+                    if nuevo:
+                        Seccion.objects.create(almacen=a, nombre="")  # «el almacén, sin sección»
+                    messages.success(request, f"Almacén «{a.nombre}» guardado.")
+                elif request.POST.get("accion") == "seccion":
+                    if not nombre:
+                        raise ValueError("Escribe el nombre de la sección.")
+                    s = Seccion.objects.filter(pk=entero(request.POST.get("pk"))).first()
+                    if s is None:
+                        s = Seccion(almacen=get_object_or_404(Almacen, pk=entero(request.POST.get("almacen"))))
+                        activo = True
+                    s.nombre, s.activa = nombre, activo
+                    s.save()
+                    messages.success(request, f"Sección «{s}» guardada.")
+        except ValueError as e:
+            messages.error(request, str(e))
+        except IntegrityError:
+            messages.error(request, f"Ya existe «{nombre}».")
+        return redirect("productos:ubicaciones")
+    almacenes = Almacen.objects.prefetch_related(
+        Prefetch("secciones", queryset=Seccion.objects.annotate(n=Count("productos", filter=Q(productos__activo=True))).order_by("orden", "nombre")))
+    return render(request, "productos/ubicaciones.html", {
+        "almacenes": almacenes, "editar_a": entero(request.GET.get("almacen")), "editar_s": entero(request.GET.get("seccion"))})

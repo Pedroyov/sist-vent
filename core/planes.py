@@ -14,8 +14,9 @@ ORDEN = [P.BASICO, P.MEDIO, P.TOTAL]
 
 # rubro: [(módulos que agrega, funciones que agrega) para Básico, Medio y Total]
 _TIENDA = [({"mostrador", "caja", "reportes"}, {"variantes"}),
-           ({"clientes", "compras", "facturacion"}, {"lotes"}),
-           ({"delivery", "pedidos", "cotizaciones"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "combos"})]
+           ({"clientes", "compras", "facturacion"}, {"lotes", "ubicaciones"}),
+           ({"delivery", "pedidos", "cotizaciones"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "combos",
+                                                       "pedido_caja"})]
 AGREGA = {
     Rubro.RESTAURANTE: [({"mesas", "caja", "reportes"}, {"variantes", "agotados", "menu"}),
                         ({"cocina", "delivery", "mostrador", "clientes", "facturacion"}, {"combos", "promociones"}),
@@ -23,9 +24,10 @@ AGREGA = {
     Rubro.TIENDA: _TIENDA,
     Rubro.ROPA: [({"mostrador", "caja", "reportes"}, {"variantes"}),
                  ({"clientes", "compras", "facturacion", "pedidos"}, set()),
-                 ({"delivery", "ordenes", "cotizaciones"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "combos"})],
+                 ({"delivery", "ordenes", "cotizaciones"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "combos",
+                                                           "pedido_caja", "ubicaciones"})],
     Rubro.LIBRERIA: [({"mostrador", "caja", "reportes"}, {"variantes", "combos"}),
-                     ({"clientes", "compras", "facturacion", "pedidos"}, set()),
+                     ({"clientes", "compras", "facturacion", "pedidos"}, {"pedido_caja", "ubicaciones"}),
                      ({"delivery", "cotizaciones"}, {"precios", "promociones", "monedero", "atendio", "comisiones", "pagos", "servicios"})],
     Rubro.PELUQUERIA: [({"mostrador", "caja", "clientes", "reportes"}, {"servicios", "variantes"}),
                        ({"citas", "facturacion"}, {"atendio", "comisiones", "en_linea"}),
@@ -38,7 +40,7 @@ AGREGA = {
                       ({"compras", "delivery"}, {"precios", "promociones", "monedero", "pagos", "lotes"})],
     Rubro.TALLER: [({"ordenes", "clientes", "caja", "reportes"}, {"servicios"}),
                    ({"mostrador", "facturacion", "cotizaciones"}, {"variantes", "atendio", "comisiones"}),
-                   ({"compras", "delivery", "pedidos"}, {"pagos", "promociones", "monedero"})],
+                   ({"compras", "delivery", "pedidos"}, {"pagos", "promociones", "monedero", "ubicaciones"})],
 }
 
 

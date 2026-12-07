@@ -30,7 +30,7 @@ class ProductoForm(forms.ModelForm):
 
     class Meta:
         model = Producto
-        fields = ["tipo", "nombre", "categoria", "unidad", "precio", "costo", "maneja_stock", "stock_minimo", "vence",
+        fields = ["tipo", "nombre", "categoria", "unidad", "precio", "costo", "maneja_stock", "stock_minimo", "vence", "ubicaciones",
                   "duracion_min", "descripcion", "imagen", "activo", "en_carta", "grupos", "area"]
         widgets = {
             "tipo": forms.RadioSelect,
@@ -41,6 +41,7 @@ class ProductoForm(forms.ModelForm):
             "imagen": forms.ClearableFileInput(attrs={"accept": "image/png,image/jpeg,image/webp"}),
             "nombre": forms.TextInput(attrs={"autofocus": True}),
             "grupos": forms.CheckboxSelectMultiple,
+            "ubicaciones": forms.CheckboxSelectMultiple,
         }
 
     def __init__(self, *args, **kwargs):
@@ -54,6 +55,18 @@ class ProductoForm(forms.ModelForm):
 
         if not Ajustes.cargar().usa_lotes:
             del self.fields["vence"]
+        if Ajustes.cargar().usa_ubicaciones:  # almacén y sección (pasillo, estante): dónde buscarlo
+            from django.db.models import Q
+
+            from .models import Seccion
+
+            u = self.fields["ubicaciones"]
+            u.queryset = Seccion.objects.filter(Q(activa=True, almacen__activo=True) | Q(pk__in=self.instance.ubicaciones.all() if self.instance.pk else [])
+                                                ).select_related("almacen").distinct()
+            u.help_text = ""
+            u.required = False
+        else:
+            del self.fields["ubicaciones"]
         self.fields["grupos"].queryset = GrupoOpciones.objects.filter(activo=True)
         self.fields["grupos"].label_from_instance = lambda g: f"{g.nombre} ({g.regla.lower()})"
         self.fields["unidad"].required = False

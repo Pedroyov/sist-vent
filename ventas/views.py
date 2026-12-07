@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, Prefetch, Q
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -42,14 +42,16 @@ def mas_vendidos(dias=DIAS_MAS_VENDIDOS):
 def _catalogo():
     """Productos activos con sus variantes, para buscar y vender sin ir al servidor en cada tecla.
     Van primero los más vendidos de los últimos 60 días; luego el resto por nombre."""
-    productos = (Producto.objects.filter(activo=True).select_related("categoria")
-                 .prefetch_related(Prefetch("variantes", queryset=Variante.objects.filter(activa=True), to_attr="vars"), "componentes",
-                                   Prefetch("grupos", queryset=GrupoOpciones.objects.filter(activo=True).prefetch_related(
-                                       Prefetch("opciones", queryset=Opcion.objects.filter(activa=True))), to_attr="grs"))
-                 .order_by("nombre")[:MAX_CATALOGO])
     from core.models import Ajustes
 
     ajustes = Ajustes.cargar()
+    con_ub = ajustes.usa_ubicaciones
+    productos = (Producto.objects.filter(activo=True).select_related("categoria")
+                 .prefetch_related(Prefetch("variantes", queryset=Variante.objects.filter(activa=True), to_attr="vars"), "componentes",
+                                   Prefetch("grupos", queryset=GrupoOpciones.objects.filter(activo=True).prefetch_related(
+                                       Prefetch("opciones", queryset=Opcion.objects.filter(activa=True))), to_attr="grs"),
+                                   *(["ubicaciones__almacen"] if con_ub else []))
+                 .order_by("nombre")[:MAX_CATALOGO])
     veces = mas_vendidos()
     datos = []
     for p in sorted(productos, key=lambda p: (-veces.get(p.pk, 0), p.nombre.lower())):
@@ -62,6 +64,7 @@ def _catalogo():
                    "st": f"{v.stock.normalize():f}" if p.maneja_stock else None} for v in p.vars],
             "ag": p.agotado,
             "q": p.porciones_hoy,  # porciones que quedan hoy (None = sin límite)
+            "ub": ", ".join(str(s) for s in p.ubicaciones.all()) if con_ub else "",  # dónde está (almacén · sección)
             "qn": nivel_porciones(p.porciones_hoy),  # "pocas" (amarillo) / "muy_pocas" (rojo)
             "k": [{"id": c.pk, "n": c.nombre, "q": c.quitable, "g": c.cambiar_con_id} for c in p.componentes.all()] if ajustes.usa_lleva else [],
             "g": [{"id": g.pk, "n": g.nombre.removeprefix(f"{p.nombre}: "), "min": minimo_disponible(g), "max": g.maximo, "r": g.regla,
@@ -107,7 +110,25 @@ def pos(request):
                 quienes = {c.profesional_id for c in lista}
                 atendio_inicial = quienes.pop() if len(quienes) == 1 else None
         n_por_cobrar = contar_por_cobrar()
+    ajustes = Ajustes.cargar()
+    pedido, pedido_lineas, n_pedidos = None, [], 0
+    if ajustes.usa_pedido_caja:  # «Vendedor envía a caja»: la cajera carga el pedido con su número
+        from .models import PedidoCaja
+        from .pedidos_caja import para_vender, pendientes
+
+        if entero(request.GET.get("pedido")):
+            pedido = PedidoCaja.objects.filter(pk=entero(request.GET.get("pedido"))).select_related("vendedor").first()
+            if pedido and (pedido.estado != PedidoCaja.Estado.PENDIENTE or pedido.vencido):
+                messages.warning(request, f"El pedido {pedido.codigo} ya no está por cobrar ({pedido.estado_texto.lower()}).")
+                pedido = None
+            if pedido:
+                pedido_lineas = para_vender(pedido)
+                persona = getattr(pedido.vendedor, "persona", None)
+                if persona and persona.activo:
+                    atendio_inicial = persona.pk
+        n_pedidos = pendientes().count()
     return render(request, "ventas/pos.html", {
+        "pedido_caja": ajustes.usa_pedido_caja, "pedido": pedido, "pedido_lineas": pedido_lineas, "n_pedidos": n_pedidos,
         "falta_caja": falta_caja,
         "catalogo": _catalogo(),
         "cotiza": Ajustes.cargar().usa_precios or Ajustes.cargar().usa_promociones,  # el precio de cada línea lo da el servidor
@@ -172,6 +193,10 @@ def registrar(request):
                 if Ajustes.cargar().usa_atendio:
                     venta.atendio_persona = Persona.objects.filter(pk=entero(datos.get("atendio")), activo=True).first()
                     venta.save(update_fields=["atendio_persona"])
+            if entero(datos.get("pedido")):  # nota de pedido de una vendedora: queda cobrada y ella como quien atendió
+                from .pedidos_caja import cobrado
+
+                cobrado(entero(datos.get("pedido")), venta, request.user)
             ids_citas = [entero(x) for x in (datos.get("citas") or []) if entero(x)][:20]
             if ids_citas:  # servicios de peluquería / spa que se cobraron en esta venta
                 from citas.servicios import marcar_cobradas
@@ -498,3 +523,80 @@ def conciliar_dia(request, fecha, metodo):
         "no_llego": no_llego, "sin_explicar": (c.diferencia + no_llego) if c else None,
         "cambio": bool(c and c.sistema != sistema),
     })
+
+
+# --- Nota de pedido para caja (función «Vendedor envía a caja») --------------------------------------------------
+
+def _exigir_pedido_caja():
+    from core.models import Ajustes
+
+    if not Ajustes.cargar().usa_pedido_caja:
+        raise Http404
+
+
+@permiso_requerido("ventas.vender")
+@require_POST
+def enviar_caja(request):
+    """La vendedora envía lo que armó en Vender: queda un número del día para cobrarlo en caja."""
+    _exigir_pedido_caja()
+    from .pedidos_caja import enviar
+
+    try:
+        datos = json.loads(request.body or b"{}")
+        p = enviar(request.user, datos.get("items") or [], datos.get("nota", ""), puede_cambiar_precio=puede(request.user, "ventas.precio"))
+    except (ValueError, AttributeError):
+        return JsonResponse({"error": "Datos no válidos."}, status=400)
+    except VentaInvalida as e:
+        return JsonResponse({"error": str(e)}, status=400)
+    return JsonResponse({"ok": True, "codigo": p.codigo, "total": f"{p.total:.2f}", "url": reverse("ventas:pedido_ticket", args=[p.pk])})
+
+
+@permiso_requerido("ventas.vender")
+def pedidos_caja(request):
+    """Por cobrar en caja: los pedidos de hoy que enviaron las vendedoras."""
+    _exigir_pedido_caja()
+    from .models import PedidoCaja
+    from .pedidos_caja import buscar, pendientes
+
+    q = request.GET.get("q", "").strip()
+    if q:
+        p = buscar(q)
+        if p:
+            return redirect(f"{reverse('ventas:pos')}?pedido={p.pk}")
+        messages.error(request, f"No hay un pedido por cobrar hoy con el número «{q}».")
+    hoy = timezone.localdate()
+    cerrados = (PedidoCaja.objects.filter(fecha=hoy).exclude(estado=PedidoCaja.Estado.PENDIENTE)
+                .select_related("vendedor", "venta", "cerrado_por").order_by("-cerrado_en")[:30])
+    return render(request, "ventas/pedidos_caja.html", {"pendientes": pendientes(), "cerrados": cerrados, "q": q})
+
+
+@permiso_requerido("ventas.vender")
+@require_POST
+def pedido_cancelar(request, pk):
+    _exigir_pedido_caja()
+    from .models import PedidoCaja
+    from .pedidos_caja import cancelar
+
+    p = get_object_or_404(PedidoCaja, pk=pk)
+    try:
+        cancelar(p, request.user)
+        messages.success(request, f"Pedido {p.codigo} cancelado.")
+    except VentaInvalida as e:
+        messages.error(request, str(e))
+    return redirect("ventas:pedidos_caja")
+
+
+@permiso_requerido("ventas.vender")
+def pedido_ticket(request, pk):
+    """El papelito para el cliente: número grande, código de barras para el lector de caja y lo que lleva."""
+    _exigir_pedido_caja()
+    from core.codigos import svg
+    from productos.models import Variante
+
+    from .models import PedidoCaja
+
+    p = get_object_or_404(PedidoCaja.objects.select_related("vendedor"), pk=pk)
+    nombres = {v.pk: v for v in Variante.objects.filter(pk__in=[it["variante"] for it in p.items]).select_related("producto")}
+    lineas = [{"n": nombres[it["variante"]].nombre_completo if it["variante"] in nombres else "?", "cant": it["cantidad"], "txt": it.get("txt", "")}
+              for it in p.items]
+    return render(request, "ventas/pedido_ticket.html", {"p": p, "lineas": lineas, "barras": svg(p.codigo.replace("-", ""), alto=40)})

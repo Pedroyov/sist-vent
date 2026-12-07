@@ -150,6 +150,8 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Buscador de clientes** – En citas, reservas, pedidos/órdenes/cotizaciones y delivery salen los parecidos mientras se escribe el nombre o el celular (registrados y quienes ya vinieron), y al elegir se llenan nombre, celular y dirección; Vender e Inscribir también buscan por celular
 - [x] **Reportes separados** – Reportes es una lista: cada reporte (comparación, días y horas, productos, gastos y ganancia, compras, personal, mesas y delivery, inventario, clientes, control, IGV) abre en su página con el mismo periodo y su propio Excel
 - [x] **Gastos fijos y variables** – Cada gasto con su tipo (alquiler, luz, gas, insumos…), editable y clasificado en fijo o variable; la ganancia real paso a paso (vendido − costo − variables − fijos)
+- [x] **Almacenes y ubicaciones** – Función apagada: almacenes con sus secciones; cada producto marca dónde está (puede ser en varios), filtro en Productos y ubicación en Vender, la ficha y el Excel; el stock sigue siendo uno
+- [x] **Enviar a caja (nota de pedido)** – Función apagada: la vendedora arma la venta sin caja y la envía con un número del día (P-012, papelito con código de barras); la cajera la busca o la lee con el lector, la cobra como siempre y la venta queda con quién atendió
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

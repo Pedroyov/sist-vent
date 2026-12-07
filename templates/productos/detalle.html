@@ -29,6 +29,7 @@
       <ul class="list-group list-group-flush">
         <li class="list-group-item d-flex"><span class="text-body-secondary">Tipo</span><span class="ms-auto">{{ p.get_tipo_display }}{% if not p.activo %} <span class="badge text-bg-secondary">Inactivo</span>{% endif %}</span></li>
         <li class="list-group-item d-flex"><span class="text-body-secondary">Categoría</span><span class="ms-auto">{{ p.categoria|default:"—" }}</span></li>
+        {% if NEGOCIO.usa_ubicaciones %}<li class="list-group-item d-flex gap-2"><span class="text-body-secondary text-nowrap">Dónde está</span><span class="ms-auto text-end">{% for s in p.ubicaciones.all %}<a href="{% url 'productos:lista' %}?ub={{ s.pk }}" class="text-decoration-none">{{ s }}</a>{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</span></li>{% endif %}
         <li class="list-group-item d-flex"><span class="text-body-secondary">Precio</span><span class="ms-auto fw-bold fs-5">{{ p.precio|soles }}</span></li>
         {% if ver_costos and p.costo is not None %}
         <li class="list-group-item d-flex"><span class="text-body-secondary">Costo</span><span class="ms-auto">{{ p.costo|soles }}

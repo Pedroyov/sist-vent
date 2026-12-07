@@ -26,6 +26,7 @@
                 {% if p.n_variantes %}{{ p.n_variantes }} variante{{ p.n_variantes|pluralize }}{% elif p.codigo %}<i class="bi bi-upc"></i> {{ p.codigo }}{% endif %}
                 {% if p.categoria %}<span class="d-md-none">{% if p.n_variantes or p.codigo or p.es_servicio %}· {% endif %}{{ p.categoria }}</span>{% endif %}
               </div>
+              {% if NEGOCIO.usa_ubicaciones %}{% with us=p.ubicaciones.all %}{% if us %}<div class="small text-body-secondary"><i class="bi bi-geo-alt"></i> {{ us|join:", " }}</div>{% endif %}{% endwith %}{% endif %}
             </div>
           </div>
         </td>

@@ -192,6 +192,11 @@
 "texto": "4.16 Lotes y vencimiento"
 },
 {
+"id": "s-4-17",
+"nivel": 2,
+"texto": "4.17 Almacenes y ubicaciones"
+},
+{
 "id": "s-5",
 "nivel": 1,
 "texto": "5. Hoy: menú del día y agotados"
@@ -290,6 +295,11 @@
 "id": "s-7-5",
 "nivel": 2,
 "texto": "7.5 Ver, devolver y anular ventas"
+},
+{
+"id": "s-7-6",
+"nivel": 2,
+"texto": "7.6 Enviar a caja (la vendedora no cobra)"
 },
 {
 "id": "s-8",

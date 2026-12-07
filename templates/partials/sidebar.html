@@ -103,6 +103,14 @@
           </a>
         </li>
         {% endif %}
+        {% if P.ventas_vender and NEGOCIO.usa_pedido_caja %}
+        <li class="nav-item">
+          <a href="{% url 'ventas:pedidos_caja' %}" class="nav-link {% if ns == 'ventas' and url == 'pedidos_caja' %}active{% endif %}">
+            <i class="nav-icon bi bi-inboxes"></i>
+            <p>Por cobrar en caja</p>
+          </a>
+        </li>
+        {% endif %}
         {% if NEGOCIO.usa_ingreso and P.cobranzas_ingreso and P.mod_cobranzas %}
         <li class="nav-item">
           <a href="{% url 'cobranzas:ingreso' %}" class="nav-link {% if ns == 'cobranzas' and url == 'ingreso' %}active{% endif %}">
@@ -163,7 +171,7 @@
         {% endif %}
         {% if P.ventas_vender or P.ventas_ver or P.mesas_cobrar %}
         <li class="nav-item">
-          <a href="{% url 'ventas:lista' %}" class="nav-link {% if ns == 'ventas' and url != 'pos' %}active{% endif %}">
+          <a href="{% url 'ventas:lista' %}" class="nav-link {% if ns == 'ventas' and url != 'pos' and url != 'pedidos_caja' %}active{% endif %}">
             <i class="nav-icon bi bi-receipt"></i>
             <p>{% if P.ventas_ver %}Ventas{% else %}Mis ventas{% endif %}</p>
           </a>
@@ -201,7 +209,7 @@
           </a>
           <ul class="nav nav-treeview">
             <li class="nav-item">
-              <a href="{% url 'productos:lista' %}" class="nav-link {% if ns == 'productos' and url != 'kardex' and 'categoria' not in url and 'grupo' not in url and url != 'opciones' and url != 'agotados' and url != 'menu' and 'listas' not in url and 'lista_precios' not in url and 'promoci' not in url %}active{% endif %}">
+              <a href="{% url 'productos:lista' %}" class="nav-link {% if ns == 'productos' and url != 'kardex' and 'categoria' not in url and 'grupo' not in url and url != 'opciones' and url != 'agotados' and url != 'menu' and 'listas' not in url and 'lista_precios' not in url and 'promoci' not in url and url != 'ubicaciones' %}active{% endif %}">
                 <i class="nav-icon bi bi-circle"></i><p>Catálogo</p>
               </a>
             </li>
@@ -216,6 +224,11 @@
                 <i class="nav-icon bi bi-circle"></i><p>Categorías</p>
               </a>
             </li>
+            {% if NEGOCIO.usa_ubicaciones %}<li class="nav-item">
+              <a href="{% url 'productos:ubicaciones' %}" class="nav-link {% if ns == 'productos' and url == 'ubicaciones' %}active{% endif %}">
+                <i class="nav-icon bi bi-circle"></i><p>Almacenes</p>
+              </a>
+            </li>{% endif %}
             {% if NEGOCIO.usa_promociones %}<li class="nav-item">
               <a href="{% url 'productos:promociones' %}" class="nav-link {% if ns == 'productos' and 'promoci' in url %}active{% endif %}">
                 <i class="nav-icon bi bi-circle"></i><p>Promociones</p>

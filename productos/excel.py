@@ -104,12 +104,12 @@ def plantilla():
     return a_bytes(wb)
 
 
-def exportar(variantes, ver_costos=True):
+def exportar(variantes, ver_costos=True, con_ub=False):
     wb = Workbook()
     ws = wb.active
     ws.title = "Productos"
     _encabezados(ws)
-    extra = ["Activo"]
+    extra = ["Activo"] + (["Dónde está"] if con_ub else [])
     for i, t in enumerate(extra, start=len(COLUMNAS) + 1):
         c = ws.cell(row=1, column=i, value=t)
         c.font = Font(bold=True, color="FFFFFF")
@@ -122,6 +122,7 @@ def exportar(variantes, ver_costos=True):
             _num(v.costo_efectivo) if ver_costos else None,
             _num(v.stock) if p.maneja_stock else None, _num(p.stock_minimo) if p.maneja_stock else None,
             "Sí" if (p.activo and v.activa) else "No",
+            *([", ".join(str(s) for s in p.ubicaciones.all())] if con_ub else []),
         ])
     if not ver_costos:
         ws.delete_cols([c[0] for c in COLUMNAS].index("costo") + 1)

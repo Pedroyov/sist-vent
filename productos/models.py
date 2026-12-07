@@ -127,6 +127,39 @@ class Unidad(models.TextChoices):
 FRACCIONABLES = {Unidad.KILO, Unidad.LITRO, Unidad.METRO}
 
 
+class Almacen(models.Model):
+    """Dónde se guarda la mercadería (tienda, bodega de atrás, depósito). Función «Almacenes y ubicaciones».
+    Solo dice dónde buscar: el stock sigue siendo uno por producto."""
+    nombre = models.CharField(max_length=60, unique=True)
+    activo = models.BooleanField("se usa", default=True)
+    orden = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "almacén"
+        verbose_name_plural = "almacenes"
+        ordering = ["orden", "nombre"]
+
+    def __str__(self):
+        return self.nombre
+
+
+class Seccion(models.Model):
+    """Una parte del almacén (pasillo, estante, vitrina). La de nombre vacío es «el almacén, sin sección»."""
+    almacen = models.ForeignKey(Almacen, on_delete=models.CASCADE, related_name="secciones")
+    nombre = models.CharField(max_length=60, blank=True)
+    activa = models.BooleanField("se usa", default=True)
+    orden = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "sección"
+        verbose_name_plural = "secciones"
+        ordering = ["almacen__orden", "almacen__nombre", "orden", "nombre"]
+        constraints = [models.UniqueConstraint(fields=["almacen", "nombre"], name="seccion_unica_por_almacen")]
+
+    def __str__(self):
+        return f"{self.almacen.nombre} · {self.nombre}" if self.nombre else self.almacen.nombre
+
+
 class Producto(models.Model):
     class Tipo(models.TextChoices):
         PRODUCTO = "P", "Producto"
@@ -148,6 +181,8 @@ class Producto(models.Model):
                                 help_text="Cada ingreso guarda su lote y vencimiento; al vender sale primero lo que vence antes.")
     maneja_stock = models.BooleanField("controlar stock", default=True,
                                        help_text="Desmárcalo para lo que no se cuenta (platos preparados, servicios).")
+    ubicaciones = models.ManyToManyField(Seccion, blank=True, related_name="productos", verbose_name="dónde está",
+                                         help_text="Almacén y sección donde se guarda (puede estar en varios).")
     stock_minimo = models.DecimalField("stock mínimo", max_digits=12, decimal_places=3, default=CERO,
                                        validators=[MinValueValidator(CERO)],
                                        help_text="Cuando quede esta cantidad o menos, avisa que hay que reponer. Con variantes, vale para cada una.")

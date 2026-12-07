@@ -208,7 +208,7 @@ def de_negocio(desde, hasta):
     from core.permisos import modulos_activos
 
     a = Ajustes.cargar()
-    return reporte(desde, hasta, modulos_activos(a), comisiones=a.usa_comisiones, atendio=a.usa_atendio)
+    return reporte(desde, hasta, modulos_activos(a), comisiones=a.usa_comisiones, atendio=a.usa_atendio or a.usa_pedido_caja)
 
 
 def de_persona(persona, desde, hasta):

@@ -1,0 +1,23 @@
+{% extends "impresion/base.html" %}
+{% load sis %}
+{% block titulo %}{{ p.codigo }}{% endblock %}
+{% block contenido %}
+<style>.barras svg { width: 90%; height: 14mm; }</style>
+<div class="c">
+  <span class="grande">{{ NEGOCIO.nombre_mostrar }}</span><br>
+  PEDIDO PARA CAJA<br>
+  <span style="font-size: 2.4em; font-weight: bold; line-height: 1.2">{{ p.codigo }}</span><br>
+  <span class="barras">{{ barras|safe }}</span>
+</div>
+{% if p.estado != "PEN" or p.vencido %}<div class="sello">*** {{ p.estado_texto|upper }} ***</div>{% endif %}
+<div>{{ p.creado|date:"d/m/Y H:i" }} · Atendió: {{ p.vendedor.first_name|default:p.vendedor.username }}</div>
+<div class="linea"></div>
+<table>
+  {% for l in lineas %}<tr><td>{{ l.cant }} x {{ l.n }}{% if l.txt %} ({{ l.txt }}){% endif %}</td></tr>{% endfor %}
+</table>
+<div class="linea"></div>
+<table><tr class="b"><td>TOTAL APROX.</td><td class="r">S/ {{ p.total }}</td></tr></table>
+{% if p.nota %}<div>{{ p.nota }}</div>{% endif %}
+<div class="c">Pase a caja con este número.<br>Válido solo hoy.</div>
+{% endblock %}
+{% block volver %}<a href="{% url 'ventas:pos' %}">Nueva venta</a>{% endblock %}

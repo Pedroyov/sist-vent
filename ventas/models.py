@@ -262,3 +262,47 @@ class DevolucionItem(models.Model):
         verbose_name = "producto devuelto"
         verbose_name_plural = "productos devueltos"
         ordering = ["id"]
+
+
+class PedidoCaja(models.Model):
+    """Nota de pedido para caja (función «Vendedor envía a caja»): la vendedora arma la venta sin cobrar y la envía;
+    la cajera la carga con su número (P-012) y la cobra. No mueve stock ni dinero: eso pasa al cobrarla."""
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "PEN", "Por cobrar"
+        COBRADO = "COB", "Cobrado"
+        CANCELADO = "CAN", "Cancelado"
+
+    fecha = models.DateField(default=timezone.localdate)
+    numero = models.PositiveIntegerField()
+    creado = models.DateTimeField(auto_now_add=True)
+    vendedor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="pedidos_caja")
+    items = models.JSONField(default=list, help_text="Las líneas como las arma Vender (producto, cantidad, opciones).")
+    total = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Al enviarlo (en caja se vuelve a calcular).")
+    nota = models.CharField(max_length=120, blank=True)
+    estado = models.CharField(max_length=3, choices=Estado.choices, default=Estado.PENDIENTE)
+    venta = models.OneToOneField(Venta, on_delete=models.SET_NULL, null=True, blank=True, related_name="pedido_caja")
+    cerrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    cerrado_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "pedido para caja"
+        verbose_name_plural = "pedidos para caja"
+        ordering = ["-fecha", "-numero"]
+        constraints = [models.UniqueConstraint(fields=["fecha", "numero"], name="pedido_caja_numero_por_dia")]
+
+    def __str__(self):
+        return self.codigo
+
+    @property
+    def codigo(self):
+        return f"P-{self.numero:03d}"
+
+    @property
+    def vencido(self):
+        """Lo que nadie cobró el día que se envió ya no se cobra (el cliente se fue)."""
+        return self.estado == self.Estado.PENDIENTE and self.fecha < timezone.localdate()
+
+    @property
+    def estado_texto(self):
+        return "Vencido" if self.vencido else self.get_estado_display()

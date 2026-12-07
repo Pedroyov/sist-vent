@@ -98,11 +98,20 @@ AYUDA = {
     "productos:vencimientos": ("Vencimientos", "Los lotes vencidos y los que vencen pronto, para venderlos primero o darlos de baja.", [
         "Rojo: ya venció. Amarillo: vence en los próximos días.",
         "«Dar de baja» saca del stock lo vencido (queda como merma en Movimientos)."], "4.16"),
+    "productos:ubicaciones": ("Almacenes y ubicaciones", "Dónde está cada producto: almacén y sección (estante, pasillo).", [
+        "Crea tus almacenes y, en cada uno, sus secciones.",
+        "En cada producto marca dónde está; puede estar en varios.",
+        "En Productos filtra por «dónde está»; al vender sale debajo del nombre."], "4.17"),
     # --- Vender ---
     "ventas:pos": ("Vender", "El punto de venta: arma la venta y cóbrala.", [
         "Busca por nombre o lee el código de barras; toca para agregar.",
         "Cobrar (o F9): elige cómo paga, el comprobante y, si hace falta, el cliente.",
-        "Con listas de precios o promociones, el precio de cada línea cambia solo."], "7.1"),
+        "Con listas de precios o promociones, el precio de cada línea cambia solo.",
+        "Si vendes sin cobrar, toca «Enviar a caja»: sale un número (P-012) para que el cliente pague en caja."], "7.1"),
+    "ventas:pedidos_caja": ("Por cobrar en caja", "Los pedidos que las vendedoras enviaron a caja hoy.", [
+        "Escribe el número (P-12) o lee el código del papelito con el lector.",
+        "«Cobrar» carga todo en Vender; cobra como siempre, con boleta o factura.",
+        "La venta queda a nombre de la vendedora que atendió."], "7.6"),
     "ventas:lista": ("Ventas", "Todas las ventas, con filtros y totales.", [
         "Filtra por fechas, método, vendedor o cliente; baja en Excel.",
         "Abre una venta para imprimir, devolver productos o anular."], "7.5"),
@@ -317,6 +326,7 @@ GUIA = {
         "Elige cómo paga; en efectivo escribe con cuánto paga y mira el vuelto.",
         "Confirmar. Imprime el ticket o envíalo por WhatsApp."], [
         "Boleta o factura se elige antes de Confirmar: después ya no se cambia desde aquí.",
+        "Si eres vendedora y no cobras, arma la venta y toca «Enviar a caja»; dale el número al cliente.",
         "Para fiar, primero elige el cliente (Cliente y nota) y luego el método Fiado.",
         "En Yape o Plin anota el N° de operación: sirve para conciliar con el banco."]),
     "caja:mi_caja": ([
