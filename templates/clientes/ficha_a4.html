@@ -1,0 +1,22 @@
+{% extends "pdf/base.html" %}
+{% block titulo %}Ficha clínica · {{ c.nombre }}{% endblock %}
+{% block tipo_doc %}Ficha clínica{% endblock %}
+{% block numero_doc %}{{ c.nombre }}{% endblock %}
+{% block contenido %}
+<div class="datos">
+  <div><div class="et">Cliente</div>{{ c.nombre }}</div>
+  {% if c.numero_documento %}<div><div class="et">{{ c.get_tipo_documento_display }}</div>{{ c.numero_documento }}</div>{% endif %}
+  <div><div class="et">Celular</div>{{ c.telefono|default:"—" }}</div>
+</div>
+<h2>Alergias</h2>
+<div class="caja">{{ f.alergias|default:"Ninguna anotada"|linebreaksbr }}</div>
+<h2>Antecedentes y cuidados</h2>
+<div class="caja">{{ f.antecedentes|default:"—"|linebreaksbr }}</div>
+<h2>Atenciones</h2>
+{% if notas %}
+<table class="tabla">
+  <thead><tr><th>Fecha</th><th>Nota</th><th>Anotó</th></tr></thead>
+  <tbody>{% for n in notas %}<tr><td>{{ n.fecha|date:"d/m/Y H:i" }}</td><td>{{ n.texto|linebreaksbr }}</td><td>{{ n.usuario.get_full_name|default:n.usuario.username }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p>Sin atenciones anotadas.</p>{% endif %}
+{% endblock %}

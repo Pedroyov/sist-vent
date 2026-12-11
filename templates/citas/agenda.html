@@ -21,6 +21,9 @@
 {% if n_por_cobrar %}<a href="{% url 'citas:por_cobrar' %}" class="alert alert-info py-2 d-flex align-items-center gap-2 text-decoration-none small">
   <i class="bi bi-hourglass-split"></i><span><strong>{{ n_por_cobrar }}</strong> servicio{{ n_por_cobrar|pluralize }} hecho{{ n_por_cobrar|pluralize }} por cobrar en caja</span><i class="bi bi-chevron-right ms-auto"></i></a>{% endif %}
 
+{% if n_por_recordar %}<a href="{% url 'citas:recordar' %}" class="alert alert-success py-2 d-flex align-items-center gap-2 text-decoration-none small">
+  <i class="bi bi-whatsapp"></i><span><strong>{{ n_por_recordar }}</strong> cita{{ n_por_recordar|pluralize }} de mañana por recordar</span><i class="bi bi-chevron-right ms-auto"></i></a>{% endif %}
+
 {% if not hay_personal %}
 <div class="alert alert-info d-flex align-items-center gap-2"><i class="bi bi-people fs-4"></i>
   <div class="flex-grow-1">Primero registra a quienes atienden, con sus horarios y servicios.</div>

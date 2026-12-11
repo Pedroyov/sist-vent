@@ -31,6 +31,7 @@
           {{ form.equipo|as_crispy_field }}
           {{ form.detalle|as_crispy_field }}
           {{ form.tecnico|as_crispy_field }}
+          {% if form.garantia_dias %}{{ form.garantia_dias|as_crispy_field }}{% endif %}
           {% endif %}
           {{ form.nota|as_crispy_field }}
         </div>
@@ -169,7 +170,7 @@
     }, 300);
   });
   $("f-encargo").addEventListener("submit", function (e) {
-    if (!lineas.length) { e.preventDefault(); $("vacio").className = "card-body small text-danger py-2"; $("vacio").textContent = "Agrega al menos un producto o servicio."; $("buscar").focus(); return; }
+    if (!lineas.length && !{{ e.garantia_de_id|yesno:"true,false,false" }}) { e.preventDefault(); $("vacio").className = "card-body small text-danger py-2"; $("vacio").textContent = "Agrega al menos un producto o servicio."; $("buscar").focus(); return; }
     guardar();
     document.querySelectorAll("#f-encargo button").forEach(function (b) { if (!b.type || b.type === "submit") b.disabled = true; });
   });

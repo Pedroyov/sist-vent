@@ -832,8 +832,11 @@
 <li><strong>Vendedor envía a caja:</strong> la vendedora arma la venta y la envía a caja con un número; la cajera la cobra. Ver 7.6.</li>
 <li><strong>Costo por receta:</strong> insumos y la receta de cada plato o producto; el costo sale solo y avisa si el margen queda bajo. Ver 4.20.</li>
 <li><strong>Producción del día:</strong> lo que se hornea o prepara entra al stock y saca los insumos de su receta. Ver 4.21.</li>
+<li><strong>Ficha clínica:</strong> alergias, antecedentes y una nota por cada atención en la ficha del cliente; solo la ve quien tiene el permiso. Ver 12.9.</li>
+<li><strong>Clases con cupo:</strong> con Cobranzas, clases con día, hora y cupo; cada socio separa su lugar y se marca quién asistió. Ver 15.14.</li>
+<li><strong>Garantía de las órdenes:</strong> cada orden de servicio lleva sus días de garantía; si el equipo vuelve, se abre una orden de garantía sin cobrar. Ver 19.8.</li>
 </ul>
-<p>Las trece últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
+<p>Las dieciséis últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
 <figure>
 <img src="/static/manual/capturas/143_funciones_plan.jpg" width="760" height="955" loading="lazy" alt="" /><figcaption>Con plan, lo que no incluye se ve con candado y no se puede marcar.</figcaption>
 </figure>
@@ -2339,6 +2342,18 @@
 <li>Las sugerencias las ve solo quien puede usar esa pantalla. El trabajador que registra un servicio desde su celular y la página pública para reservar no las muestran.</li>
 </ul>
 </section>
+<section id="s-12-9" class="level2">
+<h2>12.9 Ficha clínica (spa, consultorio, estética)</h2>
+<p>Con la función <strong>Ficha clínica</strong> (3.5), en la ficha del cliente aparece el botón <strong>Ficha clínica</strong>. También se llega desde la cita (<strong>ficha clínica</strong>, junto al nombre del cliente). Solo la ven quienes tienen el permiso <strong>Ver y anotar la ficha clínica</strong>: viene en el rol Profesional y en Administración; el cajero y el vendedor no lo tienen.</p>
+<figure>
+<img src="/static/manual/capturas/197_ficha.jpg" width="760" height="2048" loading="lazy" alt="" /><figcaption>Ficha clínica: alergias, antecedentes y las atenciones.</figcaption>
+</figure>
+<ul>
+<li><strong>Alergias</strong> y <strong>Antecedentes y cuidados</strong>: se escriben una vez y se corrigen cuando cambian (<strong>Guardar</strong>). Cada cambio queda en la bitácora con quién lo hizo. Las alergias salen <strong>en rojo</strong> en la cita y en la ficha del cliente, para que quien atiende las vea antes de empezar.</li>
+<li><strong>Nota de hoy</strong>: lo que se hizo o se vio en la atención. Queda con la fecha y quién la escribió. Las notas <strong>no se cambian ni se borran</strong>: si algo estaba mal, se agrega otra nota.</li>
+<li><strong>PDF</strong>: la ficha completa en hoja A4, para imprimirla o enviarla.</li>
+</ul>
+</section>
 </section>
 <section id="s-13" class="level1">
 <h1>13. Boletas y facturas electrónicas</h1>
@@ -3062,6 +3077,22 @@
 </figure>
 <p>A diferencia del gimnasio, puede usar <strong>dos sesiones el mismo día</strong> (dos masajes, o uno para él y otro para su pareja). Cuando se acaban o vence, el botón ya no aparece y se le cobra normal o se le vende otro paquete. Si se apaga Cobranzas, todo se cobra en Vender como siempre.</p>
 </section>
+<section id="s-15-14" class="level2">
+<h2>15.14 Clases con cupo (gimnasios y academias)</h2>
+<p>Con la función <strong>Clases con cupo</strong> (3.5), en Cobranzas aparece la pestaña <strong>Clases</strong>: las clases que tocan ese día, con cuántos lugares están separados (en rojo, la que está llena).</p>
+<figure>
+<img src="/static/manual/capturas/198_clases.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Las clases de hoy con sus lugares.</figcaption>
+</figure>
+<ol type="1">
+<li><strong>Horario → Nueva clase</strong> (quien maneja los planes): nombre, <strong>días</strong> de la semana, hora, duración, <strong>cupo</strong> e instructor. Una clase que ya no se da se desactiva; lo anotado se queda.</li>
+<li>Toca una clase: busca al socio (DNI, nombre o celular) y <strong>Separar lugar</strong>. Solo salen los socios con inscripción activa, con su estado (al día o lo que debe). No deja pasar del cupo ni separar dos veces al mismo. Para otro día, cambia el día con las flechas.</li>
+<li>En la clase, toca <strong>Asistió</strong> a cada socio que vino. Con el <strong>control de ingreso</strong> (15.10) encendido, eso también anota su ingreso del día (si ya entró por la puerta, no se cuenta dos veces), así los planes por número de clases se descuentan igual.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/199_clase.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>La clase: quiénes separaron su lugar y quién asistió.</figcaption>
+</figure>
+<p>Un lugar se quita con la <strong>x</strong> mientras el socio no haya asistido. Si marcaste <strong>Asistió</strong> por error, tócalo otra vez.</p>
+</section>
 </section>
 <section id="s-16" class="level1">
 <h1>16. Reservas</h1>
@@ -3421,7 +3452,7 @@
 </tr>
 <tr class="even">
 <td>Profesional</td>
-<td>Ver <strong>su</strong> agenda, compartir sus horarios libres y <strong>registrar los servicios que hizo</strong>. Marca sus citas como atendidas o “No vino”. No cobra</td>
+<td>Ver <strong>su</strong> agenda, compartir sus horarios libres y <strong>registrar los servicios que hizo</strong>. Marca sus citas como atendidas o “No vino”. Ve y anota la ficha clínica (12.9). No cobra</td>
 </tr>
 </tbody>
 </table></div>
@@ -3469,6 +3500,20 @@
 <img src="/static/manual/capturas/159_pedir_cita_datos.jpg" width="760" height="1009" loading="lazy" alt="" /><figcaption>Sus datos y listo.</figcaption>
 </figure>
 <p>La cita entra a la agenda <strong>Por confirmar</strong>, a nombre de quien tenga menos citas ese día, con la nota «Por internet»; en la cita dice <strong>Agendada por: El cliente, por internet</strong>. Si dos personas eligen la misma hora a la vez, la segunda ve «Esa hora ya se ocupó» y elige otra. Confírmala por WhatsApp (17.4); si no te conviene, cámbiala de persona u hora como cualquier cita.</p>
+</section>
+<section id="s-17-10" class="level2">
+<h2>17.10 Recordar las citas de mañana por WhatsApp</h2>
+<p><strong>Citas → Recordar</strong> (o el aviso verde de la agenda, <strong>N citas de mañana por recordar</strong>): las citas de mañana, cada una con su botón <strong>Recordar</strong>.</p>
+<figure>
+<img src="/static/manual/capturas/196_recordar.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Recordar citas: el botón abre WhatsApp con el mensaje listo.</figcaption>
+</figure>
+<ul>
+<li><strong>Recordar</strong> abre WhatsApp con el mensaje listo (día, hora, servicio, quién atiende y el nombre del negocio). Solo falta enviarlo. La cita queda <strong>Recordada</strong>, así otra persona del negocio no la vuelve a mandar.</li>
+<li>Cuando el cliente responde que viene, toca <strong>Confirmar</strong>.</li>
+<li>Las citas sin celular dicen <strong>Sin celular</strong>: hay que llamarlas.</li>
+<li>Con las flechas se ven otros días.</li>
+</ul>
+<p>No usa ningún servicio de pago: el mensaje lo manda tu propio WhatsApp. Lo usa quien puede agendar y confirmar citas.</p>
 </section>
 </section>
 <section id="s-18" class="level1">
@@ -3657,6 +3702,19 @@
 <img src="/static/manual/capturas/148_cotizacion.jpg" width="760" height="2140" loading="lazy" alt="" /><figcaption>La cotización: enviarla, venderla o pasarla a pedido.</figcaption>
 </figure>
 <p>Si se anula la venta de una cotización, vuelve a estar vigente.</p>
+</section>
+<section id="s-19-8" class="level2">
+<h2>19.8 Garantía de las órdenes de servicio</h2>
+<p>Con la función <strong>Garantía de las órdenes</strong> (3.5), la orden de servicio tiene el campo <strong>Garantía (días)</strong>: los días de garantía que se dan desde la entrega (vacío o 0 = sin garantía). Al tomar una orden nueva se propone la garantía de la última orden.</p>
+<ul>
+<li>La orden muestra la garantía y, ya entregada, <strong>hasta qué día</strong> vale. El comprobante de recepción (ticket u hoja A4) también la lleva.</li>
+<li>Si el equipo <strong>vuelve dentro de la garantía</strong>, en la orden entregada toca <strong>Reclamo de garantía</strong>. Se crea una <strong>orden de garantía</strong> enlazada a la original, con el mismo cliente y equipo y sin nada que cobrar. Ahí anotas <strong>cómo se recibe</strong> y la fecha.</li>
+<li>La orden de garantía se trabaja como cualquier otra. Al terminar, <strong>Entregar</strong>: si no lleva nada, se entrega <strong>sin cobro y sin venta</strong>. Si hay que cobrar algo que la garantía no cubre (un repuesto por golpe), se agrega como en cualquier orden y se cobra al entregar.</li>
+<li>En la orden original queda <strong>Volvió por garantía</strong> con el enlace. Vencida la garantía, el botón ya no sale: se toma una orden normal.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/200_garantia.jpg" width="700" height="892" loading="lazy" alt="" /><figcaption>Orden entregada con su garantía y el botón para el reclamo.</figcaption>
+</figure>
 </section>
 </section>
 <section id="s-20" class="level1">

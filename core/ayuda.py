@@ -283,7 +283,8 @@ AYUDA = {
         "Cambia el estado con los botones Recibido, En proceso y Listo.",
         "Agrega otro adelanto (con boleta o factura, si lo usas) o anula uno mal cobrado (con motivo).",
         "Cancelar: devolver el adelanto, dejarlo como saldo a favor del cliente o que el negocio se lo quede.",
-        "Cotización: envíala por WhatsApp, véndela o pásala a pedido."], "19.3"),
+        "Cotización: envíala por WhatsApp, véndela o pásala a pedido.",
+        "Si un equipo vuelve dentro de su garantía, «Reclamo de garantía» abre una orden enlazada sin cobro."], "19.3"),
     "encargos:entregar": ("Entregar", "Registra la venta por el total: lo adelantado ya está en la caja y aquí se cobra el resto.", [
         "El stock de los productos sale al entregar.",
         "Puedes dar boleta o factura (descuenta las de los adelantos) y fiar lo que falta a un cliente registrado."], "19.4"),
@@ -292,6 +293,18 @@ AYUDA = {
         "Baja el día en Excel."], "17.2"),
     "citas:mi_agenda": ("Mi agenda", "Tus citas del día y tus números del mes (para quien atiende).", [
         "«Registrar servicio» para un cliente que llegó sin cita: avisa a caja para cobrar."], "17.7"),
+    "clientes:ficha": ("Ficha clínica", "Alergias, antecedentes y una nota de cada atención del cliente.", [
+        "Las alergias salen en rojo en la cita y en la ficha del cliente.",
+        "Las notas no se cambian ni se borran: si algo estaba mal, agrega otra nota."], "12.9"),
+    "cobranzas:clases": ("Clases", "Las clases del día con sus lugares separados y el cupo.", [
+        "Toca una clase para separar el lugar de un socio y marcar quién asistió.",
+        "«Horario» tiene todas las clases: días, hora, cupo e instructor."], "15.14"),
+    "cobranzas:clase": ("Clase", "Quiénes separaron su lugar y quién asistió.", [
+        "Busca al socio y toca «Separar lugar»: no deja pasar del cupo.",
+        "Con el control de ingreso, «Asistió» también anota su ingreso del día."], "15.14"),
+    "citas:recordar": ("Recordar citas", "Las citas de mañana con su botón de WhatsApp y el mensaje listo.", [
+        "Al tocar «Recordar» se abre WhatsApp y la cita queda como recordada.",
+        "Si el cliente responde que viene, toca «Confirmar»."], "17.10"),
     "citas:nueva": ("Nueva cita", "Agenda una cita: servicio, quién atiende, día y hora.", [], "17.3"),
     "citas:horarios": ("Horarios", "Los días y horas en que atiende cada persona, y sus ausencias.", [], "17.1"),
     "citas:por_cobrar": ("Servicios por cobrar", "Lo que ya se atendió y falta cobrar en caja.", [

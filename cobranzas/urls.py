@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from . import views_clases as vc
 
 app_name = "cobranzas"
 
@@ -26,6 +27,10 @@ urlpatterns = [
     path("reporte/", views.reporte, name="reporte"),
     path("ingreso/", views.ingreso, name="ingreso"),
     path("ingreso/<int:pk>/", views.ingreso_registrar, name="ingreso_registrar"),
+    path("clases/", vc.lista, name="clases"),
+    path("clases/nueva/", vc.form, name="clase_nueva"),
+    path("clases/<int:pk>/", vc.clase, name="clase"),
+    path("clases/<int:pk>/editar/", vc.form, name="clase_editar"),
     path("sesion/<int:pk>/", views.sesion, name="sesion"),
     path("congelamiento/<int:pk>/terminar/", views.descongelar_vista, name="descongelar"),
 ]

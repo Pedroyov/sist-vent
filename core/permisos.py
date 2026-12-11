@@ -86,6 +86,7 @@ PERMISOS = [
     ("clientes.editar", "clientes", "Registrar y editar clientes", [CAJERO, VENDEDOR]),
     ("clientes.fiar", "clientes", "Vender al fiado", [CAJERO]),
     ("clientes.cobrar", "clientes", "Registrar pagos de deudas", [CAJERO]),
+    ("clientes.ficha", "clientes", "Ver y anotar la ficha clínica de los clientes (alergias, antecedentes, atenciones)", [PROFESIONAL]),
     ("clientes.limite", "clientes", "Fiar por encima del límite, cambiar límites y anular pagos de deudas", []),
 
     ("cobranzas.ver", "cobranzas", "Ver inscritos, sus cuotas, morosos y por vencer", [CAJERO, VENDEDOR]),

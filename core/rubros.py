@@ -36,6 +36,12 @@ FUNCIONES = [
      "sale solo y se recalcula cuando sube un insumo; avisa si el margen queda bajo. No descuenta insumos al vender."),
     ("produccion", "Producción del día", "Anota lo que se produjo hoy (panes, tortas, porciones): suma al stock y, con "
      "receta, saca los insumos y calcula lo que costó. Para panaderías, pastelerías y cocinas que producen para vender."),
+    ("ficha", "Ficha clínica", "En la ficha del cliente: alergias, antecedentes y una nota de cada atención, que no se borra. "
+     "Solo la ven quienes tienen el permiso. Para spas, consultorios, centros de estética y veterinarias."),
+    ("clases", "Clases con cupo", "Con Cobranzas: clases con día, hora y cupo (spinning, yoga, natación); se separa el lugar "
+     "de cada socio y se marca quién asistió. Para gimnasios y academias."),
+    ("garantias", "Garantía de las órdenes", "Cada orden de servicio lleva sus días de garantía desde la entrega; si el "
+     "equipo vuelve, se abre una orden de garantía enlazada, sin cobrar. Para talleres y servicio técnico."),
     ("lotes", "Lotes y vencimiento", "En los productos que se vencen (abarrotes, lácteos, medicinas), cada ingreso guarda su lote y "
               "fecha de vencimiento; al vender sale primero lo que vence antes y el sistema avisa lo que está por vencer."),
 ]
@@ -125,6 +131,18 @@ def en_uso(funcion):
         from productos.models import Produccion
 
         return Produccion.objects.exists()
+    if funcion == "ficha":
+        from clientes.models import NotaClinica
+
+        return NotaClinica.objects.exists()
+    if funcion == "clases":
+        from cobranzas.models import Clase
+
+        return Clase.objects.filter(activa=True).exists()
+    if funcion == "garantias":
+        from encargos.models import Encargo
+
+        return Encargo.objects.filter(garantia_dias__gt=0).exists()
     if funcion == "pedido_caja":
         from ventas.models import PedidoCaja
 

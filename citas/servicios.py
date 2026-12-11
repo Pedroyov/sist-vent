@@ -325,6 +325,30 @@ def enlace_cita(c, hoy=None):
     return enlace_whatsapp(c.telefono, mensaje_cita(c, hoy))
 
 
+# --- Recordar las citas del día siguiente (WhatsApp a mano, sin API) ------------------------
+
+def por_recordar(fecha):
+    """Las citas activas de ese día, en orden; cada una con su enlace de WhatsApp listo."""
+    hoy = timezone.localdate()
+    citas = list(Cita.objects.filter(fecha=fecha, estado__in=Cita.ACTIVAS).select_related("profesional").order_by("inicio", "pk"))
+    for c in citas:
+        c.wa = enlace_cita(c, hoy)
+    return citas
+
+
+def contar_por_recordar(hoy=None):
+    """Citas de mañana con celular que nadie ha recordado todavía (para el aviso de la agenda)."""
+    manana = (hoy or timezone.localdate()) + timedelta(days=1)
+    return Cita.objects.filter(fecha=manana, estado__in=Cita.ACTIVAS, recordada_en__isnull=True).exclude(telefono="").count()
+
+
+def marcar_recordada(c, usuario):
+    if c.recordada_en is None:
+        c.recordada_en, c.recordada_por = timezone.now(), usuario
+        c.save(update_fields=["recordada_en", "recordada_por"])
+    return c
+
+
 def rangos_texto(rangos):
     return " · ".join(f"{hora_texto(a)} a {hora_texto(b)}" for a, b in rangos)
 

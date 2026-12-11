@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ c.nombre }}{% endblock %}
+{% block page_title %}{{ c.nombre }} · {{ c.hora|time:"H:i" }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:clases' %}?fecha={{ fecha|date:'Y-m-d' }}">Clases</a></li><li class="breadcrumb-item active">{{ c.nombre }}</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h5 class="mb-0 me-auto">{% if fecha == hoy %}Hoy, {% endif %}{{ fecha|date:"l d/m" }}{% if c.instructor %} <span class="small text-body-secondary fw-normal">· {{ c.instructor.nombre }}</span>{% endif %}</h5>
+  <span class="badge fs-6 {% if libres %}text-bg-light border{% else %}text-bg-danger{% endif %}">{{ lugares|length }}/{{ c.cupo }}</span>
+</div>
+
+{% if toca and fecha >= hoy and libres %}
+<form method="get" class="mb-3" autocomplete="off">
+  <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+  <div class="input-group">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Socio: DNI, nombre o celular" aria-label="Buscar socio">
+    <button class="btn btn-primary">Buscar</button>
+  </div>
+</form>
+{% if encontrados %}
+<div class="card mb-3"><div class="list-group list-group-flush">
+  {% for i in encontrados %}
+  <form method="post" class="list-group-item d-flex align-items-center gap-2">{% csrf_token %}
+    <input type="hidden" name="accion" value="separar"><input type="hidden" name="inscripcion" value="{{ i.pk }}"><input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+    <span class="flex-grow-1 text-break">{{ i.quien }}<span class="small d-block text-{% if i.e.color == 'warning' %}warning-emphasis{% else %}{{ i.e.color }}{% endif %}">{{ i.e.titulo }}</span></span>
+    <button class="btn btn-sm btn-success">Separar lugar</button>
+  </form>
+  {% endfor %}
+</div></div>
+{% elif q %}<div class="alert alert-light border">Nadie encontrado con «{{ q }}».</div>{% endif %}
+{% endif %}
+
+{% if lugares %}
+<div class="card"><div class="list-group list-group-flush">
+  {% for l in lugares %}
+  <div class="list-group-item d-flex align-items-center gap-2">
+    <span class="text-body-secondary small">{{ forloop.counter }}</span>
+    <span class="flex-grow-1 text-break">{{ l.inscripcion.quien }}<span class="small text-body-secondary d-block">{{ l.inscripcion.plan.nombre }}</span></span>
+    {% if fecha == hoy %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="lugar" value="{{ l.pk }}"><input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+      {% if l.asistio %}<button name="accion" value="no_asistio" class="btn btn-sm btn-success"><i class="bi bi-check-lg me-1"></i>Asistió</button>
+      {% else %}<button name="accion" value="asistio" class="btn btn-sm btn-outline-success">Asistió</button>{% endif %}</form>
+    {% elif l.asistio %}<span class="badge text-bg-success">Asistió</span>{% endif %}
+    {% if not l.asistio and fecha >= hoy %}<form method="post">{% csrf_token %}<input type="hidden" name="lugar" value="{{ l.pk }}"><input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+      <button name="accion" value="quitar" class="btn btn-sm btn-link text-danger p-0" title="Quitar su lugar"><i class="bi bi-x-circle"></i></button></form>{% endif %}
+  </div>
+  {% endfor %}
+</div></div>
+{% elif not toca %}<div class="alert alert-light border">Esta clase no toca este día.</div>
+{% else %}<div class="alert alert-light border">Nadie ha separado su lugar todavía.</div>{% endif %}
+{% endblock %}

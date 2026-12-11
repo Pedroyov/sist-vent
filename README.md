@@ -159,6 +159,8 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Pago por entrega e ingresos por hora** – Repartidores con sueldo, pago por entrega o ambos en Pagos al personal; gimnasios con los ingresos de socios por hora
 - [x] **Costo por receta y producción** – Funciones apagadas: insumos y receta de cada producto (el gas por plato con fracciones), costo que se recalcula solo cuando sube un insumo y aviso de margen bajo; producción del día que suma lo producido y saca los insumos
 - [x] **Punto de equilibrio** – En Gastos y ganancia: cuánto vender en el periodo y por día para cubrir los gastos fijos
+- [x] **Recordar citas** – Las citas de mañana con su botón de WhatsApp y el mensaje listo (sin API de pago); queda marcada como recordada
+- [x] **Ficha clínica, clases con cupo y garantías** – Funciones apagadas: alergias, antecedentes y notas por atención (con permiso propio); clases con días, hora, cupo y asistencia; días de garantía en las órdenes y orden de garantía sin cobro
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

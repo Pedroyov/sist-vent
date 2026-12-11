@@ -290,3 +290,49 @@ class Asistencia(models.Model):
 
     def __str__(self):
         return f"{self.inscripcion.quien} · {timezone.localtime(self.fecha):%d/%m %H:%M}"
+
+
+DIAS_SEMANA = [(0, "Lun"), (1, "Mar"), (2, "Mié"), (3, "Jue"), (4, "Vie"), (5, "Sáb"), (6, "Dom")]
+
+
+class Clase(models.Model):
+    """Una clase que se repite cada semana con cupo (función «clases»): spinning lunes y miércoles 7:00, 15 lugares."""
+
+    nombre = models.CharField(max_length=60, help_text="Ej.: Spinning, Yoga, Natación niños.")
+    dias = models.JSONField("días", default=list, help_text="0 = lunes … 6 = domingo.")
+    hora = models.TimeField()
+    duracion = models.PositiveSmallIntegerField("duración (minutos)", default=60, validators=[MinValueValidator(10), MaxValueValidator(480)])
+    cupo = models.PositiveSmallIntegerField(default=15, validators=[MinValueValidator(1), MaxValueValidator(500)])
+    instructor = models.ForeignKey("personal.Persona", on_delete=models.SET_NULL, null=True, blank=True, related_name="clases")
+    activa = models.BooleanField(default=True, help_text="Si la desactivas, ya no sale en el día (lo anotado se queda).")
+
+    class Meta:
+        verbose_name = "clase"
+        verbose_name_plural = "clases"
+        ordering = ["hora", "nombre"]
+
+    def __str__(self):
+        return f"{self.nombre} {self.hora:%H:%M}"
+
+    @property
+    def dias_texto(self):
+        nombres = dict(DIAS_SEMANA)
+        return " ".join(nombres[d] for d in sorted(self.dias or []) if d in nombres)
+
+
+class LugarClase(models.Model):
+    """El lugar que separó un socio en la clase de un día, y si asistió."""
+
+    clase = models.ForeignKey(Clase, on_delete=models.PROTECT, related_name="lugares")
+    fecha = models.DateField()
+    inscripcion = models.ForeignKey(Inscripcion, on_delete=models.CASCADE, related_name="lugares")
+    asistio = models.BooleanField("asistió", default=False)
+    creado_en = models.DateTimeField(default=timezone.now)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        verbose_name = "lugar en una clase"
+        verbose_name_plural = "lugares en clases"
+        ordering = ["creado_en", "pk"]
+        constraints = [models.UniqueConstraint(fields=["clase", "fecha", "inscripcion"], name="un_lugar_por_socio")]
+        indexes = [models.Index(fields=["fecha", "clase"])]

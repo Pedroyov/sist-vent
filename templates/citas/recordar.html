@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Recordar citas{% endblock %}
+{% block page_title %}Recordar citas{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'citas:agenda' %}">Citas</a></li><li class="breadcrumb-item active">Recordar</li>{% endblock %}
+{% block content %}
+{% include "citas/partials/menu.html" with activo="recordar" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="btn-group">
+    <a href="?fecha={{ anterior|date:'Y-m-d' }}" class="btn btn-outline-secondary" title="Día anterior"><i class="bi bi-chevron-left"></i></a>
+    <a href="?fecha={{ siguiente|date:'Y-m-d' }}" class="btn btn-outline-secondary" title="Día siguiente"><i class="bi bi-chevron-right"></i></a>
+  </div>
+  <strong>{{ dia }}</strong>
+  {% if citas %}<span class="ms-auto small text-body-secondary"><span id="hechas">{{ hechas }}</span> de {{ citas|length }} recordada{{ citas|length|pluralize }}</span>{% endif %}
+</div>
+
+{% if citas %}
+<div class="card">
+  <div class="list-group list-group-flush">
+    {% for c in citas %}
+    <div class="list-group-item d-flex align-items-center gap-2 flex-wrap">
+      <strong class="text-nowrap">{{ c.inicio|time:"H:i" }}</strong>
+      <span class="agenda-punto" style="background: {{ c.profesional.color }}"></span>
+      <a href="{% url 'citas:detalle' c.pk %}" class="text-body text-decoration-none flex-grow-1 text-break">{{ c.nombre }}
+        <span class="small text-body-secondary d-block">{{ c.servicio_nombre|default:"Cita" }} · {{ c.profesional.nombre }}</span></a>
+      <span class="d-flex align-items-center gap-1 ms-auto">
+        {% if c.estado == "PEN" %}<form method="post" action="{% url 'citas:accion' c.pk 'confirmar' %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn btn-sm btn-outline-primary">Confirmar</button></form>{% else %}{% include "citas/partials/estado.html" %}{% endif %}
+        {% if c.wa %}<a href="{{ c.wa }}" target="_blank" rel="noopener" data-recordar="{{ c.pk }}"
+          class="btn btn-sm {% if c.recordada_en %}btn-outline-success{% else %}btn-success{% endif %}"><i class="bi {% if c.recordada_en %}bi-check2{% else %}bi-whatsapp{% endif %} me-1"></i>{% if c.recordada_en %}Recordada{% else %}Recordar{% endif %}</a>
+        {% else %}<span class="small text-body-secondary">Sin celular</span>{% endif %}
+      </span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="alert alert-light border">No hay citas por recordar este día.</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll("[data-recordar]").forEach(function (a) {
+  a.addEventListener("click", function () {
+    if (a.classList.contains("btn-outline-success")) return;
+    var datos = new FormData(); datos.append("cita", a.dataset.recordar);
+    fetch("{% url 'citas:recordar' %}", {method: "POST", body: datos, headers: {"X-CSRFToken": window.csrfToken()}}).then(function (r) {
+      if (!r.ok) return;
+      a.classList.replace("btn-success", "btn-outline-success");
+      a.innerHTML = '<i class="bi bi-check2 me-1"></i>Recordada';
+      var n = document.getElementById("hechas"); if (n) n.textContent = +n.textContent + 1;
+    });
+  });
+});
+</script>
+{% endblock %}

@@ -11,6 +11,7 @@ urlpatterns = [
     path("<int:pk>/estado/", views.estado, name="estado"),
     path("<int:pk>/entregar/", views.entregar, name="entregar"),
     path("<int:pk>/cancelar/", views.cancelar, name="cancelar"),
+    path("<int:pk>/garantia/", views.garantia, name="garantia"),
     path("<int:pk>/a-pedido/", views.a_pedido, name="a_pedido"),
     path("<int:pk>/recepcion/", views.recepcion, name="recepcion"),
     path("adelantos/<int:pk>/anular/", views.anular_adelanto, name="anular_adelanto"),

@@ -45,10 +45,13 @@ def con_adelantado(qs):
                                             Value(CERO), output_field=DecimalField(max_digits=12, decimal_places=2)))
 
 
-def _items(items):
-    """[{"variante", "cantidad", "precio", "detalle"}] → líneas validadas. El precio es el acordado con el cliente."""
+def _items(items, vacio=False):
+    """[{"variante", "cantidad", "precio", "detalle"}] → líneas validadas. El precio es el acordado con el cliente.
+    `vacio`: se acepta sin líneas (orden de garantía: no se cobra nada)."""
     from productos.models import Variante
 
+    if not items and vacio:
+        return []
     if not items:
         raise EncargoError("Agrega al menos un producto o servicio.")
     if len(items) > MAX_ITEMS:
@@ -85,7 +88,7 @@ def guardar(datos, items, usuario, encargo=None, tipo=Encargo.Tipo.PEDIDO):
     fecha = datos.get("fecha_entrega")
     if not fecha:
         raise EncargoError("Indica la fecha de entrega.")
-    lineas = _items(items)
+    lineas = _items(items, vacio=bool(encargo is not None and encargo.garantia_de_id))
     total = sum((l["subtotal"] for l in lineas), CERO)
     telefono = "".join(c for c in str(datos.get("telefono") or "") if c.isdigit() or c == "+")[:20]
     with transaction.atomic():
@@ -107,6 +110,8 @@ def guardar(datos, items, usuario, encargo=None, tipo=Encargo.Tipo.PEDIDO):
         e.equipo = " ".join(str(datos.get("equipo") or "").split())[:150]
         e.detalle = str(datos.get("detalle") or "").strip()[:1000]
         e.tecnico = datos.get("tecnico") or None
+        if "garantia_dias" in datos:  # solo llega con la función «garantias» encendida
+            e.garantia_dias = datos.get("garantia_dias") or 0
         e.total = total
         e.cliente = recordar(nombre, telefono, origen=e.get_tipo_display().lower(), cliente=e.cliente)
         e.save()
@@ -243,6 +248,8 @@ def entregar(encargo, usuario, pagos, puede_fiar=False, puede_exceder_limite=Fal
     e = Encargo.objects.get(pk=encargo.pk)
     if not e.abierto:
         raise EncargoError("Este encargo ya se cerró.")
+    if e.garantia_de_id and not e.items.exists():  # garantía sin nada que cobrar: se entrega sin venta
+        return _entregar_sin_venta(e, usuario)
     adelantado = e.adelantado
     items = [{"variante": i.variante_id, "cantidad": str(i.cantidad), "precio": str(i.precio),
               "opciones_foto": [{"n": i.detalle}] if i.detalle else []} for i in e.items.all()]
@@ -274,6 +281,40 @@ def entregar(encargo, usuario, pagos, puede_fiar=False, puede_exceder_limite=Fal
             return venta
     except (VentaInvalida, ComprobanteError) as ex:
         raise EncargoError(str(ex))
+
+
+def _entregar_sin_venta(e, usuario):
+    from core.bitacora import anotar
+
+    with transaction.atomic():
+        x = Encargo.objects.select_for_update().get(pk=e.pk)
+        if not x.abierto:
+            raise EncargoError("Este encargo ya se cerró.")
+        x.estado, x.entregado_en = E.ENTREGADO, timezone.now()
+        x.save(update_fields=["estado", "entregado_en"])
+        anotar("encargo.entregado", f"{x.numero_str} de {x.nombre} entregado por garantía, sin cobro", objeto=x, usuario=usuario)
+    return None
+
+
+def reclamo_garantia(orden, usuario, hoy=None):
+    """El equipo volvió dentro de la garantía: nueva orden enlazada, sin nada que cobrar (se le pueden agregar repuestos
+    que no cubre la garantía)."""
+    from core.bitacora import anotar
+    from ventas.models import Correlativo
+
+    hoy = hoy or timezone.localdate()
+    if not orden.es_servicio or not orden.en_garantia(hoy):
+        raise EncargoError("Esta orden no está en garantía.")
+    with transaction.atomic():
+        abierta = orden.reclamos.filter(estado__in=(E.PENDIENTE, E.PROCESO, E.LISTO)).first()
+        if abierta:
+            raise EncargoError(f"Ya hay una orden de garantía abierta: {abierta.numero_str}.")
+        n = Encargo.objects.create(
+            tipo=Encargo.Tipo.SERVICIO, numero=Correlativo.siguiente(f"encargo_{Encargo.Tipo.SERVICIO}"), creado_por=usuario,
+            cliente=orden.cliente, nombre=orden.nombre, telefono=orden.telefono, fecha_entrega=hoy, equipo=orden.equipo,
+            tecnico=orden.tecnico, nota=f"Garantía de {orden.numero_str}", garantia_de=orden)
+        anotar("encargo.creado", f"Orden de garantía {n.numero_str} de {orden.numero_str} ({orden.nombre})", objeto=n, usuario=usuario)
+    return n
 
 
 def _con_clientes():

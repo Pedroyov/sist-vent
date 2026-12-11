@@ -10,8 +10,10 @@
   <a href="{% url 'clientes:imprimir' c.pk %}" data-imprimir="{% url 'clientes:imprimir' c.pk %}" class="btn btn-outline-secondary"><i class="bi bi-printer me-1"></i>Estado de cuenta</a>
   <a href="{% url 'clientes:imprimir' c.pk %}?formato=a4" class="btn btn-outline-secondary" title="Estado de cuenta en hoja A4 / PDF"><i class="bi bi-file-earmark-pdf"></i><span class="d-none d-md-inline ms-1">PDF</span></a>
   {% if saldo > 0 and P.clientes_limite %}<button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#m-incobrable"><i class="bi bi-x-octagon me-1"></i>Incobrable</button>{% endif %}
+  {% if NEGOCIO.usa_ficha and P.clientes_ficha %}<a href="{% url 'clientes:ficha' c.pk %}" class="btn btn-outline-primary"><i class="bi bi-clipboard2-pulse me-1"></i>Ficha clínica</a>{% endif %}
   {% if P.clientes_editar %}<a href="{% url 'clientes:editar' c.pk %}" class="btn btn-outline-primary ms-sm-auto"><i class="bi bi-pencil me-1"></i>Editar</a>{% endif %}
 </div>
+{% if NEGOCIO.usa_ficha and P.clientes_ficha and c.ficha_clinica.alergias %}<div class="alert alert-danger py-2 small"><i class="bi bi-exclamation-triangle me-1"></i><strong>Alergias:</strong> {{ c.ficha_clinica.alergias }}</div>{% endif %}
 <div class="row g-3">
   <div class="col-lg-4">
     <div class="small-box {% if saldo > 0 %}text-bg-warning{% else %}text-bg-success{% endif %} mb-3">

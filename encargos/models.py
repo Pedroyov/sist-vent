@@ -57,6 +57,10 @@ class Encargo(models.Model):
     origen = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="derivados",
                                help_text="La cotización de la que salió este pedido.")
 
+    garantia_dias = models.PositiveSmallIntegerField("garantía (días)", default=0, help_text="Días de garantía desde la entrega (0 = sin garantía).")
+    garantia_de = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="reclamos",
+                                    help_text="La orden entregada cuya garantía se está atendiendo.")
+
     class Meta:
         verbose_name = "encargo"
         verbose_name_plural = "encargos"
@@ -110,6 +114,18 @@ class Encargo(models.Model):
     @property
     def saldo(self):
         return max(CERO, self.total - self.adelantado)
+
+    @property
+    def garantia_hasta(self):
+        """Último día de garantía (desde la entrega), o None si no tiene o aún no se entrega."""
+        if not (self.garantia_dias and self.entregado_en and self.estado == self.Estado.ENTREGADO):
+            return None
+        from datetime import timedelta
+
+        return timezone.localtime(self.entregado_en).date() + timedelta(days=self.garantia_dias)
+
+    def en_garantia(self, hoy=None):
+        return bool(self.garantia_hasta) and (hoy or timezone.localdate()) <= self.garantia_hasta
 
     def atrasado(self, hoy=None):
         """Pasó la fecha de entrega y no está listo (una cotización: pasó su validez)."""

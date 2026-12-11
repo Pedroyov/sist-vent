@@ -148,3 +148,37 @@ class MovimientoSaldo(models.Model):
     @property
     def entra(self):
         return self.tipo in self.ENTRADAS
+
+
+class FichaClinica(models.Model):
+    """Lo fijo de la ficha clínica (función «ficha»): alergias y antecedentes. Lo ven quienes tienen `clientes.ficha`."""
+
+    cliente = models.OneToOneField(Cliente, on_delete=models.CASCADE, related_name="ficha_clinica")
+    alergias = models.TextField(max_length=500, blank=True)
+    antecedentes = models.TextField("antecedentes y cuidados", max_length=1500, blank=True)
+    actualizada_en = models.DateTimeField(auto_now=True)
+    actualizada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+
+    class Meta:
+        verbose_name = "ficha clínica"
+        verbose_name_plural = "fichas clínicas"
+
+    def __str__(self):
+        return f"Ficha clínica de {self.cliente}"
+
+
+class NotaClinica(models.Model):
+    """Lo que se hizo o se vio en una atención. No se cambia ni se borra: una corrección es otra nota."""
+
+    cliente = models.ForeignKey(Cliente, on_delete=models.PROTECT, related_name="notas_clinicas")
+    fecha = models.DateTimeField(default=timezone.now)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    texto = models.TextField(max_length=2000)
+
+    class Meta:
+        verbose_name = "nota clínica"
+        verbose_name_plural = "notas clínicas"
+        ordering = ["-fecha", "-pk"]
+
+    def __str__(self):
+        return f"{self.cliente} · {self.fecha:%d/%m/%Y}"

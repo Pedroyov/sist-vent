@@ -53,6 +53,7 @@ ACCIONES = {
     "stock.produccion_anulada": ("Producción anulada", "Stock"),
     "stock.toma_cancelada": ("Toma de inventario cancelada", "Stock"),
     "cliente.saldo_devuelto": ("Saldo a favor devuelto en efectivo", "Clientes"),
+    "cliente.ficha": ("Ficha clínica actualizada", "Clientes"),
     "cliente.limite": ("Cambio de límite de fiado", "Clientes"),
     "fiado.sobre_limite": ("Fiado sobre el límite", "Clientes"),
     "fiado.con_vencido": ("Fiado con deuda vencida", "Clientes"),

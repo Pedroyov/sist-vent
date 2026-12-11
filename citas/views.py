@@ -24,7 +24,7 @@ from .servicios import (CitaError, Dia, a_esa_hora, dia_corto, a_hora, agendar, 
                         enlace_cita, enlace_horarios, hora_texto, m, mensaje_horarios, mis_horarios, no_vino, profesionales,
                         proximos, rangos_texto, reabrir, resumen_dia, registrar_servicios, por_cobrar as lista_por_cobrar,
                         marcar_cobradas, contar_por_cobrar, clave_cuenta, de_la_cuenta, editar_cuenta, quitar_de_cuenta, se_puede_quitar, SIN_NOMBRE,
-                        empezar, terminar, en_atencion_ahora)
+                        empezar, terminar, en_atencion_ahora, por_recordar, contar_por_recordar, marcar_recordada)
 
 VER = ("citas.ver", "citas.gestionar")
 PPM = 1.4  # alto de la agenda: píxeles por minuto
@@ -129,7 +129,25 @@ def agenda(request):
         "r": resumen_dia(fecha), "hay_personal": bool(personal), "cfg": cfg,
         "lista": [c for c in citas], "gestiona": gestiona,
         "n_por_cobrar": contar_por_cobrar() if puede(request.user, "ventas.vender", "citas.gestionar") else 0,
+        "n_por_recordar": contar_por_recordar(hoy) if gestiona else 0,
         "en_atencion": en_atencion_ahora() if fecha == hoy else [], "cobrar": _puede_cobrar(request.user),
+    })
+
+
+# --- Recordar las citas de mañana por WhatsApp ------------------------------------------------
+
+@permiso_requerido("citas.gestionar")
+def recordar(request):
+    hoy = timezone.localdate()
+    if request.method == "POST":  # tocó el botón de WhatsApp: queda como recordada
+        c = get_object_or_404(Cita, pk=entero(request.POST.get("cita")))
+        marcar_recordada(c, request.user)
+        return JsonResponse({"ok": True})
+    fecha = parse_date(request.GET.get("fecha") or "") or hoy + timedelta(days=1)
+    citas = por_recordar(fecha)
+    return render(request, "citas/recordar.html", {
+        "fecha": fecha, "hoy": hoy, "citas": citas, "anterior": fecha - timedelta(days=1), "siguiente": fecha + timedelta(days=1),
+        "hechas": sum(1 for c in citas if c.recordada_en), "dia": dia_corto(fecha, hoy),
     })
 
 

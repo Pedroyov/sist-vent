@@ -322,3 +322,36 @@ def no_vuelven(request):
     for f in filas:
         f["wa"] = enlace_whatsapp(f["cliente"].telefono, mensaje_volver(f["cliente"], enlace))
     return render(request, "clientes/no_vuelven.html", {"filas": filas, "dias": dias, "plazos": PLAZOS_NO_VUELVEN})
+
+
+# --- Ficha clínica (función «ficha») ---------------------------------------------------------
+
+@permiso_requerido("clientes.ficha")
+def ficha(request, pk):
+    from django.http import Http404
+
+    from core.models import Ajustes
+
+    from . import fichas
+
+    if not Ajustes.cargar().usa_ficha:
+        raise Http404
+    c = get_object_or_404(Cliente, pk=pk)
+    if request.method == "POST":
+        if request.POST.get("accion") == "datos":
+            fichas.guardar_datos(c, request.user, request.POST.get("alergias"), request.POST.get("antecedentes"))
+            messages.success(request, "Ficha guardada.")
+        else:
+            try:
+                fichas.anotar_atencion(c, request.user, request.POST.get("texto"))
+                messages.success(request, "Nota agregada.")
+            except fichas.FichaError as e:
+                messages.error(request, str(e))
+        return redirect(request.get_full_path())
+    contexto = {"c": c, "f": fichas.de(c), "notas": list(c.notas_clinicas.select_related("usuario")),
+                "puede_ver_cliente": puede(request.user, "clientes.ver")}
+    if request.GET.get("formato") == "a4":
+        from core.documentos import documento
+
+        return documento(request, "clientes/ficha_a4.html", contexto, f"Ficha clínica {c.nombre}")
+    return render(request, "clientes/ficha.html", contexto)

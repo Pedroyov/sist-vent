@@ -12,6 +12,8 @@
   <div><div class="et">{% if e.es_cotizacion %}Válida hasta{% else %}Entrega{% endif %}</div><strong>{{ e.fecha_entrega|date:"l d/m/Y" }}{% if e.hora_entrega %} · {{ e.hora_entrega|time:"H:i" }}{% endif %}</strong></div>
   <div><div class="et">Atendió</div>{{ e.creado_por.get_full_name|default:e.creado_por.username }}</div>
   {% if e.es_servicio and e.tecnico %}<div><div class="et">Quién lo hace</div>{{ e.tecnico }}</div>{% endif %}
+  {% if e.es_servicio and e.garantia_dias %}<div><div class="et">Garantía</div>{{ e.garantia_dias }} días desde la entrega{% if e.garantia_hasta %} (hasta {{ e.garantia_hasta|date:"d/m/Y" }}){% endif %}</div>{% endif %}
+  {% if e.garantia_de %}<div><div class="et">Garantía de</div>{{ e.garantia_de.numero_str }}</div>{% endif %}
 </div>
 {% if e.es_servicio %}
 <h2>Lo que se recibe</h2>

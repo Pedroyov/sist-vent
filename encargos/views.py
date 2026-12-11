@@ -133,7 +133,10 @@ def form(request, clase=None, pk=None):
         inicial = {"fecha_entrega": timezone.localdate() + timedelta(days=DIAS_VALIDEZ)}
     if e:
         inicial = {"telefono": e.telefono, "nombre": e.nombre, "fecha_entrega": e.fecha_entrega, "hora_entrega": e.hora_entrega,
-                   "equipo": e.equipo, "detalle": e.detalle, "tecnico": e.tecnico_id, "nota": e.nota}
+                   "equipo": e.equipo, "detalle": e.detalle, "tecnico": e.tecnico_id, "nota": e.nota, "garantia_dias": e.garantia_dias or None}
+    elif servicio:  # la garantía de la última orden (cada taller suele dar siempre la misma)
+        inicial = {"garantia_dias": Encargo.objects.filter(tipo=tipo, garantia_dias__gt=0, garantia_de__isnull=True)
+                   .order_by("-pk").values_list("garantia_dias", flat=True).first()}
     f = EncargoForm(request.POST or None, initial=inicial, servicio=servicio, cobrar=cobrar, metodos=metodos)
     if tipo == Encargo.Tipo.COTIZACION:
         f.fields["fecha_entrega"].label = "Válida hasta"
@@ -274,6 +277,9 @@ def entregar(request, pk):
             sol = _comp_post(request, pagos)
             venta = s.entregar(e, request.user, pagos, token=request.POST.get("token") or None, comprobante=sol,
                                puede_fiar=fiar, puede_exceder_limite=puede(request.user, "clientes.limite"))
+            if venta is None:  # garantía sin cobro
+                messages.success(request, f"{e.numero_str} entregado por garantía, sin cobro.")
+                return redirect("encargos:detalle", pk=e.pk)
             enviar_seguro(getattr(venta, "_comprobante", None))
             messages.success(request, f"{e.numero_str} {'vendida' if e.es_cotizacion else 'entregado'}. Venta {venta.numero_str}.")
             return redirect("ventas:ticket", pk=venta.pk)
@@ -284,6 +290,22 @@ def entregar(request, pk):
     return render(request, "encargos/entregar.html", {"e": e, "clase": e.modulo, "titulo": NOMBRES[e.modulo][0], "items": list(e.items.all()),
                                                       "metodos": metodos, "error": error, "token": uuid.uuid4().hex,
                                                       "comp_inicial": _comp_inicial(e)})
+
+
+@require_POST
+def garantia(request, pk):
+    from core.models import Ajustes
+
+    if not Ajustes.cargar().usa_garantias:
+        raise Http404
+    e = _encargo(request, pk, "gestionar")
+    try:
+        n = s.reclamo_garantia(e, request.user)
+    except s.EncargoError as ex:
+        messages.error(request, str(ex))
+        return redirect("encargos:detalle", pk=e.pk)
+    messages.success(request, f"Orden de garantía {n.numero_str} creada: anota cómo se recibe.")
+    return redirect("encargos:editar", pk=n.pk)
 
 
 @require_POST

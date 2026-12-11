@@ -28,6 +28,7 @@
   <tr class="b"><td>SALDO</td><td class="r">S/ {{ e.saldo }}</td></tr>{% endif %}
 </table>
 {% if e.nota %}<div class="linea"></div><div>{{ e.nota }}</div>{% endif %}
+{% if e.es_servicio and e.garantia_dias %}<div>Garantía: {{ e.garantia_dias }} días desde la entrega{% if e.garantia_hasta %} (hasta {{ e.garantia_hasta|date:"d/m/Y" }}){% endif %}</div>{% endif %}
 <div class="linea"></div>
 <div class="c">{% if e.es_cotizacion %}Válida hasta el {{ e.fecha_entrega|date:"d/m/Y" }}.{% else %}Presente este ticket para recoger.{% endif %}<br>No es comprobante de pago.</div>
 {% endblock %}

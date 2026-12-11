@@ -19,6 +19,8 @@ class EncargoForm(forms.Form):
                               widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Falla, rayones, accesorios que deja…"}))
     tecnico = forms.ModelChoiceField(label="Quién lo hace", queryset=None, required=False, empty_label="Sin asignar")
     nota = forms.CharField(label="Nota", max_length=300, required=False, widget=forms.TextInput(attrs={"placeholder": "Opcional"}))
+    garantia_dias = forms.IntegerField(label="Garantía (días)", required=False, min_value=0, max_value=1095,
+                                       widget=forms.NumberInput(attrs={"inputmode": "numeric", "placeholder": "Ej.: 30"}))
     items = forms.CharField(widget=forms.HiddenInput)
     adelanto = forms.DecimalField(label="Adelanto", required=False, min_value=Decimal("0"), decimal_places=2,
                                   widget=forms.NumberInput(attrs={**DINERO, "class": "text-end", "placeholder": "0.00"}))
@@ -38,6 +40,10 @@ class EncargoForm(forms.Form):
         if not servicio:
             for c in ("equipo", "detalle", "tecnico"):
                 del self.fields[c]
+        from core.models import Ajustes
+
+        if not (servicio and Ajustes.cargar().usa_garantias):
+            del self.fields["garantia_dias"]
         if not cobrar:
             for c in ("adelanto", "metodo", "referencia"):
                 del self.fields[c]

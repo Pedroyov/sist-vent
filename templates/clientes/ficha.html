@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Ficha clínica · {{ c.nombre }}{% endblock %}
+{% block page_title %}Ficha clínica{% endblock %}
+{% block breadcrumb %}{% if puede_ver_cliente %}<li class="breadcrumb-item"><a href="{% url 'clientes:detalle' c.pk %}">{{ c.nombre|truncatechars:30 }}</a></li>{% endif %}<li class="breadcrumb-item active">Ficha clínica</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <h5 class="mb-0 me-auto">{{ c.nombre }}{% if c.telefono %} <span class="small text-body-secondary fw-normal">{{ c.telefono }}</span>{% endif %}</h5>
+  <a href="?formato=a4" class="btn btn-sm btn-outline-secondary" title="Hoja A4 / PDF"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+</div>
+<div class="row g-3">
+  <div class="col-lg-5">
+    <form method="post" class="card">{% csrf_token %}<input type="hidden" name="accion" value="datos">
+      <div class="card-body">
+        <label class="form-label" for="alergias">Alergias</label>
+        <textarea name="alergias" id="alergias" rows="2" maxlength="500" class="form-control mb-3 {% if f.alergias %}border-danger{% endif %}" placeholder="Ej.: penicilina, látex">{{ f.alergias }}</textarea>
+        <label class="form-label" for="antecedentes">Antecedentes y cuidados</label>
+        <textarea name="antecedentes" id="antecedentes" rows="4" maxlength="1500" class="form-control" placeholder="Ej.: piel sensible, hipertensión">{{ f.antecedentes }}</textarea>
+      </div>
+      <div class="card-footer d-flex align-items-center">
+        {% if f %}<span class="small text-body-secondary">{{ f.actualizada_en|date:"d/m/Y H:i" }}{% if f.actualizada_por %} · {{ f.actualizada_por.get_full_name|default:f.actualizada_por.username }}{% endif %}</span>{% endif %}
+        <button class="btn btn-primary ms-auto">Guardar</button>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-7">
+    <form method="post" class="card mb-3">{% csrf_token %}
+      <div class="card-body">
+        <label class="form-label" for="texto">Nota de hoy</label>
+        <textarea name="texto" id="texto" rows="3" maxlength="2000" class="form-control" required placeholder="Lo que se hizo o se vio en la atención"></textarea>
+      </div>
+      <div class="card-footer text-end"><button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Agregar nota</button></div>
+    </form>
+    {% if notas %}
+    <div class="card">
+      <div class="list-group list-group-flush">
+        {% for n in notas %}
+        <div class="list-group-item">
+          <div class="small text-body-secondary">{{ n.fecha|date:"d/m/Y H:i" }} · {{ n.usuario.get_full_name|default:n.usuario.username }}</div>
+          <div class="text-break" style="white-space: pre-line">{{ n.texto }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

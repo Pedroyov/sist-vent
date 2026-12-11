@@ -16,6 +16,7 @@ urlpatterns = [
     path("<int:pk>/pagar/", views.abonar, name="abonar"),
     path("<int:pk>/incobrable/", views.incobrable, name="incobrable"),
     path("<int:pk>/saldo/devolver/", views.devolver_saldo, name="devolver_saldo"),
+    path("<int:pk>/ficha/", views.ficha, name="ficha"),
     path("<int:pk>/imprimir/", views.imprimir, name="imprimir"),
     path("pagos/<int:pk>/anular/", views.anular, name="anular_abono"),
 ]

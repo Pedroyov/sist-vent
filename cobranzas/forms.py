@@ -1,7 +1,7 @@
 from django import forms
 from django.utils import timezone
 
-from .models import Config, Inscripcion, Plan
+from .models import Clase, Config, Inscripcion, Plan
 
 
 class PlanForm(forms.ModelForm):
@@ -106,3 +106,26 @@ class EditarInscripcionForm(forms.ModelForm):
     class Meta:
         model = Inscripcion
         fields = ["alumno", "precio", "dia_pago", "nota"]
+
+
+class ClaseForm(forms.ModelForm):
+    dias = forms.TypedMultipleChoiceField(label="Días", coerce=int, widget=forms.CheckboxSelectMultiple)
+
+    class Meta:
+        model = Clase
+        fields = ["nombre", "dias", "hora", "duracion", "cupo", "instructor", "activa"]
+        widgets = {"hora": forms.TimeInput(attrs={"type": "time"}, format="%H:%M")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from personal.models import Persona
+
+        from .models import DIAS_SEMANA
+
+        self.fields["dias"].choices = DIAS_SEMANA
+        self.fields["nombre"].help_text = ""
+        self.fields["instructor"].queryset = Persona.objects.filter(activo=True)
+        self.fields["activa"].help_text = ""
+
+    def clean_dias(self):
+        return sorted(set(self.cleaned_data["dias"]))

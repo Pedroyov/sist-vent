@@ -512,3 +512,34 @@ class ReporteTests(Base):
         marcar_cobradas([c.pk], v)
         c.refresh_from_db()
         self.assertEqual((c.precio, c.cobrada), (D("20.00"), True))
+
+
+class RecordarTests(Base):
+    def test_citas_de_manana_por_recordar(self):
+        from .servicios import contar_por_recordar, marcar_recordada, por_recordar
+
+        manana = timezone.localdate() + timedelta(days=1)
+        Horario.objects.filter(dia=manana.weekday()).delete()
+        for p in (self.carla, self.ana):
+            Horario.objects.create(profesional=p, dia=manana.weekday(), entrada=time(9), salida=time(18))
+        c1 = self.cita(self.carla, time(10), fecha=manana)
+        self.cita(self.ana, time(11), fecha=manana, telefono="")
+        cancelar(self.cita(self.carla, time(15), fecha=manana), self.cajero)
+        self.assertEqual(contar_por_recordar(), 1)  # sin celular y cancelada no cuentan
+        citas = por_recordar(manana)
+        self.assertEqual(len(citas), 2)
+        self.assertIn("wa.me", citas[0].wa)
+        self.client.force_login(self.cajero)
+        self.assertContains(self.client.get(reverse("citas:agenda")), "1</strong> cita de mañana por recordar")
+        r = self.client.post(reverse("citas:recordar"), {"cita": c1.pk})
+        self.assertEqual(r.json(), {"ok": True})
+        c1.refresh_from_db()
+        self.assertEqual(c1.recordada_por, self.cajero)
+        self.assertEqual(contar_por_recordar(), 0)
+        primera = c1.recordada_en
+        marcar_recordada(c1, self.cajero)
+        self.assertEqual(c1.recordada_en, primera)
+        r = self.client.get(reverse("citas:recordar"))
+        self.assertEqual((r.context["hechas"], len(r.context["citas"])), (1, 2))
+        self.client.force_login(self.u_carla)
+        self.assertEqual(self.client.get(reverse("citas:recordar")).status_code, 403)

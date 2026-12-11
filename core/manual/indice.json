@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 11 de diciembre de 2026 (costo por receta, producción, punto de equilibrio)",
+"fecha": "Actualizado: 11 de diciembre de 2026 (recordar citas, ficha clínica, clases con cupo, garantía de las órdenes)",
 "indice": [
 {
 "id": "s-1",
@@ -477,6 +477,11 @@
 "texto": "12.8 Buscar al cliente mientras escribes"
 },
 {
+"id": "s-12-9",
+"nivel": 2,
+"texto": "12.9 Ficha clínica (spa, consultorio, estética)"
+},
+{
 "id": "s-13",
 "nivel": 1,
 "texto": "13. Boletas y facturas electrónicas"
@@ -627,6 +632,11 @@
 "texto": "15.13 Paquetes de sesiones (spa, terapias, estética)"
 },
 {
+"id": "s-15-14",
+"nivel": 2,
+"texto": "15.14 Clases con cupo (gimnasios y academias)"
+},
+{
 "id": "s-16",
 "nivel": 1,
 "texto": "16. Reservas"
@@ -722,6 +732,11 @@
 "texto": "17.9 Citas por internet"
 },
 {
+"id": "s-17-10",
+"nivel": 2,
+"texto": "17.10 Recordar las citas de mañana por WhatsApp"
+},
+{
 "id": "s-18",
 "nivel": 1,
 "texto": "18. Compras y proveedores"
@@ -785,6 +800,11 @@
 "id": "s-19-7",
 "nivel": 2,
 "texto": "19.7 Cotizaciones"
+},
+{
+"id": "s-19-8",
+"nivel": 2,
+"texto": "19.8 Garantía de las órdenes de servicio"
 },
 {
 "id": "s-20",

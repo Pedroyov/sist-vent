@@ -26,6 +26,7 @@
           <div class="col-6"><div class="text-body-secondary">Celular</div>{% if e.telefono %}{{ e.telefono }}{% else %}—{% endif %}</div>
           <div class="col-6"><div class="text-body-secondary">Recibido</div>{{ e.creado|date:"d/m/Y H:i" }} · {{ e.creado_por.first_name|default:e.creado_por.username }}</div>
           {% if e.es_servicio %}<div class="col-6"><div class="text-body-secondary">Quién lo hace</div>{{ e.tecnico|default:"Sin asignar" }}</div>{% endif %}
+          {% if e.es_servicio and e.garantia_dias %}<div class="col-6"><div class="text-body-secondary">Garantía</div>{{ e.garantia_dias }} días{% if e.garantia_hasta %} · {% if e.en_garantia %}hasta {{ e.garantia_hasta|date:"d/m/Y" }}{% else %}<span class="text-danger">venció el {{ e.garantia_hasta|date:"d/m/Y" }}</span>{% endif %}{% endif %}</div>{% endif %}
         </div>
         {% if e.es_servicio and e.equipo or e.detalle %}
         <div class="border rounded p-2 mt-3 small"><strong>{{ e.equipo }}</strong>{% if e.detalle %}<div class="mt-1" style="white-space: pre-line">{{ e.detalle }}</div>{% endif %}</div>
@@ -34,6 +35,9 @@
         {% if e.estado == "CAN" %}<div class="alert alert-danger small py-2 mt-3 mb-0">Cancelado el {{ e.cancelado_en|date:"d/m/Y H:i" }}: {{ e.motivo_cancelacion }}{% if e.adelanto_retenido %} · el negocio se quedó con el adelanto{% elif e.adelanto_a_saldo %} · el adelanto quedó como saldo a favor del cliente{% endif %}</div>{% endif %}
         {% if e.origen %}<div class="small mt-2"><i class="bi bi-file-earmark-text me-1"></i>Sale de la cotización <a href="{% url 'encargos:detalle' e.origen_id %}">{{ e.origen.numero_str }}</a></div>{% endif %}
         {% for d in e.derivados.all %}<div class="small mt-2"><i class="bi bi-bag-check me-1"></i>Pasó al pedido <a href="{% url 'encargos:detalle' d.pk %}">{{ d.numero_str }}</a></div>{% endfor %}
+        {% if e.garantia_de %}<div class="small mt-2"><i class="bi bi-shield-check me-1"></i>Garantía de <a href="{% url 'encargos:detalle' e.garantia_de_id %}">{{ e.garantia_de.numero_str }}</a></div>{% endif %}
+        {% for r in e.reclamos.all %}<div class="small mt-2"><i class="bi bi-shield-exclamation me-1"></i>Volvió por garantía: <a href="{% url 'encargos:detalle' r.pk %}">{{ r.numero_str }}</a> · {{ r.get_estado_display }}</div>{% endfor %}
+        {% if e.estado == "ENT" and not e.venta %}<div class="small mt-3"><i class="bi bi-check2-circle me-1"></i>Entregado el {{ e.entregado_en|date:"d/m/Y H:i" }} por garantía, sin cobro</div>{% endif %}
         {% if e.venta %}<div class="small mt-3"><i class="bi bi-receipt me-1"></i>{% if e.es_cotizacion %}Vendida{% else %}Entregado{% endif %} el {{ e.entregado_en|date:"d/m/Y H:i" }} · <a href="{% url 'ventas:ticket' e.venta.pk %}">Venta {{ e.venta.numero_str }}</a></div>{% endif %}
       </div>
       {% if e.abierto and e.es_cotizacion %}
@@ -46,6 +50,11 @@
           <button class="btn btn-sm btn-outline-primary text-nowrap"><i class="bi bi-bag-check"></i> Pasar a pedido</button></form>
         {% endif %}
       </div>
+      {% elif e.estado == "ENT" and e.es_servicio and e.en_garantia and NEGOCIO.usa_garantias and puede_gestionar %}
+      <div class="card-footer d-flex">
+        <form method="post" action="{% url 'encargos:garantia' e.pk %}" class="ms-auto">{% csrf_token %}
+          <button class="btn btn-sm btn-outline-primary"><i class="bi bi-shield-exclamation me-1"></i>Reclamo de garantía</button></form>
+      </div>
       {% elif e.abierto %}
       <div class="card-footer d-flex flex-wrap gap-2">
         {% if puede_gestionar %}
@@ -54,7 +63,7 @@
         </form>
         {% endif %}
         {% if wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-sm btn-success"><i class="bi bi-whatsapp"></i> Avisar que está listo</a>{% endif %}
-        {% if puede_cobrar %}<a href="{% url 'encargos:entregar' e.pk %}" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-box-arrow-right"></i> Entregar y cobrar</a>{% endif %}
+        {% if puede_cobrar %}<a href="{% url 'encargos:entregar' e.pk %}" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-box-arrow-right"></i> {% if e.garantia_de_id and not e.total %}Entregar{% else %}Entregar y cobrar{% endif %}</a>{% endif %}
       </div>
       {% endif %}
     </div>

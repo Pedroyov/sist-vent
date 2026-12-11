@@ -115,6 +115,8 @@ class Cita(TurnoBase):
                               help_text="La venta en la que se cobró.")
     tiempo_real = models.BooleanField(default=False, help_text="Inicio y fin marcados al empezar y al terminar (no estimados con la "
                                                                 "duración del servicio): son los que valen para los tiempos reales.")
+    recordada_en = models.DateTimeField("recordada", null=True, blank=True, help_text="Cuándo se le envió el recordatorio por WhatsApp.")
+    recordada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     cuenta = models.PositiveIntegerField(null=True, blank=True, db_index=True,
                                          help_text="Servicios de un mismo registro, que caja cobra juntos: el número del primero. "
                                                    "Vacío: la cita va sola.")
