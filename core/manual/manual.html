@@ -1026,6 +1026,10 @@
 </tbody>
 </table></div>
 <p>Pulsa <strong>Guardar</strong> (o <strong>Guardar y agregar otro</strong> para cargar varios seguidos).</p>
+<p><strong>Si dos personas editan el mismo producto a la vez</strong>, el que guarda segundo ve un aviso con lo que cambió el otro (por ejemplo, el precio) en vez de pisarlo sin saber. Revisa y, si igual quieres dejar lo tuyo, pulsa <strong>Guardar</strong> otra vez. Lo mismo pasa con las fichas de clientes y proveedores.</p>
+<figure>
+<img src="/static/manual/capturas/184_aviso_ficha.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Aviso: otra persona cambió la ficha mientras la editabas.</figcaption>
+</figure>
 </section>
 <section id="s-4-3" class="level2">
 <h2>4.3 Variantes (tallas, colores, tamaños)</h2>
@@ -1069,7 +1073,10 @@
 </tr>
 </tbody>
 </table></div>
-<p>Las ventas restan solas y las anulaciones devuelven. <strong>Productos → Movimientos de stock</strong> muestra todo con fecha y usuario (kardex), y se puede filtrar por producto y fechas.</p>
+<p>Las ventas restan solas y las anulaciones devuelven. <strong>Productos → Movimientos de stock</strong> muestra todo con fecha y usuario (kardex), y se puede filtrar por producto y fechas. Para <strong>un solo producto en hoja A4</strong> (por ejemplo, para revisar una diferencia o mostrarla al contador), en su ficha pulsa <strong>Kardex A4</strong>: sale el saldo inicial, cada entrada y salida con su saldo y los totales del periodo; abajo se cambian las fechas.</p>
+<figure>
+<img src="/static/manual/capturas/182_kardex_a4.jpg" width="760" height="929" loading="lazy" alt="" /><figcaption>Kardex de un producto en hoja A4.</figcaption>
+</figure>
 <p><strong>Inventario en hoja A4.</strong> En Productos, el botón <strong>Inventario</strong> da el stock de todo lo que lo controla, por categoría (con los mismos filtros de la lista), con el mínimo en negrita cuando hay que reponer y una columna <strong>Conteo</strong> para anotar a mano el inventario físico. Quien puede ver costos lo recibe <strong>valorizado</strong>: costo, valor de cada producto, de cada categoría y del total.</p>
 </section>
 <section id="s-4-5" class="level2">
@@ -1363,6 +1370,54 @@
 <figure>
 <img src="/static/manual/capturas/176_lista_ubicacion.jpg" width="760" height="684" loading="lazy" alt="" /><figcaption>Productos de una sección, con su ubicación.</figcaption>
 </figure>
+</section>
+<section id="s-4-18" class="level2">
+<h2>4.18 Toma de inventario</h2>
+<p>Para <strong>contar muchos productos a la vez, entre varias personas</strong>, y ajustar el stock de una sola vez (en lugar de corregir producto por producto con «Conteo», 4.4). Está en <strong>Productos → Toma de inventario</strong>.</p>
+<p><strong>Abrir la toma</strong> (Administración o quien puede ajustar stock): escribe un nombre («Inventario de diciembre»), elige <strong>qué se cuenta</strong> (todo o una categoría) y, si usas almacenes (4.17), <strong>dónde</strong> (un almacén entero o una sección). Pulsa <strong>Abrir toma</strong>.</p>
+<figure>
+<img src="/static/manual/capturas/177_tomas.jpg" width="760" height="1672" loading="lazy" alt="" /><figcaption>Toma de inventario: las tomas abiertas y el formulario para abrir otra.</figcaption>
+</figure>
+<p><strong>Contar</strong> (cada persona desde su celular; los roles Cajero y Vendedor ya pueden):</p>
+<ol type="1">
+<li>Entra a la toma y pulsa <strong>Contar</strong>.</li>
+<li>Escribe el nombre o <strong>lee el código</strong> con el lector o la cámara.</li>
+<li>Escribe <strong>cuántos hay</strong> y, si quieres, el lugar (Tienda, Depósito). Pulsa <strong>Anotar</strong>.</li>
+<li>Sigue con el siguiente. Si el mismo producto está en varios lugares, anota cada lugar: <strong>se suman</strong>.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/178_contar.jpg" width="760" height="1941" loading="lazy" alt="" /><figcaption>Contar: el producto leído, cuántos hay y lo que ya contaste.</figcaption>
+</figure>
+<ul>
+<li>Quien cuenta <strong>no ve cuánto dice el sistema</strong>: así cuenta lo que de verdad hay.</li>
+<li>Abajo están sus conteos: <strong>Corregir</strong> cambia el número y <strong>Quitar</strong> lo borra (solo los propios; Administración, todos).</li>
+<li><strong>Se puede seguir vendiendo mientras se cuenta.</strong> Cada conteo guarda cuánto decía el sistema en ese momento y al aplicar se ajusta solo la diferencia: lo vendido durante o después del conteo se respeta.</li>
+</ul>
+<p><strong>Revisar y aplicar</strong> (quien puede ajustar stock):</p>
+<ol type="1">
+<li>En la toma, pulsa <strong>Revisar y aplicar</strong>. Por producto se ve lo que decía el sistema, lo contado y la <strong>diferencia</strong>; con permiso de costos, el <strong>faltante y sobrante en soles</strong> (al costo).</li>
+<li>Filtra <strong>Con diferencia</strong>, <strong>No contados</strong> o <strong>Todos</strong>. Lo <strong>no contado no se toca</strong>; si de verdad no hay, marca <strong>Lo no contado queda en 0</strong>.</li>
+<li>Pulsa <strong>Aplicar al stock</strong>. Los ajustes quedan en Movimientos de stock con la referencia «Toma N» y en la bitácora. Una toma aplicada ya no se cambia ni se aplica otra vez.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/179_revisar_toma.jpg" width="760" height="2272" loading="lazy" alt="" /><figcaption>Revisar la toma: diferencias, faltante y sobrante, y Aplicar al stock.</figcaption>
+</figure>
+<ul>
+<li>El botón <strong>PDF</strong> da la hoja A4 con todo y espacio para firmas (Contó, Revisó, Aprobó); <strong>Excel</strong> la baja completa.</li>
+<li>Si la toma no sirve (se contó mal, se suspendió), <strong>Cancelar toma</strong> con el motivo: el stock no cambia y la toma queda en la lista como cancelada.</li>
+<li>Las tomas aplicadas del periodo salen en <strong>Reportes → Inventario</strong> con su faltante y sobrante.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/180_toma_a4.jpg" width="760" height="915" loading="lazy" alt="" /><figcaption>La toma en hoja A4 para firmar.</figcaption>
+</figure>
+</section>
+<section id="s-4-19" class="level2">
+<h2>4.19 Productos sin movimiento</h2>
+<p><strong>Productos → Sin movimiento</strong> muestra lo que <strong>tiene stock y no se vende</strong> hace 30, 60, 90 o 180 días: su última venta (o «Nunca se vendió») y cuántos días van. Con permiso de costos, cuánto <strong>dinero hay parado</strong> en cada uno y en total. Lo que llegó hace poco no aparece, aunque todavía no se haya vendido.</p>
+<figure>
+<img src="/static/manual/capturas/181_sin_movimiento.jpg" width="760" height="1884" loading="lazy" alt="" /><figcaption>Productos sin movimiento y el dinero parado.</figcaption>
+</figure>
+<p>Sirve para decidir: ponerlo adelante, en promoción (4.12) o en un combo (4.10), o dejar de comprarlo. El botón <strong>Excel</strong> baja la lista.</p>
 </section>
 </section>
 <section id="s-5" class="level1">
@@ -2405,7 +2460,7 @@
 </tr>
 <tr class="odd">
 <td>Productos</td>
-<td>Lo más vendido (cantidad, total y ganancia), por categoría, opciones y adicionales más pedidos, lo que no se vendió</td>
+<td>Lo más vendido (cantidad, total y ganancia), el <strong>margen por producto</strong>, por categoría, opciones y adicionales más pedidos, lo que no se vendió</td>
 </tr>
 <tr class="even">
 <td>Gastos y ganancia</td>
@@ -2425,7 +2480,7 @@
 </tr>
 <tr class="even">
 <td>Inventario</td>
-<td>Valor del inventario a costo, por reponer ahora, mermas y salidas, ajustes por conteo</td>
+<td>Valor del inventario a costo, por reponer ahora, mermas y salidas, ajustes por conteo, tomas de inventario aplicadas (4.18) y el enlace a los productos sin movimiento (4.19)</td>
 </tr>
 <tr class="odd">
 <td>Clientes y deudas</td>
@@ -2453,6 +2508,10 @@
 <img src="/static/manual/capturas/93_reportes_control.jpg" width="700" height="1794" loading="lazy" alt="" /><figcaption>Reportes → Control: diferencias de caja, conciliación con el banco, anulaciones, cortesías y descuentos.</figcaption>
 </figure>
 <p>La sección <strong>Control</strong> es la que conviene revisar <strong>cada semana</strong>: ahí se ve cualquier cosa rara, siempre con quién la hizo y quién la autorizó.</p>
+<p><strong>Margen por producto</strong> (en Productos, solo con permiso de costos): cuánto se gana de cada peso cobrado (ganancia ÷ lo vendido), <strong>el más bajo primero</strong>. Los que ganan menos del <strong>20 %</strong> salen en rojo: conviene revisar su precio o su costo (por ejemplo, si el proveedor subió y no se cambió el precio). Abajo se listan los vendidos <strong>sin costo registrado</strong>, a los que no se les puede calcular. Los servicios no cuentan, porque su costo suele ser el tiempo de quien atiende. El Excel trae la columna «Margen %».</p>
+<figure>
+<img src="/static/manual/capturas/183_margen.jpg" width="760" height="524" loading="lazy" alt="" /><figcaption>Margen por producto: el más bajo primero.</figcaption>
+</figure>
 <section id="s-14-1" class="level2">
 <h2>14.1 Personal: quién atiende más y comisiones</h2>
 <p>El reporte <strong>Personal</strong> es el mismo para todos los negocios: muestra una fila por persona, de la que más generó a la que menos, con las columnas que tienen sentido para cada negocio.</p>
@@ -3688,6 +3747,10 @@
 <tr class="odd">
 <td>Al guardar un pedido dice «Abre tu caja»</td>
 <td>El adelanto entra a la caja: abre tu caja y vuelve a guardar (19.2)</td>
+</tr>
+<tr class="even">
+<td>Al guardar un producto, cliente o proveedor dice «otra persona guardó cambios en esta ficha»</td>
+<td>Alguien la cambió mientras la tenías abierta. Revisa los datos (el aviso dice qué cambió) y, si igual quieres dejar los tuyos, pulsa <strong>Guardar</strong> otra vez. Así nadie pisa sin querer lo que guardó otro</td>
 </tr>
 </tbody>
 </table></div>

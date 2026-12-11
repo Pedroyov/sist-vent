@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Contar · {{ t.nombre }}{% endblock %}
+{% block page_title %}Contar{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'productos:tomas' %}">Toma de inventario</a></li><li class="breadcrumb-item active">Toma {{ t.pk }}</li>{% endblock %}
+{% block content %}
+<div class="row g-3">
+<div class="col-lg-6">
+  <div class="card mb-3">
+    <div class="card-body py-2">
+      <div class="d-flex align-items-center gap-2"><strong class="text-truncate">{{ t.nombre }}</strong>
+        {% if ajusta %}<a href="{% url 'productos:toma_revisar' t.pk %}" class="btn btn-sm btn-outline-primary ms-auto text-nowrap"><i class="bi bi-clipboard-check me-1"></i>Revisar</a>{% endif %}</div>
+      <div class="small text-body-secondary">{{ t.alcance }}</div>
+      <div class="d-flex small mt-2"><span>Contados {{ contados }} de {{ total }}</span><span class="ms-auto text-body-secondary">{{ n_conteos }} conteo{{ n_conteos|pluralize }}</span></div>
+      <div class="progress mt-1" style="height: .5rem" role="progressbar" aria-label="Avance" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width: {{ pct }}%"></div></div>
+    </div>
+  </div>
+  {% if not t.abierta %}
+  <div class="alert alert-secondary">Esta toma está <strong>{{ t.get_estado_display|lower }}</strong>: ya no se puede contar.</div>
+  {% else %}
+  {% if elegida %}
+  <form method="post" class="card card-outline card-primary mb-3">{% csrf_token %}
+    <input type="hidden" name="accion" value="contar"><input type="hidden" name="variante" value="{{ elegida.pk }}">
+    <div class="card-body">
+      <div class="fs-5 fw-semibold">{{ elegida.nombre_completo }}</div>
+      <div class="small text-body-secondary">{% if elegida.codigo %}{{ elegida.codigo }} · {% endif %}{{ elegida.producto.get_unidad_display }}</div>
+      {% if not elegida.en_toma %}<div class="alert alert-warning small py-1 px-2 mt-2 mb-0">No está en lo que cuenta esta toma; igual se anota.</div>{% endif %}
+      {% if ya %}<div class="small mt-2"><i class="bi bi-info-circle me-1"></i>Ya contado: {% for c in ya %}{{ c.cantidad|cantidad }}{% if c.lugar %} en {{ c.lugar }}{% endif %} ({{ c.usuario|nombre }}){% if not forloop.last %}, {% endif %}{% endfor %}. Lo que anotes se suma.</div>{% endif %}
+      <div class="row g-2 mt-2">
+        <div class="col-5"><label class="form-label small mb-1" for="cantidad">Cuántos hay</label>
+          <input type="number" name="cantidad" id="cantidad" class="form-control form-control-lg" step="any" min="0" inputmode="decimal" required autofocus></div>
+        <div class="col-7"><label class="form-label small mb-1" for="lugar">Lugar</label>
+          <input type="text" name="lugar" id="lugar" class="form-control form-control-lg" maxlength="60" placeholder="Opcional"></div>
+      </div>
+    </div>
+    <div class="card-footer d-flex gap-2">
+      <a href="{% url 'productos:toma' t.pk %}" class="btn btn-outline-secondary">Otro producto</a>
+      <button class="btn btn-primary ms-auto"><i class="bi bi-check-lg me-1"></i>Anotar</button>
+    </div>
+  </form>
+  {% else %}
+  <form method="get" class="input-group input-group-lg mb-3">
+    <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+    <input type="search" name="q" class="form-control" placeholder="Nombre o código" value="{{ q }}" autofocus autocomplete="off" data-escaner>
+    <button class="btn btn-primary">Buscar</button>
+  </form>
+  {% if resultados %}
+  <div class="list-group mb-3">{% for v in resultados %}
+    <a href="?v={{ v.pk }}" class="list-group-item list-group-item-action d-flex align-items-center"><span>{{ v.nombre_completo }}</span><span class="ms-auto small text-body-secondary">{{ v.codigo }}</span></a>{% endfor %}</div>
+  {% elif q %}<div class="alert alert-light">No se encontró «{{ q }}» entre los productos que controlan stock.</div>{% endif %}
+  {% endif %}
+  {% endif %}
+</div>
+<div class="col-lg-6">
+  <div class="card mb-3">
+    <div class="card-header"><h3 class="card-title mb-0">{% if ajusta %}Conteos{% else %}Lo que contaste{% endif %}</h3></div>
+    <ul class="list-group list-group-flush">{% for c in mios %}
+      <li class="list-group-item">
+        <div class="d-flex gap-2"><div class="text-truncate">{{ c.variante.nombre_completo }}<div class="small text-body-secondary">{{ c.fecha|date:"H:i" }}{% if c.lugar %} · {{ c.lugar }}{% endif %}{% if ajusta %} · {{ c.usuario|nombre }}{% endif %}</div></div>
+          <span class="ms-auto fw-semibold">{{ c.cantidad|cantidad }}</span></div>
+        {% if t.abierta and ajusta or t.abierta and c.usuario_id == user.id %}
+        <details class="mt-1"><summary class="small text-primary">Corregir</summary>
+        <div class="d-flex gap-2 mt-1">
+          <form method="post" class="input-group input-group-sm" style="max-width: 12rem">{% csrf_token %}
+            <input type="hidden" name="accion" value="corregir"><input type="hidden" name="conteo" value="{{ c.pk }}">
+            <input type="number" name="cantidad" class="form-control" step="any" min="0" inputmode="decimal" value="{{ c.cantidad|cantidad }}" aria-label="Corregir cantidad">
+            <button class="btn btn-outline-primary" title="Guardar"><i class="bi bi-check-lg"></i></button>
+          </form>
+          <form method="post" class="ms-auto" onsubmit="return confirm('¿Quitar este conteo?')">{% csrf_token %}
+            <input type="hidden" name="accion" value="quitar"><input type="hidden" name="conteo" value="{{ c.pk }}">
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg me-1"></i>Quitar</button>
+          </form>
+        </div></details>{% endif %}
+      </li>{% empty %}<li class="list-group-item small text-body-secondary">Todavía nada.</li>{% endfor %}</ul>
+  </div>
+</div>
+</div>
+{% endblock %}

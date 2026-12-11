@@ -11,8 +11,8 @@
 
 {% block content %}
 <form method="post" enctype="multipart/form-data" novalidate id="form-producto">
-  {% csrf_token %}
-  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  {% csrf_token %}{{ form.huella_ficha }}
+  {% if form.non_field_errors %}<div class="alert alert-warning">{{ form.non_field_errors|join:" " }}</div>{% endif %}
   <div class="row">
     <div class="col-lg-8">
       <div class="card card-outline card-primary mb-4">

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Sin movimiento{% endblock %}
+{% block page_title %}Productos sin movimiento{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">{{ T.productos }}</a></li><li class="breadcrumb-item active">Sin movimiento</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <div class="btn-group btn-group-sm" role="group" aria-label="Días sin vender">
+    {% for d in opciones_dias %}<a href="?dias={{ d }}" class="btn btn-outline-secondary {% if dias == d %}active{% endif %}">{{ d }} días</a>{% endfor %}
+  </div>
+  <div class="ms-sm-auto">{% include "partials/exportar.html" with imprimir=False %}</div>
+</div>
+<div class="row row-cols-2 row-cols-md-3 g-2 mb-3">
+  <div class="col"><div class="card h-100 mb-0"><div class="card-body py-2"><div class="small text-body-secondary">Sin vender hace {{ dias }} días o más</div><div class="fs-5 fw-semibold">{{ filas|length }}</div></div></div></div>
+  {% if costos %}<div class="col"><div class="card h-100 mb-0"><div class="card-body py-2"><div class="small text-body-secondary">Dinero parado (al costo)</div><div class="fs-5 fw-semibold">{{ valor|soles }}</div></div></div></div>{% endif %}
+</div>
+<div class="card mb-3">
+  <ul class="list-group list-group-flush">{% for v in filas %}
+    <li class="list-group-item d-flex align-items-center gap-2">
+      <div style="min-width: 0"><a href="{% url 'productos:detalle' v.producto_id %}" class="text-body">{{ v.nombre_completo }}</a>
+        <div class="small text-body-secondary">{% if v.ultima_venta %}Última venta {{ v.ultima_venta|date:"d/m/Y" }}{% else %}Nunca se vendió{% endif %}{% if v.dias is not None %} · {{ v.dias }} días{% endif %}</div></div>
+      <div class="ms-auto text-end text-nowrap"><span class="fw-semibold">{{ v.stock|cantidad }}</span> <span class="small text-body-secondary">en stock</span>
+        {% if costos %}<div class="small">{% if v.valor is None %}<span class="text-body-tertiary">sin costo</span>{% else %}{{ v.valor|soles }}{% endif %}</div>{% endif %}</div>
+    </li>{% empty %}<li class="list-group-item text-body-secondary small">Todo lo que tiene stock se vendió en los últimos {{ dias }} días. 👏</li>{% endfor %}</ul>
+</div>
+{% if costos and sin_costo %}<p class="small text-body-secondary">{{ sin_costo }} producto{{ sin_costo|pluralize }} no tiene{{ sin_costo|pluralize:"n" }} costo: no suma{{ sin_costo|pluralize:"n" }} al dinero parado.</p>{% endif %}
+<p class="small text-body-secondary">Ideas: ponerlo adelante, en promoción o en un combo, o dejar de comprarlo.</p>
+{% endblock %}

@@ -567,3 +567,73 @@ class Lote(models.Model):
 
     def __str__(self):
         return f"{self.variante} · {self.codigo or 'sin lote'} · vence {self.vence:%d/%m/%Y}"
+
+
+class TomaInventario(models.Model):
+    """Conteo físico de muchos productos a la vez. Varias personas cuentan a la vez (cada conteo con su usuario y la
+    cantidad que decía el sistema en ese momento); quien puede ajustar stock revisa las diferencias y la aplica de una vez
+    (productos.inventario). Se puede seguir vendiendo mientras se cuenta: al aplicar solo se ajusta la diferencia."""
+
+    class Estado(models.TextChoices):
+        CONTANDO = "ABI", "Contando"
+        APLICADA = "APL", "Aplicada"
+        CANCELADA = "CAN", "Cancelada"
+
+    nombre = models.CharField(max_length=80)
+    categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+                                  verbose_name="categoría")
+    almacen = models.ForeignKey(Almacen, on_delete=models.PROTECT, null=True, blank=True, related_name="+", verbose_name="almacén")
+    seccion = models.ForeignKey(Seccion, on_delete=models.PROTECT, null=True, blank=True, related_name="+", verbose_name="sección")
+    estado = models.CharField(max_length=3, choices=Estado.choices, default=Estado.CONTANDO)
+    creada = models.DateTimeField(default=timezone.now)
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    no_contados_a_cero = models.BooleanField(default=False)
+    cerrada_en = models.DateTimeField(null=True, blank=True)
+    cerrada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    motivo = models.CharField("motivo", max_length=200, blank=True)
+    resultado = models.JSONField(default=list, blank=True, help_text="Lo que se aplicó, fila por fila (queda fijo).")
+    faltante = models.DecimalField(max_digits=12, decimal_places=2, default=CERO)
+    sobrante = models.DecimalField(max_digits=12, decimal_places=2, default=CERO)
+
+    class Meta:
+        verbose_name = "toma de inventario"
+        verbose_name_plural = "tomas de inventario"
+        ordering = ["-creada", "-id"]
+
+    def __str__(self):
+        return f"Toma {self.pk} · {self.nombre}"
+
+    @property
+    def alcance(self):
+        if self.seccion_id:
+            return str(self.seccion)
+        if self.almacen_id:
+            return f"{self.almacen} (todo)"
+        if self.categoria_id:
+            return str(self.categoria)
+        return "Todos los productos"
+
+    @property
+    def abierta(self):
+        return self.estado == self.Estado.CONTANDO
+
+
+class ConteoInventario(models.Model):
+    """Lo que contó una persona de una variante. Si el mismo producto está en varios lugares, cada conteo suma."""
+
+    toma = models.ForeignKey(TomaInventario, on_delete=models.CASCADE, related_name="conteos")
+    variante = models.ForeignKey(Variante, on_delete=models.PROTECT, related_name="+")
+    cantidad = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(CERO)])
+    sistema = models.DecimalField(max_digits=12, decimal_places=3, help_text="Lo que decía el sistema al contar.")
+    lugar = models.CharField(max_length=60, blank=True)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    fecha = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "conteo"
+        verbose_name_plural = "conteos"
+        ordering = ["-fecha", "-id"]
+        indexes = [models.Index(fields=["toma", "variante"])]
+
+    def __str__(self):
+        return f"{self.variante}: {self.cantidad}"

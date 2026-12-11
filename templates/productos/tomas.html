@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Toma de inventario{% endblock %}
+{% block page_title %}Toma de inventario{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">{{ T.productos }}</a></li><li class="breadcrumb-item active">Toma de inventario</li>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    {% for t in abiertas %}
+    <div class="card card-outline card-primary mb-3">
+      <div class="card-header d-flex align-items-center gap-2">
+        <h3 class="card-title mb-0">{{ t.nombre }}</h3><span class="badge text-bg-primary ms-auto">Contando</span>
+      </div>
+      <div class="card-body py-2 small">
+        <div><i class="bi bi-funnel me-1"></i>{{ t.alcance }}</div>
+        <div class="text-body-secondary">Toma {{ t.pk }} · abierta el {{ t.creada|date:"d/m H:i" }}{% if t.creada_por %} por {{ t.creada_por.first_name|default:t.creada_por.username }}{% endif %}</div>
+        <div class="mt-1"><strong>{{ t.n_productos }}</strong> producto{{ t.n_productos|pluralize }} contado{{ t.n_productos|pluralize }} ({{ t.n_conteos }} conteo{{ t.n_conteos|pluralize }})</div>
+      </div>
+      <div class="card-footer d-flex gap-2">
+        <a href="{% url 'productos:toma' t.pk %}" class="btn btn-primary"><i class="bi bi-123 me-1"></i>Contar</a>
+        {% if ajusta %}<a href="{% url 'productos:toma_revisar' t.pk %}" class="btn btn-outline-primary"><i class="bi bi-clipboard-check me-1"></i>Revisar y aplicar</a>{% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="card mb-3"><div class="card-body text-center text-body-secondary py-4">
+      <i class="bi bi-clipboard display-6"></i>
+      <p class="mt-2 mb-0">No hay ninguna toma abierta.{% if not ajusta %} Pide a Administración que abra una para empezar a contar.{% endif %}</p>
+    </div></div>
+    {% endfor %}
+    {% if ajusta and cerradas %}
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title mb-0">Anteriores</h3></div>
+      <ul class="list-group list-group-flush">{% for t in cerradas %}
+        <li class="list-group-item"><a href="{% url 'productos:toma_revisar' t.pk %}" class="d-flex align-items-center gap-2 text-body text-decoration-none">
+          <div class="text-truncate"><div>{{ t.nombre }} <span class="text-body-secondary small">· Toma {{ t.pk }}</span></div>
+            <div class="small text-body-secondary">{{ t.alcance }} · {{ t.cerrada_en|date:"d/m/Y" }}</div></div>
+          <div class="ms-auto text-end small text-nowrap">
+            {% if t.estado == "APL" %}<span class="badge text-bg-success">Aplicada</span>
+              {% if P.productos_costos %}<div>{% if t.faltante %}<span class="text-danger">−{{ t.faltante|soles }}</span>{% endif %}{% if t.sobrante %} <span class="text-success">+{{ t.sobrante|soles }}</span>{% endif %}</div>{% endif %}
+            {% else %}<span class="badge text-bg-secondary">Cancelada</span>{% endif %}
+          </div></a></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+  {% if ajusta %}
+  <div class="col-lg-5">
+    <form method="post" class="card mb-3">{% csrf_token %}
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-plus-lg me-1"></i>Nueva toma</h3></div>
+      <div class="card-body">
+        <label class="form-label" for="nombre">Nombre</label>
+        <input type="text" name="nombre" id="nombre" class="form-control mb-3" value="{{ sugerido }}" maxlength="80" required>
+        <label class="form-label" for="categoria">Qué se cuenta</label>
+        <select name="categoria" id="categoria" class="form-select mb-3">
+          <option value="">Todas las categorías</option>
+          {% for c in categorias %}<option value="{{ c.pk }}">{{ c.nombre }}</option>{% endfor %}
+        </select>
+        {% if almacenes %}
+        <label class="form-label" for="lugar">Dónde</label>
+        <select name="lugar" id="lugar" class="form-select mb-3">
+          <option value="">Todos los almacenes</option>
+          {% for a in almacenes %}<option value="{{ a.clave }}">{{ a.nombre }} (todo)</option>
+            {% for s in a.secciones.all %}{% if s.nombre and s.activa %}<option value="{{ s.pk }}">&nbsp;&nbsp;{{ s }}</option>{% endif %}{% endfor %}{% endfor %}
+        </select>
+        {% endif %}
+      </div>
+      <div class="card-footer text-end"><button class="btn btn-primary"><i class="bi bi-play-fill me-1"></i>Abrir toma</button></div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

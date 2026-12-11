@@ -1,10 +1,12 @@
 from django import forms
 
+from core.forms import SinPisar
+
 from .documentos import validar
 from .models import Cliente
 
 
-class ClienteForm(forms.ModelForm):
+class ClienteForm(SinPisar, forms.ModelForm):
     class Meta:
         model = Cliente
         fields = ["tipo_documento", "numero_documento", "nombre", "telefono", "email", "direccion", "limite_credito", "dias_credito", "lista", "nota", "activo"]

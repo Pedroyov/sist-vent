@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from django import forms
 
+from core.forms import SinPisar
+
 import re
 
 from .models import Area, CERO, Categoria, GrupoOpciones, MovimientoStock, Producto, Variante
@@ -21,7 +23,7 @@ def _codigo_libre(codigo, excluir_variante=None):
     return codigo
 
 
-class ProductoForm(forms.ModelForm):
+class ProductoForm(SinPisar, forms.ModelForm):
     codigo = forms.CharField(label="Código / código de barras", max_length=50, required=False,
                              widget=forms.TextInput(attrs={"data-escaner": "1", "autocomplete": "off"}),
                              help_text="Escanéalo con la lectora o con la cámara. Opcional, no se repite.")

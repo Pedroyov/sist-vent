@@ -64,7 +64,7 @@ servidor tiene weasyprint, se descarga en PDF (?pdf=1).
 </div>
 {% if not es_pdf %}
 <div class="acciones"><button type="button" onclick="window.print()">Imprimir o guardar PDF</button>
-  {% if pdf_servidor %}<a href="?pdf=1">Descargar PDF</a>{% endif %}
+  {% if pdf_servidor %}<a href="{% querystring pdf=1 %}">Descargar PDF</a>{% endif %}
   {% block volver %}<a href="javascript:history.back()">Volver</a>{% endblock %}</div>
 {% endif %}
 </body></html>

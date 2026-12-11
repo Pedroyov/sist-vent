@@ -33,8 +33,9 @@
   {% endif %}
   <div class="col-lg-5 order-lg-1">
     {% if form %}
-    <form method="post" class="card mb-3" novalidate>{% csrf_token %}
+    <form method="post" class="card mb-3" novalidate>{% csrf_token %}{{ form.huella_ficha }}
       <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-warning small">{{ form.non_field_errors|join:" " }}</div>{% endif %}
         {{ form.ruc|as_crispy_field }}{{ form.nombre|as_crispy_field }}{{ form.comercial|as_crispy_field }}
         <div class="row g-2"><div class="col-6">{{ form.contacto|as_crispy_field }}</div><div class="col-6">{{ form.telefono|as_crispy_field }}</div></div>
         {{ form.email|as_crispy_field }}{{ form.direccion|as_crispy_field }}{{ form.plazo|as_crispy_field }}{{ form.nota|as_crispy_field }}

@@ -587,13 +587,16 @@ def kardex(request):
                            | Q(variante__codigo__iexact=palabra) | Q(referencia__icontains=palabra))
     if tipo in MovimientoStock.Tipo.values:
         movs = movs.filter(tipo=tipo)
+    from datetime import date
+
     try:
-        if desde:
-            movs = movs.filter(fecha__gte=inicio_dia(desde))
-        if hasta:
-            movs = movs.filter(fecha__lt=inicio_dia(hasta + timedelta(days=1)))
-    except Exception:
-        desde = hasta = ""
+        movs = movs.filter(fecha__gte=inicio_dia(date.fromisoformat(desde))) if desde else movs
+    except ValueError:
+        desde = ""
+    try:
+        movs = movs.filter(fecha__lt=inicio_dia(date.fromisoformat(hasta) + timedelta(days=1))) if hasta else movs
+    except ValueError:
+        hasta = ""
     if request.GET.get("excel"):
         return _excel(_kardex_excel(movs[:20000]), "movimientos_stock")
     pagina = Paginator(movs, 40).get_page(request.GET.get("page"))

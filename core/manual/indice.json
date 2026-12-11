@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 1 de diciembre de 2026 (reportes separados, gastos fijos y variables)",
+"fecha": "Actualizado: 11 de diciembre de 2026 (toma de inventario, sin movimiento, margen por producto)",
 "indice": [
 {
 "id": "s-1",
@@ -195,6 +195,16 @@
 "id": "s-4-17",
 "nivel": 2,
 "texto": "4.17 Almacenes y ubicaciones"
+},
+{
+"id": "s-4-18",
+"nivel": 2,
+"texto": "4.18 Toma de inventario"
+},
+{
+"id": "s-4-19",
+"nivel": 2,
+"texto": "4.19 Productos sin movimiento"
 },
 {
 "id": "s-5",

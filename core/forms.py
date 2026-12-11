@@ -11,6 +11,72 @@ User = get_user_model()
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 
+class SinPisar:
+    """Para fichas que pueden editar dos personas a la vez (productos, clientes, proveedores): si otra guardó cambios mientras
+    esta tenía la ficha abierta, al guardar avisa qué cambió en vez de pisarlo. Un segundo «Guardar» confirma.
+    Se pone antes de forms.ModelForm: `class ProductoForm(SinPisar, forms.ModelForm)`. El campo oculto `huella_ficha` va
+    en la plantilla si los campos se dibujan uno por uno. Sin el campo (pruebas, formularios viejos) no se revisa nada."""
+
+    CAMPO = "huella_ficha"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields[self.CAMPO] = forms.CharField(required=False, widget=forms.HiddenInput)
+        if self.instance.pk:
+            self.fields[self.CAMPO].initial = lambda: self._huella(self._foto())  # al dibujar, con los campos que quedaron
+
+    def _comparables(self):
+        return [n for n in self.fields if n != self.CAMPO and n in {f.name for f in self.instance._meta.get_fields()}]
+
+    def _foto(self):
+        """{campo: valor en texto} tal como está guardado ahora."""
+        foto = {}
+        for n in self._comparables():
+            campo = self.instance._meta.get_field(n)
+            if campo.many_to_many:
+                foto[n] = ",".join(str(pk) for pk in sorted(getattr(self.instance, n).values_list("pk", flat=True)))
+            else:
+                v = getattr(self.instance, campo.attname, None)
+                foto[n] = "" if v is None else str(getattr(v, "name", v))
+        return foto
+
+    @staticmethod
+    def _huella(foto):
+        import base64
+        import json
+
+        return base64.urlsafe_b64encode(json.dumps(foto, ensure_ascii=False, sort_keys=True).encode()).decode()
+
+    @staticmethod
+    def _leer(huella):
+        import base64
+        import binascii
+        import json
+
+        try:
+            dato = json.loads(base64.urlsafe_b64decode(huella.encode()).decode())
+            return dato if isinstance(dato, dict) else None
+        except (ValueError, binascii.Error, UnicodeDecodeError):
+            return None
+
+    def clean(self):
+        datos = super().clean()
+        enviada = self.data.get(self.add_prefix(self.CAMPO)) if self.is_bound else None
+        antes = self._leer(enviada) if enviada and self.instance.pk else None
+        if antes is not None:
+            ahora = self._foto()
+            cambiaron = [n for n in ahora if n in antes and antes[n] != ahora[n]]
+            if cambiaron:
+                nombres = ", ".join(str(self.fields[n].label or n).lower() for n in cambiaron)
+                copia = self.data.copy()
+                copia[self.add_prefix(self.CAMPO)] = self._huella(ahora)  # el siguiente «Guardar» confirma
+                self.data = copia
+                raise forms.ValidationError(
+                    f"Mientras editabas, otra persona guardó cambios en esta ficha ({nombres}). Revisa los datos y, si igual "
+                    "quieres dejar los tuyos, pulsa Guardar otra vez.", code="cambiada")
+        return datos
+
+
 class UsuarioChoiceField(forms.ModelChoiceField):
     def label_from_instance(self, u):
         return u.get_full_name() or u.username

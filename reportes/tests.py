@@ -66,6 +66,20 @@ class ReportesTests(TestCase):
         self.assertTrue(mensual)
         self.assertEqual(sum(m["total"] for m in meses), D("41"))
 
+    def test_margen_por_producto(self):
+        cafe = asegurar_variante_unica(Producto.objects.create(nombre="Café", precio=D("10"), costo=D("9")))
+        sin = asegurar_variante_unica(Producto.objects.create(nombre="Pan sin costo", precio=D("1")))
+        self.vender([(self.gas, 3), (cafe, 1), (sin, 2)], [{"metodo": "EFE", "monto": "21"}])
+        m = s.margenes(s.productos(self.hoy, self.hoy))
+        # gaseosa 9 − 6 = 3 (33.3 %); café 10 − 9 = 1 (10 %): el más bajo primero y marcado
+        self.assertEqual([(f["nombre"], f["margen"]) for f in m["filas"]], [("Café", D("10.0")), ("Gaseosa", D("33.3"))])
+        self.assertEqual(([f["nombre"] for f in m["bajos"]], [f["nombre"] for f in m["sin_costo"]]), (["Café"], ["Pan sin costo"]))
+        self.assertEqual(m["promedio"], D("21.1"))
+        self.client.force_login(self.jefe)
+        r = self.client.get(reverse("reportes:seccion", args=["productos"]), {"p": "hoy"})
+        self.assertContains(r, "Margen por producto")
+        self.assertContains(r, "margen menor a 20%")
+
     def test_mesas_mozos_y_quitados(self):
         mesa = Mesa.objects.create(zona=Zona.objects.create(nombre="Salón"), nombre="1")
         c = abrir_cuenta(self.mozo, mesa, 3)

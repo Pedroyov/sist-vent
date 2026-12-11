@@ -1,0 +1,27 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Toma de inventario {{ t.pk }}{% endblock %}
+{% block tipo_doc %}Toma de inventario{% endblock %}
+{% block numero_doc %}N° {{ t.pk }}{% endblock %}
+{% block fecha_doc %}<div class="nota">{{ t.nombre }} · {{ t.alcance }}<br>{% if t.estado == "APL" %}Aplicada el {{ t.cerrada_en|date:"d/m/Y H:i" }}{% elif t.estado == "CAN" %}Cancelada{% else %}Sin aplicar (al {{ generado|date:"d/m/Y H:i" }}){% endif %}</div>{% endblock %}
+{% block estilo %}.fija { table-layout: fixed; } .tabla td, .tabla th { font-size: 9pt; padding: 1.3mm 2mm; }{% endblock %}
+{% block contenido %}
+<table class="tabla" style="margin-bottom: 4mm"><tbody>
+  <tr><td>Productos contados</td><td class="r">{{ r.contados }}</td><td>No contados</td><td class="r">{{ r.no_contados }}{% if t.no_contados_a_cero %} (quedan en 0){% endif %}</td></tr>
+  <tr><td>Con diferencia</td><td class="r">{{ r.con_diferencia }}</td>{% if costos %}<td>Faltante / sobrante (al costo)</td><td class="r">−{{ r.faltante|monto }} / +{{ r.sobrante|monto }}</td>{% else %}<td></td><td></td>{% endif %}</tr>
+</tbody></table>
+{% for cat, lista in grupos %}
+<h2>{{ cat }}</h2>
+<table class="tabla fija">
+  <colgroup><col><col style="width: 26mm"><col style="width: 18mm"><col style="width: 18mm"><col style="width: 20mm">{% if costos %}<col style="width: 22mm">{% endif %}</colgroup>
+  <thead><tr><th>Producto</th><th>Código</th><th class="r">Sistema</th><th class="r">Contado</th><th class="r">Diferencia</th>{% if costos %}<th class="r">Valor</th>{% endif %}</tr></thead>
+  <tbody>{% for f in lista %}<tr><td>{{ f.nombre }}</td><td>{{ f.codigo|default:"" }}</td><td class="r">{{ f.sistema|cantidad }}</td>
+    <td class="r">{% if f.contado is None %}—{% else %}{{ f.contado|cantidad }}{% endif %}</td>
+    <td class="r">{% if f.diferencia %}{% if f.diferencia > 0 %}+{% endif %}{{ f.diferencia|cantidad }}{% endif %}</td>
+    {% if costos %}<td class="r">{% if f.valor is not None %}{{ f.valor|monto }}{% endif %}</td>{% endif %}</tr>{% endfor %}</tbody>
+</table>
+{% empty %}<p class="nota">No hay filas con este filtro.</p>{% endfor %}
+{% if costos and grupos %}<table class="tabla" style="margin-top: 5mm"><tfoot><tr class="total"><td>Resultado neto (sobrante − faltante)</td><td class="r">{{ r.neto|soles }}</td></tr></tfoot></table>{% endif %}
+<p class="nota">«Sistema» es lo que decía el sistema al contar; se ajusta solo la diferencia, así se respeta lo vendido mientras se contaba.</p>
+<div class="firmas"><div>Contó</div><div>Revisó</div><div>Aprobó</div></div>
+{% endblock %}

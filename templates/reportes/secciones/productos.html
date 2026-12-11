@@ -10,7 +10,7 @@
         <td><a href="{% url 'productos:detalle' p.id %}" class="text-body">{{ p.nombre }}</a><div class="hbarra mt-1" style="max-width: 260px"><div style="width: {{ p.pct|stringformat:'.1f' }}%"></div></div></td>
         <td class="text-end">{{ p.cantidad|cantidad }}</td>
         <td class="text-end text-nowrap">{{ p.total|soles }}<div class="small text-body-secondary">{{ p.participacion }}%</div></td>
-        {% if ver_costos %}<td class="text-end pe-3 text-nowrap">{% if p.ganancia is not None %}{{ p.ganancia|soles }}{% else %}<span class="text-body-tertiary" title="Sin costo registrado">—</span>{% endif %}</td>{% endif %}
+        {% if ver_costos %}<td class="text-end pe-3 text-nowrap">{% if p.ganancia is not None %}{{ p.ganancia|soles }}{% if p.margen is not None %}<div class="small {% if p.margen < margenes.limite %}text-danger{% else %}text-body-secondary{% endif %}">{{ p.margen }}%</div>{% endif %}{% else %}<span class="text-body-tertiary" title="Sin costo registrado">—</span>{% endif %}</td>{% endif %}
       </tr>{% endfor %}</tbody>
     </table></div>
     {% else %}<div class="card-body text-body-secondary">Sin ventas en el periodo.</div>{% endif %}
@@ -26,9 +26,25 @@
       {% if sin_ventas %}<ul class="list-group list-group-flush small">{% for p in sin_ventas|slice:":12" %}<li class="list-group-item py-1 d-flex"><a href="{% url 'productos:detalle' p.pk %}" class="text-body text-truncate">{{ p.nombre }}</a><span class="ms-auto text-body-secondary">{% if p.maneja_stock %}{{ p.stock_total|cantidad }} en stock{% endif %}</span></li>{% endfor %}</ul>
       {% if sin_ventas|length > 12 %}<div class="card-footer small text-body-secondary">y {{ sin_ventas|length|add:"-12" }} más (en el Excel).</div>{% endif %}
       {% else %}<div class="card-body small text-body-secondary">Todos los productos se vendieron al menos una vez. 👏</div>{% endif %}
+      {% if P.productos_stock %}<div class="card-footer small"><a href="{% url 'productos:sin_movimiento' %}">Lo que tiene stock y no se vende hace tiempo</a></div>{% endif %}
     </div>
   </div>
 </div>
+{% if margenes and margenes.filas or margenes.sin_costo %}
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0"><i class="bi bi-percent me-1"></i> Margen por producto</h3>
+    {% if margenes.promedio is not None %}<span class="ms-auto small">Promedio: <strong>{{ margenes.promedio }}%</strong></span>{% endif %}</div>
+  {% if margenes.bajos %}<div class="card-body py-2 small text-danger-emphasis bg-danger-subtle"><i class="bi bi-exclamation-triangle me-1"></i>{{ margenes.bajos|length }} producto{{ margenes.bajos|length|pluralize }} con margen menor a {{ margenes.limite|floatformat:0 }}%: revisa su precio o su costo.</div>{% endif %}
+  {% if margenes.filas %}<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th class="ps-3">Producto <span class="fw-normal text-body-secondary small">(el margen más bajo primero)</span></th><th class="text-end d-none d-sm-table-cell">Vendido</th><th class="text-end">Ganancia</th><th class="text-end pe-3">Margen</th></tr></thead>
+    <tbody>{% for p in margenes.filas|slice:":12" %}<tr>
+      <td class="ps-3"><a href="{% url 'productos:detalle' p.id %}" class="text-body">{{ p.nombre }}</a></td>
+      <td class="text-end text-nowrap d-none d-sm-table-cell">{{ p.total|soles }}</td><td class="text-end text-nowrap">{{ p.ganancia|soles }}</td>
+      <td class="text-end pe-3 text-nowrap fw-semibold {% if p.margen < margenes.limite %}text-danger{% endif %}">{{ p.margen }}%</td></tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+  {% if margenes.sin_costo %}<div class="card-footer small text-body-secondary">Sin costo registrado (no se puede saber su margen): {% for p in margenes.sin_costo|slice:":8" %}<a href="{% url 'productos:detalle' p.id %}">{{ p.nombre }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}{% if margenes.sin_costo|length > 8 %} y {{ margenes.sin_costo|length|add:"-8" }} más{% endif %}.</div>{% endif %}
+</div>
+{% endif %}
 {% if opciones %}
 <div class="card mb-3">
   <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0"><i class="bi bi-ui-checks me-1"></i> Opciones y adicionales más pedidos</h3>

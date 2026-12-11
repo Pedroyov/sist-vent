@@ -3,12 +3,14 @@ from decimal import Decimal
 
 from django import forms
 
+from core.forms import SinPisar
+
 from .models import Compra, Proveedor
 
 DINERO = {"step": "0.10", "min": "0", "inputmode": "decimal"}
 
 
-class ProveedorForm(forms.ModelForm):
+class ProveedorForm(SinPisar, forms.ModelForm):
     class Meta:
         model = Proveedor
         fields = ["ruc", "nombre", "comercial", "contacto", "telefono", "email", "direccion", "plazo", "nota", "activo"]

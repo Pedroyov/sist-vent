@@ -290,8 +290,23 @@ def productos(desde, hasta, limite=None):
     filas.sort(key=lambda f: -f["total"])
     for f in filas:
         f["participacion"] = (f["total"] / total * 100).quantize(Decimal("0.1")) if total else CERO
+        f["margen"] = (f["ganancia"] / f["total"] * 100).quantize(Decimal("0.1")) if f["ganancia"] is not None and f["total"] > 0 else None
     filas = _con_barras(filas)
     return filas[:limite] if limite else filas
+
+
+MARGEN_BAJO = Decimal("20")  # % de ganancia sobre lo cobrado: por debajo, conviene revisar precio o costo
+
+
+def margenes(filas):
+    """Margen por producto (ganancia ÷ lo cobrado), el más bajo primero, y los vendidos sin costo registrado.
+    Los servicios no cuentan: su costo suele ser el tiempo de quien atiende."""
+    con = sorted((f for f in filas if f["margen"] is not None and not f["servicio"]), key=lambda f: (f["margen"], -f["total"]))
+    sin = [f for f in filas if f["margen"] is None and not f["servicio"] and f["total"] > 0]
+    total = sum((f["total"] for f in con), CERO)
+    ganancia = sum((f["ganancia"] for f in con), CERO)
+    return {"filas": con, "bajos": [f for f in con if f["margen"] < MARGEN_BAJO], "sin_costo": sin, "limite": MARGEN_BAJO,
+            "promedio": (ganancia / total * 100).quantize(Decimal("0.1")) if total else None}
 
 
 def opciones(desde, hasta):
@@ -415,9 +430,13 @@ def inventario(desde, hasta):
         merma += m.valor or CERO
         salidas.append(m)
     ajustes = MovimientoStock.objects.filter(tipo=MovimientoStock.Tipo.AJUSTE, **dias("fecha", desde, hasta))
+    from productos.inventario import en_periodo
+
+    tomas = list(en_periodo(desde, hasta).select_related("cerrada_por"))
     return {"valor": c(valor), "con_stock": unidades, "sin_costo": sin_costo,
             "por_reponer": por_reponer().values("producto_id").distinct().count(),
-            "salidas": salidas[:30], "merma": c(merma), "ajustes": ajustes.count()}
+            "salidas": salidas[:30], "merma": c(merma), "ajustes": ajustes.count(), "tomas": tomas,
+            "tomas_faltante": sum((t.faltante for t in tomas), CERO), "tomas_sobrante": sum((t.sobrante for t in tomas), CERO)}
 
 
 # --- Clientes y caja --------------------------------------------------------------

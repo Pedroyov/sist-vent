@@ -152,6 +152,9 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Gastos fijos y variables** – Cada gasto con su tipo (alquiler, luz, gas, insumos…), editable y clasificado en fijo o variable; la ganancia real paso a paso (vendido − costo − variables − fijos)
 - [x] **Almacenes y ubicaciones** – Función apagada: almacenes con sus secciones; cada producto marca dónde está (puede ser en varios), filtro en Productos y ubicación en Vender, la ficha y el Excel; el stock sigue siendo uno
 - [x] **Enviar a caja (nota de pedido)** – Función apagada: la vendedora arma la venta sin caja y la envía con un número del día (P-012, papelito con código de barras); la cajera la busca o la lee con el lector, la cobra como siempre y la venta queda con quién atendió
+- [x] **Toma de inventario** – Varias personas cuentan a la vez desde el celular (con lector), se sigue vendiendo mientras tanto; se revisan faltantes y sobrantes al costo y se aplica de una vez, con hoja A4 para firmar
+- [x] **Productos sin movimiento, kardex A4 y margen** – Lo que tiene stock y no se vende (dinero parado), el kardex de un producto en hoja A4 y el margen de cada producto con aviso de los de margen bajo
+- [x] **Fichas sin pisar** – Si dos personas editan el mismo producto, cliente o proveedor, la segunda ve qué cambió antes de guardar
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

@@ -126,6 +126,7 @@ PERMISOS = [
     ("productos.ver", "productos", "Ver productos, precios y stock", [CAJERO, VENDEDOR, MOZO]),
     ("productos.editar", "productos", "Crear y editar productos, variantes, precios y categorías; importar Excel", []),
     ("productos.stock", "productos", "Registrar ingresos, salidas y conteos de stock; ver movimientos", []),
+    ("productos.contar", "productos", "Contar productos en una toma de inventario (no la aplica)", [CAJERO, VENDEDOR]),
     ("productos.costos", "productos", "Ver costos y ganancia", []),
     ("productos.agotar", "productos", "Marcar productos y opciones como agotados por hoy", [CAJERO, VENDEDOR, MOZO, COCINA]),
     ("productos.menu", "productos", "Armar el menú del día (entradas y segundos de hoy)", [CAJERO, COCINA]),

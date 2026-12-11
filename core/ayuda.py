@@ -62,7 +62,8 @@ AYUDA = {
         "Con «Conteo» pones lo que hay de verdad y el sistema ajusta la diferencia.",
         "Las compras a proveedores se registran mejor en Compras (también actualizan el costo)."], "4.4"),
     "productos:kardex": ("Movimientos de stock", "El kardex: cada entrada y salida de mercadería, con quién y cuándo.", [
-        "Filtra por producto, tipo o fechas; baja en Excel."], "4.4"),
+        "Filtra por producto, tipo o fechas; baja en Excel.",
+        "El kardex de un solo producto en hoja A4 sale desde su ficha («Kardex A4»)."], "4.4"),
     "productos:categorias": ("Categorías", "Agrupa los productos (Bebidas, Platos, Útiles…) para encontrarlos rápido al vender.", [
         "El orden decide cómo salen en Vender.",
         "En restaurantes, cada categoría dice dónde se prepara (cocina, barra o mozo)."], "4.1"),
@@ -102,6 +103,20 @@ AYUDA = {
         "Crea tus almacenes y, en cada uno, sus secciones.",
         "En cada producto marca dónde está; puede estar en varios.",
         "En Productos filtra por «dónde está»; al vender sale debajo del nombre."], "4.17"),
+    "productos:tomas": ("Toma de inventario", "Contar muchos productos a la vez, entre varios, y ajustar el stock de una sola vez.", [
+        "Administración abre la toma: todo, una categoría o un almacén.",
+        "Cada uno cuenta desde su celular en «Contar»; se puede seguir vendiendo.",
+        "Al final, «Revisar y aplicar» muestra faltantes y sobrantes y ajusta el stock."], "4.18"),
+    "productos:toma": ("Contar", "Busca o lee el código, escribe cuántos hay y pulsa Anotar.", [
+        "Si el mismo producto está en varios lugares, anota cada lugar: se suman.",
+        "Abajo están tus conteos: corrige el número o quítalo si te equivocaste."], "4.18"),
+    "productos:toma_revisar": ("Revisar la toma", "Lo que dice el sistema frente a lo contado, con la diferencia de cada producto.", [
+        "Se ajusta solo la diferencia: lo vendido mientras se contaba se respeta.",
+        "Lo no contado no se toca, salvo que marques «Lo no contado queda en 0».",
+        "«Aplicar al stock» deja los ajustes en Movimientos; la hoja A4 queda para firmar."], "4.18"),
+    "productos:sin_movimiento": ("Productos sin movimiento", "Lo que tiene stock y no se vende hace 30, 60, 90 o 180 días.", [
+        "Con costos, cuánto dinero hay parado en cada uno.",
+        "Ideas: ponerlo adelante, en promoción o en un combo, o dejar de comprarlo."], "4.19"),
     # --- Vender ---
     "ventas:pos": ("Vender", "El punto de venta: arma la venta y cóbrala.", [
         "Busca por nombre o lee el código de barras; toca para agregar.",

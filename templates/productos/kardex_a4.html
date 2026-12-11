@@ -1,0 +1,29 @@
+{% extends "pdf/base.html" %}
+{% load sis %}
+{% block titulo %}Kardex {{ p.nombre }}{% endblock %}
+{% block tipo_doc %}Kardex{% endblock %}
+{% block numero_doc %}{{ p.nombre }}{% endblock %}
+{% block fecha_doc %}<div class="nota">Del {{ desde|date:"d/m/Y" }} al {{ hasta|date:"d/m/Y" }}</div>{% endblock %}
+{% block estilo %}.fija { table-layout: fixed; } .tabla td, .tabla th { font-size: 9pt; padding: 1.2mm 2mm; }{% endblock %}
+{% block contenido %}
+{% for x in variantes %}
+{% if variantes|length > 1 or x.v.nombre %}<h2>{{ x.v.nombre|default:p.nombre }}{% if x.v.codigo %} <span class="nota">· {{ x.v.codigo }}</span>{% endif %}</h2>{% endif %}
+<table class="tabla fija">
+  <colgroup><col style="width: 25mm"><col style="width: 30mm"><col><col style="width: 15mm"><col style="width: 15mm"><col style="width: 16mm"><col style="width: 26mm"></colgroup>
+  <thead><tr><th>Fecha</th><th>Movimiento</th><th>Referencia / nota</th><th class="r">Entra</th><th class="r">Sale</th><th class="r">Saldo</th><th>Usuario</th></tr></thead>
+  <tbody>
+    <tr><td>{{ desde|date:"d/m/Y" }}</td><td colspan="4"><em>Saldo inicial</em></td><td class="r">{{ x.inicial|cantidad }}</td><td></td></tr>
+    {% for m in x.movs %}<tr><td>{{ m.fecha|date:"d/m/y H:i" }}</td><td>{{ m.get_tipo_display }}</td><td>{{ m.referencia }}{% if m.referencia and m.nota %} · {% endif %}{{ m.nota|truncatechars:60 }}</td>
+      <td class="r">{% if m.cantidad > 0 %}{{ m.cantidad|cantidad }}{% endif %}</td><td class="r">{% if m.cantidad < 0 %}{{ m.cantidad|cantidad|slice:"1:" }}{% endif %}</td>
+      <td class="r">{{ m.saldo|cantidad }}</td><td>{% if m.usuario %}{{ m.usuario.first_name|default:m.usuario.username }}{% endif %}</td></tr>{% endfor %}
+  </tbody>
+  <tfoot><tr class="total"><td colspan="3">Totales del periodo · saldo final</td><td class="r">{{ x.entra|cantidad }}</td><td class="r">{{ x.sale|cantidad }}</td><td class="r">{{ x.final|cantidad }}</td><td></td></tr></tfoot>
+</table>
+{% empty %}<p class="nota">Este producto no tiene movimientos de stock.</p>{% endfor %}
+<div class="firmas"><div>Revisó</div></div>
+{% endblock %}
+{% block volver %}<form method="get" style="display: flex; gap: 6px; flex: 2; align-items: center; font: 14px system-ui, sans-serif">
+  <input type="date" name="desde" value="{{ desde|date:'Y-m-d' }}" aria-label="Desde" style="flex: 1; padding: 8px">
+  <input type="date" name="hasta" value="{{ hasta|date:'Y-m-d' }}" aria-label="Hasta" style="flex: 1; padding: 8px">
+  <button type="submit">Ver</button></form>
+<a href="{% url 'productos:detalle' p.pk %}">Volver</a>{% endblock %}

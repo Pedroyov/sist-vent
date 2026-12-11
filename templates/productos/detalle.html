@@ -135,7 +135,8 @@
     <div class="card mb-4">
       <div class="card-header d-flex align-items-center">
         <h3 class="card-title mb-0"><i class="bi bi-arrow-left-right me-1"></i> Últimos movimientos</h3>
-        {% if P.productos_stock and movimientos %}<a href="{% url 'productos:kardex' %}?q={{ p.nombre|urlencode }}" class="ms-auto small">Ver todos</a>{% endif %}
+        {% if P.productos_stock and movimientos %}<a href="{% url 'productos:kardex' %}?q={{ p.nombre|urlencode }}" class="ms-auto small">Ver todos</a>
+          <a href="{% url 'productos:kardex_a4' p.pk %}" class="small ms-2" title="Kardex del mes en hoja A4"><i class="bi bi-file-earmark-pdf"></i> Kardex A4</a>{% endif %}
       </div>
       {% if movimientos %}
       <div class="table-responsive">

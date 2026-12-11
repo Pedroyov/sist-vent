@@ -89,6 +89,8 @@ def _datos(request, solo=None):
         d["sin_ventas"], d["opciones"] = s.sin_ventas(desde, hasta), s.opciones(desde, hasta)
         d["opciones_ingreso"] = sum((f["ingreso"] for f in d["opciones"]), s.CERO)
         d["top"] = d["productos"][:20]
+        if d["ver_costos"]:
+            d["margenes"] = s.margenes(d["productos"])
         d["menos"] = [p for p in reversed(d["productos"][20:])][:10] if len(d["productos"]) > 20 else []
     if quiere("ganancia") and (d["con_caja"] or d["ver_costos"]):
         from caja.servicios import gastos
@@ -280,9 +282,9 @@ def _hojas_tiempo(d, hoja):
 
 
 def _hojas_productos(d, hoja):
-    cab = ["Producto", "Categoría", "Cantidad", "Total", "% del total", "Ventas"] + (["Costo", "Ganancia"] if d["ver_costos"] else [])
+    cab = ["Producto", "Categoría", "Cantidad", "Total", "% del total", "Ventas"] + (["Costo", "Ganancia", "Margen %"] if d["ver_costos"] else [])
     hoja("Productos", cab, [[p["nombre"], p["categoria"], p["cantidad"], p["total"], p["participacion"], p["n_ventas"]]
-                            + ([p["costo"], p["ganancia"]] if d["ver_costos"] else []) for p in d["productos"]])
+                            + ([p["costo"], p["ganancia"], p["margen"]] if d["ver_costos"] else []) for p in d["productos"]])
     hoja("Categorías", ["Categoría", "Total", "% del total"] + (["Ganancia"] if d["ver_costos"] else []),
          [[f["etiqueta"], f["total"], f["participacion"]] + ([f["ganancia"]] if d["ver_costos"] else []) for f in d["categorias"]])
     hoja("Opciones y adicionales", ["Opción", "Grupo", "Veces", "Cobrado aparte"],
@@ -391,6 +393,10 @@ def _hojas_inventario(d, hoja):
     inv = d["inventario"]
     hoja("Inventario", ["Concepto", "Valor"], [["Valor del stock (al costo)", inv["valor"]], ["Productos con stock", inv["con_stock"]],
                                               ["Productos sin costo", inv["sin_costo"]]])
+    if inv.get("tomas"):
+        hoja("Tomas de inventario", ["Toma", "Nombre", "Aplicada", "Por", "Faltante (costo)", "Sobrante (costo)"],
+             [[t.pk, t.nombre, timezone.localtime(t.cerrada_en).strftime("%d/%m/%Y %H:%M"), str(t.cerrada_por or ""), t.faltante, t.sobrante]
+              for t in inv["tomas"]])
 
 
 def _hojas_clientes(d, hoja):

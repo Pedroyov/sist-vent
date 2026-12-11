@@ -48,6 +48,8 @@ ACCIONES = {
     "pago.no_llego_quitado": ("Se quitó «no llegó» a un cobro", "Caja"),
     "stock.ajuste": ("Ajuste de stock por conteo", "Stock"),
     "stock.salida": ("Salida de stock (merma, uso interno)", "Stock"),
+    "stock.toma": ("Toma de inventario aplicada", "Stock"),
+    "stock.toma_cancelada": ("Toma de inventario cancelada", "Stock"),
     "cliente.saldo_devuelto": ("Saldo a favor devuelto en efectivo", "Clientes"),
     "cliente.limite": ("Cambio de límite de fiado", "Clientes"),
     "fiado.sobre_limite": ("Fiado sobre el límite", "Clientes"),
