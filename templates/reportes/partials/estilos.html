@@ -12,5 +12,15 @@
   .hbarra > div { height: 100%; background: var(--bs-primary); border-radius: 1rem; }
   .kpi h3 { font-size: clamp(1.2rem, 3.5vw, 1.8rem); }
   section { scroll-margin-top: 4rem; }
+  .grafica { width: 100%; height: auto; display: block; }
+  .grafica .g-guia { stroke: var(--bs-border-color); stroke-width: 1; }
+  .grafica .g-cero { stroke: var(--bs-secondary-color); stroke-width: 1.2; }
+  .grafica .g-eje { font-size: 11px; fill: var(--bs-secondary-color); }
+  .grafica .g-linea { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+  .g-leyenda { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .8rem; color: var(--bs-secondary-color); margin-top: .4rem; }
+  .g-leyenda i { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
+  .g-leyenda i.g-l { height: .2rem; border-radius: 1rem; vertical-align: 3px; }
+  .tabla-fin td, .tabla-fin th { white-space: nowrap; }
+  .tabla-fin th:first-child, .tabla-fin td:first-child { position: sticky; left: 0; background: var(--bs-body-bg); }
   @media print { .indice, .no-print { display: none !important; } .card { break-inside: avoid; } }
 </style>

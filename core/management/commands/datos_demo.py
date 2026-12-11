@@ -6,6 +6,8 @@
 Crea los datos del negocio, usuarios de prueba (clave demo1234) y un catálogo de
 ejemplo según el rubro. Cada app nueva agrega aquí sus propios datos de ejemplo.
 """
+import os
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
@@ -89,7 +91,9 @@ class Command(BaseCommand):
             u.first_name, u.last_name = nombres, apellidos
             u.is_superuser = u.is_staff = superusuario
             u.is_active = True
-            u.set_password(CLAVE)
+            # El administrador principal (módulos y funciones) es solo del proveedor: en las demos públicas su clave
+            # sale de DEMO_CLAVE_ADMIN (secreta, en Render); sin ella, demo1234 como los demás.
+            u.set_password(os.environ.get("DEMO_CLAVE_ADMIN") or CLAVE if superusuario else CLAVE)
             u.save()
             if rol:
                 if rol == VENDEDOR and rubro == Rubro.RESTAURANTE:  # en restaurante, el vendedor es mozo

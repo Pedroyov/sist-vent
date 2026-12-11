@@ -160,6 +160,7 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Costo por receta y producción** – Funciones apagadas: insumos y receta de cada producto (el gas por plato con fracciones), costo que se recalcula solo cuando sube un insumo y aviso de margen bajo; producción del día que suma lo producido y saca los insumos
 - [x] **Punto de equilibrio** – En Gastos y ganancia: cuánto vender en el periodo y por día para cubrir los gastos fijos
 - [x] **Recordar citas** – Las citas de mañana con su botón de WhatsApp y el mensaje listo (sin API de pago); queda marcada como recordada
+- [x] **Finanzas del dueño** – En Reportes: ganancia mes a mes de 12 meses frente al año pasado, lo que sacó el dueño, el dinero que entró y salió, los próximos 30 días semana por semana, cuánto vale el negocio hoy y los puntos críticos, con gráficas
 - [x] **Venta por peso con balanza y temporadas** – Funciones apagadas: Vender lee la etiqueta de la balanza (peso o precio) y entra el producto con su peso; temporadas o colecciones para filtrar, liquidar con el cambio de precios y ver cuánto se vendió y cuánto queda
 - [x] **Ficha clínica, clases con cupo y garantías** – Funciones apagadas: alergias, antecedentes y notas por atención (con permiso propio); clases con días, hora, cupo y asistencia; días de garantía en las órdenes y orden de garantía sin cobro
 - [ ] Despliegue con HTTPS
@@ -168,5 +169,5 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 
 Doble clic en `demo.bat` (bodega) o, en una ventana de comandos, `demo.bat pel` (TIE tienda, RES restaurante, ROP ropa, LIB librería, PEL peluquería, ACA academia o gimnasio, PAN panadería, TAL taller). Cada negocio tiene su propia base (`db_demo_pel.sqlite3`…), así que cambiar de negocio no borra las demás; `demo.bat pel nuevo` la vuelve a generar con las fechas de hoy. Funciona como las demos de Render (modo demo: la pantalla de ingreso muestra los usuarios de prueba). **Tu base real (`db.sqlite3`) no se toca.**
 
-Usuarios (clave `demo1234`): `admin` (administrador principal: módulos del sistema), `gerente` (Administración), `cajero`, `vendedor`.
+Usuarios (clave `demo1234`): `admin` (administrador principal: módulos y funciones; en Render su clave es la de `DEMO_CLAVE_ADMIN`), `gerente` (Administración), `cajero`, `vendedor`.
 Para regenerar los datos de un negocio con las fechas de hoy: `demo.bat pel nuevo`.

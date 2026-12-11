@@ -18,6 +18,7 @@ Si un nombre ya está ocupado, Render le agrega unas letras al final: la direcci
 Así funcionan las demos:
 
 - Cada una viene con los datos de ejemplo de su negocio (productos, ventas de la semana, caja, clientes y lo propio del rubro: mesas y cocina, citas o mensualidades). En la pantalla de ingreso aparecen solo los usuarios de prueba que sirven en ese negocio (clave `demo1234`).
+- El usuario `admin` (administrador principal: módulos y funciones) es solo tuyo: en Render → cada demo → Environment, pon tu clave en **DEMO_CLAVE_ADMIN** antes de desplegar. Sin ella, su clave sería `demo1234` y cualquiera podría entrar como administrador principal.
 - Cualquiera puede probar todo, pero no puede cambiar contraseñas, usuarios ni módulos.
 - Si nadie la usa por 15 minutos, se "duerme". La siguiente visita tarda alrededor de **1 minuto** en cargar; después va normal. Ábrela tú un rato antes de mostrarla.
 - Cada vez que se reinicia, vuelve a los datos de ejemplo, así que lo que alguien cambie no queda.

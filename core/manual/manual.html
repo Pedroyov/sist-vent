@@ -303,8 +303,13 @@
 <section id="s-1-5" class="level2">
 <h2>1.5 Practicar con la demo</h2>
 <p>Antes de trabajar con datos reales, se puede practicar en la <strong>demo</strong>: una dirección web aparte, con un negocio inventado (un restaurante con mesas, carta, ventas y clientes de ejemplo). Lo que se haga ahí no toca el sistema real, y cada cierto tiempo la demo vuelve sola a sus datos de ejemplo, así que se puede probar sin miedo. La dirección de la demo la da el soporte técnico, que también puede cambiarla a tienda, peluquería o academia.</p>
-<p>Entra con <strong>gerente</strong> para ver todo, o con cada usuario para ver lo que ve cada rol. Todos tienen la clave <strong>demo1234</strong>.</p>
+<p>Entra con <strong>gerente</strong> para ver todo, o con cada usuario para ver lo que ve cada rol. Todos tienen la clave <strong>demo1234</strong>, menos <strong>admin</strong>, que es del soporte técnico.</p>
 <div class="table-responsive"><table class="table table-sm table-bordered">
+<colgroup>
+<col />
+<col />
+<col />
+</colgroup>
 <thead>
 <tr class="header">
 <th>Usuario</th>
@@ -315,8 +320,8 @@
 <tbody>
 <tr class="odd">
 <td>admin</td>
-<td>Administrador principal (superusuario)</td>
-<td>Todo, incluidos los módulos</td>
+<td>Administrador principal (superusuario, solo el soporte técnico)</td>
+<td>Todo, incluidos los módulos y las funciones</td>
 </tr>
 <tr class="even">
 <td>gerente</td>
@@ -378,7 +383,7 @@
 <img src="/static/manual/capturas/01_ingreso.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Pantalla de ingreso en el celular.</figcaption>
 </figure>
 <ol type="1">
-<li>Escribe tu <strong>usuario</strong> y tu <strong>contraseña</strong> y pulsa <strong>Ingresar</strong>.</li>
+<li>Escribe tu <strong>usuario</strong> y tu <strong>contraseña</strong> y pulsa <strong>Ingresar</strong>. El <strong>ojo</strong> al lado de la contraseña la muestra mientras escribes (tócalo otra vez para ocultarla).</li>
 <li>Si el negocio pide el <strong>segundo paso</strong> (2.4), después de la contraseña escribes el código que te llegó al correo o el de tu app.</li>
 <li>Si te equivocas 5 veces seguidas (contraseña o código), ese usuario queda <strong>bloqueado 15 minutos</strong>. No hace falta esperar: Administración lo desbloquea en <strong>Usuarios → Desbloquear</strong> (3.6). Si desde un mismo local (el mismo Wi-Fi) hay 40 intentos fallidos en 15 minutos, se bloquea esa conexión; quien se equivoca y luego entra bien deja de contar.</li>
 <li>Para salir, toca tu nombre (arriba a la derecha) → <strong>Salir</strong>. Hazlo siempre si compartes el celular o la PC.</li>
@@ -812,7 +817,7 @@
 <figure>
 <img src="/static/manual/capturas/06_funciones.jpg" width="760" height="567" loading="lazy" alt="" /><figcaption>Tarjeta Funciones en Datos del negocio.</figcaption>
 </figure>
-<p>En <strong>Datos del negocio → Funciones</strong> se marca o desmarca cada una:</p>
+<p>En <strong>Datos del negocio → Funciones</strong> se marca o desmarca cada una. Esta tarjeta la ve <strong>solo el administrador principal</strong> (el soporte técnico): el dueño o la gerente piden la función que necesitan y él la enciende.</p>
 <ul>
 <li><strong>Variantes:</strong> tallas, colores o tamaños con su propio precio y stock.</li>
 <li><strong>Combos y packs:</strong> un producto que agrupa a otros.</li>
@@ -2554,50 +2559,54 @@
 </thead>
 <tbody>
 <tr class="odd">
+<td>Finanzas del dueño</td>
+<td>Los últimos 12 meses y los próximos 30 días: ganancia mes a mes, lo que sacó el dueño, el dinero que entró y salió, cuánto vale el negocio hoy y los <strong>puntos críticos</strong>, con gráficas (14.6)</td>
+</tr>
+<tr class="even">
 <td>Comparación</td>
 <td>El periodo frente al que elegiste: total, ventas, ticket promedio y venta por día con su variación; lo que más subió y lo que más bajó; y <strong>qué preparar</strong> (14.3)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Días y horas</td>
 <td>Ventas por día (o por mes), día de la semana y horas punta; en gimnasios, los ingresos de socios por hora (15.10)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Productos</td>
 <td>Lo más vendido (cantidad, total y ganancia), el <strong>margen por producto</strong>, por categoría, opciones y adicionales más pedidos, lo que no se vendió</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Gastos y ganancia</td>
 <td>La <strong>Ganancia real</strong> paso a paso: vendido − <strong>costo de lo vendido</strong> = ganancia de las ventas − <strong>gastos variables</strong> − <strong>gastos fijos</strong> = lo que queda. Abajo, los gastos por tipo, separados en fijos y variables (6.10), y el <strong>punto de equilibrio</strong></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Compras</td>
 <td>Lo comprado por proveedor y el registro de compras (con el módulo Compras, capítulo 18)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Personal</td>
 <td>Una fila por persona: lo que cobró en caja (ventas, cuotas, deudas y adelantos), lo que atendió (mozo o vendedor), propinas, servicios, entregas y comisión; y los pagos al personal. Ver 14.1</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Mesas y delivery</td>
 <td>Mesas atendidas, personas, tiempo en mesa, por mesa, platos quitados; pedidos de delivery, envíos y tiempo por repartidor</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Inventario</td>
 <td>Valor del inventario a costo, por reponer ahora, mermas y salidas, ajustes por conteo, tomas de inventario aplicadas (4.18) y el enlace a los productos sin movimiento (4.19)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Clientes y deudas</td>
 <td>Quién debe, cuánto, cuánto está vencido y hace cuántos días; y el enlace a los clientes que no volvieron (12.7)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Control</td>
 <td>Diferencias de caja por cajero, Yape, Plin, tarjeta y transferencias frente al banco y los cobros que <strong>no llegaron</strong>, ventas anuladas, cortesías y descuentos con quién los autorizó, repartidores que rindieron de menos o de más</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>IGV y adelantos</td>
 <td>El IGV del periodo y los adelantos de pedidos por entregar (14.4)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Dinero del día</td>
 <td>Día por día: lo que entró, lo que salió y dónde quedó (14.2)</td>
 </tr>
@@ -2815,6 +2824,35 @@
 <figure>
 <img src="/static/manual/capturas/195_equilibrio.jpg" width="760" height="200" loading="lazy" alt="" /><figcaption>Punto de equilibrio del mes.</figcaption>
 </figure>
+</section>
+<section id="s-14-6" class="level2">
+<h2>14.6 Finanzas del dueño</h2>
+<p><strong>Reportes → Finanzas del dueño</strong> (quien ve costos). No usa el periodo de arriba: siempre muestra los <strong>últimos 12 meses</strong> y los <strong>próximos 30 días</strong>. En la lista de Reportes, arriba, una tarjeta dice <strong>cuánto vale tu negocio hoy</strong> y el punto más urgente.</p>
+<figure>
+<img src="/static/manual/capturas/206_reportes_inicio.jpg" width="700" height="342" loading="lazy" alt="" /><figcaption>Reportes: cuánto vale el negocio y lo más urgente.</figcaption>
+</figure>
+<figure>
+<img src="/static/manual/capturas/204_finanzas.jpg" width="760" height="1233" loading="lazy" alt="" /><figcaption>Finanzas del dueño en la PC: puntos críticos, valor del negocio, ventas y ganancia mes a mes, el dinero de cada mes y los próximos 30 días.</figcaption>
+</figure>
+<ul>
+<li><strong>Puntos críticos</strong>: lo que conviene mirar ya. Por ejemplo, que este mes vas a vender menos que el mismo mes del año pasado, que un mes cerró con pérdida, que en los últimos 3 meses <strong>sacaste más de lo que ganó el negocio</strong>, que el margen baja hace 3 meses, que los gastos fijos subieron, que una semana te faltaría dinero, o que hay deudas vencidas por cobrar o por pagar. En rojo lo más grave.</li>
+<li><strong>Cuánto vale tu negocio hoy</strong>: el efectivo en las cajas, la mercadería a su costo y lo que te deben, menos lo que debes a proveedores. No cuenta lo que tengas en el banco.</li>
+<li><strong>Ventas y ganancia, mes a mes</strong>: lo vendido de cada mes junto al <strong>mismo mes del año pasado</strong>, y la línea de la <strong>ganancia</strong> (lo vendido menos su costo y los gastos fijos y variables).</li>
+<li><strong>El dinero que entró y salió</strong>: lo que de verdad entró a las cajas y al banco (ventas, cobros de fiado y cuotas, adelantos) y lo que salió (gastos y pagos), mes a mes, con la línea de lo que <strong>sacó el dueño</strong>.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/205_dinero_meses.jpg" width="700" height="500" loading="lazy" alt="" /><figcaption>El dinero que entró y salió cada mes, y lo que sacó el dueño.</figcaption>
+</figure>
+<ul>
+<li><strong>Próximos 30 días</strong>: semana por semana, lo que va a <strong>entrar</strong> (ventas como las de las últimas 4 semanas, más el fiado, las cuotas y los saldos de pedidos que vencen) y lo que va a <strong>salir</strong> (facturas de proveedores que vencen, compras al contado y gastos como los de las últimas 4 semanas). <strong>Queda</strong> es lo que se va juntando: en rojo, la semana en que te faltaría dinero. Lo ya vencido se cuenta en la primera semana.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/207_proximos.jpg" width="700" height="1064" loading="lazy" alt="" /><figcaption>Los próximos 30 días: lo que entra, lo que sale y lo que queda cada semana.</figcaption>
+</figure>
+<ul>
+<li><strong>Resultado mes a mes</strong>: la tabla con lo vendido (y cuánto subió o bajó frente al año pasado), costo, gastos fijos, gastos variables, ganancia, margen, lo que sacaste, lo que entró y lo que salió. En rojo, los meses en que sacaste más de lo que ganó el negocio. También sale en el <strong>Excel</strong>.</li>
+</ul>
+<p>Para que los números sean exactos: los productos con su costo (o su receta), los gastos con su tipo (6.10), las compras al crédito con su fecha de vencimiento y lo que se lleva el dueño anotado como <strong>Retiro</strong> en la caja.</p>
 </section>
 </section>
 <section id="s-15" class="level1">

@@ -179,7 +179,11 @@ class RubrosTests(TestCase):
         datos["funciones"] = ["servicios"]
         self.client.post(reverse("core:datos_negocio"), datos)
         a.refresh_from_db()
-        self.assertFalse(a.usa_variantes)  # el dueño también puede ocultarlas a mano
+        self.assertTrue(a.usa_variantes)  # el dueño no cambia las funciones: lo que mande se ignora
+        self.client.force_login(self.admin)
+        self.client.post(reverse("core:datos_negocio"), datos)
+        a.refresh_from_db()
+        self.assertFalse(a.usa_variantes)  # el administrador principal sí
         # el administrador principal aplica los módulos recomendados
         self.client.force_login(self.admin)
         self.assertContains(self.client.get(reverse("core:modulos")), "Recomendado para")
@@ -330,10 +334,11 @@ class PlanesTests(TestCase):
         self.assertNotIn("mesas", a.modulos_inactivos)
         self.assertFalse(a.usa("combos"))
         self.assertEqual(bloqueadas(a)["combos"], "Medio")
-        # Administración ve la función, pero no la puede marcar
+        # Administración del negocio no ve las funciones: las maneja solo el administrador principal
         self.client.force_login(self.jefe)
         r = self.client.get(reverse("core:datos_negocio"))
-        self.assertContains(r, "Disponible en el plan Medio")
+        self.assertNotContains(r, "Funciones que usa el negocio")
+        self.assertNotIn("funciones", r.context["form"].fields)
         aplicar_plan(a, "TOT")
         a.refresh_from_db()
         self.assertTrue(a.usa("combos") and a.tiene_modulo("cocina"))

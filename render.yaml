@@ -28,6 +28,8 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: DEMO_CLAVE_ADMIN
+        sync: false
       - key: DEMO_RUBRO
         value: "RES"
       - key: NEGOCIO_NOMBRE
@@ -59,6 +61,8 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: DEMO_CLAVE_ADMIN
+        sync: false
       - key: DEMO_RUBRO
         value: "TIE"
       - key: NEGOCIO_NOMBRE
@@ -90,6 +94,8 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: DEMO_CLAVE_ADMIN
+        sync: false
       - key: DEMO_RUBRO
         value: "ROP"
       - key: NEGOCIO_NOMBRE
@@ -121,6 +127,8 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: DEMO_CLAVE_ADMIN
+        sync: false
       - key: DEMO_RUBRO
         value: "LIB"
       - key: NEGOCIO_NOMBRE
@@ -152,6 +160,8 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: DEMO_CLAVE_ADMIN
+        sync: false
       - key: DEMO_RUBRO
         value: "PEL"
       - key: NEGOCIO_NOMBRE
@@ -183,6 +193,8 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: DEMO_CLAVE_ADMIN
+        sync: false
       - key: DEMO_RUBRO
         value: "ACA"
       - key: NEGOCIO_NOMBRE
@@ -214,6 +226,8 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: DEMO_CLAVE_ADMIN
+        sync: false
       - key: DEMO_RUBRO
         value: "PAN"
       - key: NEGOCIO_NOMBRE
@@ -245,6 +259,8 @@ services:
         generateValue: true
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
+      - key: DEMO_CLAVE_ADMIN
+        sync: false
       - key: DEMO_RUBRO
         value: "TAL"
       - key: NEGOCIO_NOMBRE

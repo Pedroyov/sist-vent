@@ -41,8 +41,18 @@
                    autocomplete="current-password" required>
             <label for="id_password">Contraseña</label>
           </div>
-          <div class="input-group-text"><i class="bi bi-lock"></i></div>
+          <button type="button" class="input-group-text" id="ver-clave" title="Ver la contraseña" aria-label="Ver la contraseña" aria-pressed="false"><i class="bi bi-eye"></i></button>
         </div>
+        <script>
+          document.getElementById("ver-clave").addEventListener("click", function () {
+            var c = document.getElementById("id_password"), ver = c.type === "password";
+            c.type = ver ? "text" : "password";
+            this.setAttribute("aria-pressed", ver);
+            this.title = ver ? "Ocultar la contraseña" : "Ver la contraseña";
+            this.querySelector("i").className = ver ? "bi bi-eye-slash" : "bi bi-eye";
+            c.focus();
+          });
+        </script>
 
         <div class="d-grid">
           <button type="submit" class="btn btn-primary btn-lg">

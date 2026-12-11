@@ -1,0 +1,78 @@
+{% load sis %}
+{% with v=fin.valor res=fin.res prox=fin.prox %}
+{% if fin.avisos %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-exclamation-triangle me-1"></i> Puntos críticos</h3></div>
+  <ul class="list-group list-group-flush">{% for nivel, texto in fin.avisos %}
+    <li class="list-group-item d-flex gap-2 small"><i class="bi {% if nivel == 'danger' %}bi-x-octagon-fill text-danger{% else %}bi-exclamation-circle-fill text-warning{% endif %}"></i><span>{{ texto }}</span></li>{% endfor %}</ul>
+</div>
+{% else %}
+<div class="alert alert-success py-2 small"><i class="bi bi-check-circle me-1"></i>Nada crítico por ahora: ganas más de lo que sacas y no se ve una semana corta de dinero.</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="card h-100 mb-0">
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-bank me-1"></i> Cuánto vale tu negocio hoy</h3></div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex"><span>Efectivo en las cajas</span><span class="ms-auto">{{ v.efectivo|soles }}</span></li>
+        <li class="list-group-item d-flex"><span>Mercadería (a costo)</span><span class="ms-auto">{{ v.mercaderia|soles }}</span></li>
+        <li class="list-group-item d-flex"><span>Te deben</span><span class="ms-auto">{{ v.por_cobrar|soles }}</span></li>
+        <li class="list-group-item d-flex"><span>Debes a proveedores</span><span class="ms-auto text-danger">− {{ v.por_pagar|soles }}</span></li>
+        <li class="list-group-item d-flex fw-bold fs-6"><span>Valor</span><span class="ms-auto">{{ v.valor|soles }}</span></li>
+      </ul>
+      <div class="card-footer small text-body-secondary">Sin lo que tengas en el banco.</div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card h-100 mb-0">
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-bar-chart me-1"></i> Ventas y ganancia, mes a mes</h3></div>
+      <div class="card-body">{{ fin.g_ventas }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card mb-0">
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-arrow-down-up me-1"></i> El dinero que entró y salió</h3></div>
+      <div class="card-body">{{ fin.g_dinero }}</div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100 mb-0">
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-calendar-week me-1"></i> Próximos 30 días</h3></div>
+      <div class="card-body">{{ fin.g_proximos }}</div>
+      <div class="table-responsive"><table class="table table-sm small mb-0">
+        <thead><tr><th class="ps-3">Semana</th><th class="text-end">Entra</th><th class="text-end">Sale</th><th class="text-end pe-3">Queda</th></tr></thead>
+        <tbody>{% for x in prox.semanas %}<tr><td class="ps-3 text-nowrap">{{ x.etiqueta }}</td>
+          <td class="text-end" title="Ventas {{ x.ventas|soles }} · cobros {{ x.cobros|soles }}">{{ x.entra|soles }}</td>
+          <td class="text-end" title="Proveedores {{ x.proveedores|soles }} · compras {{ x.compras|soles }} · gastos {{ x.gastos|soles }}">{{ x.sale|soles }}</td>
+          <td class="text-end pe-3 fw-semibold {% if x.acumulado < 0 %}text-danger{% endif %}">{{ x.acumulado|soles }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <div class="card-footer small text-body-secondary">Ventas y gastos como las últimas 4 semanas, más los cobros y pagos que vencen.</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-0">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-table me-1"></i> Resultado mes a mes</h3></div>
+  <div class="table-responsive"><table class="table table-sm table-hover small mb-0 tabla-fin">
+    <thead><tr><th class="ps-3">Mes</th><th class="text-end">Vendido</th><th class="text-end">Costo</th><th class="text-end">Gastos fijos</th>
+      <th class="text-end">Variables</th><th class="text-end">Ganancia</th><th class="text-end">Margen</th><th class="text-end">Sacaste</th>
+      <th class="text-end">Entró</th><th class="text-end pe-3">Salió</th></tr></thead>
+    <tbody>{% for m in res.filas reversed %}<tr>
+      <td class="ps-3">{{ m.etiqueta }}{% if m.en_curso %} <span class="badge text-bg-light border">en curso</span>{% endif %}</td>
+      <td class="text-end">{{ m.vendido|monto }}{% if m.var_anio is not None %} <span class="{% if m.var_anio < 0 %}text-danger{% else %}text-success{% endif %}">{% if m.var_anio > 0 %}+{% endif %}{{ m.var_anio }}%</span>{% endif %}</td>
+      <td class="text-end">{{ m.costo|monto }}</td><td class="text-end">{{ m.fijos|monto }}</td><td class="text-end">{{ m.variables|monto }}</td>
+      <td class="text-end fw-semibold {% if m.ganancia < 0 %}text-danger{% endif %}">{{ m.ganancia|monto }}</td>
+      <td class="text-end">{% if m.margen is not None %}{{ m.margen }}%{% endif %}</td>
+      <td class="text-end {% if m.retiros > m.ganancia and m.retiros %}text-danger{% endif %}">{{ m.retiros|monto }}</td>
+      <td class="text-end">{{ m.entro|monto }}</td><td class="text-end pe-3">{{ m.salio|monto }}</td></tr>{% endfor %}</tbody>
+    <tfoot class="fw-bold"><tr><td class="ps-3">12 meses</td><td class="text-end">{{ res.total.vendido|monto }}</td><td class="text-end">{{ res.total.costo|monto }}</td>
+      <td class="text-end">{{ res.total.fijos|monto }}</td><td class="text-end">{{ res.total.variables|monto }}</td><td class="text-end">{{ res.total.ganancia|monto }}</td>
+      <td class="text-end">{% if res.total.margen is not None %}{{ res.total.margen }}%{% endif %}</td><td class="text-end">{{ res.total.retiros|monto }}</td>
+      <td class="text-end">{{ res.total.entro|monto }}</td><td class="text-end pe-3">{{ res.total.salio|monto }}</td></tr></tfoot>
+  </table></div>
+</div>
+{% endwith %}

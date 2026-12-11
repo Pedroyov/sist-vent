@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load sis %}
 {% block title %}{{ titulo }} · Reportes{% endblock %}
-{% block page_title %}{{ titulo }} <small class="text-body-secondary fs-6">{{ desde|date:"d/m/Y" }}{% if desde != hasta %} al {{ hasta|date:"d/m/Y" }}{% endif %}</small>{% endblock %}
+{% block page_title %}{{ titulo }}{% if clave != "finanzas" %} <small class="text-body-secondary fs-6">{{ desde|date:"d/m/Y" }}{% if desde != hasta %} al {{ hasta|date:"d/m/Y" }}{% endif %}</small>{% endif %}{% endblock %}
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'reportes:inicio' %}?{{ query.urlencode }}">Reportes</a></li><li class="breadcrumb-item active">{{ titulo }}</li>{% endblock %}
 {% block extra_css %}{% include "reportes/partials/estilos.html" %}{% endblock %}
 
 {% block content %}
-{% include "reportes/partials/periodo.html" %}
+{% if clave != "finanzas" %}{% include "reportes/partials/periodo.html" %}{% endif %}
 <nav class="indice bg-body-tertiary py-2 mb-3 no-print" aria-label="Otros reportes">
   <ul class="nav nav-pills flex-nowrap overflow-auto small">
     <li class="nav-item"><a class="nav-link" href="{% url 'reportes:inicio' %}?{{ query.urlencode }}"><i class="bi bi-grid me-1"></i>Todos</a></li>

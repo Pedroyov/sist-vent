@@ -418,6 +418,13 @@ Las demás apps del negocio (ventas, caja, clientes, etc.) se crean como apps nu
 - **Temporadas** (función `temporadas`, apagada): `productos.Temporada` (nombre único, `activa` = en venta; no se borra) y `Producto.temporada`. Se crean y terminan en Categorías (`productos:temporadas`, POST). Filtro `tem` en el Catálogo y en Cambiar precios (`precios_bloque.leer` / `productos`, para liquidar). `reportes.servicios.temporadas(filas)`: vendido en el periodo, stock que queda y % vendido; tarjeta «Por temporada» en Reportes → Productos y hoja «Temporadas» del Excel.
 - Planes: `balanza` en Tienda Medio y Panadería Total; `temporadas` en Ropa Medio y Librería Medio.
 
+## Finanzas del dueño, ver la contraseña y funciones solo del administrador principal (lote 5, 11/12)
+
+- **Finanzas del dueño** (`reportes/finanzas.py`, sección `finanzas` de `reportes.views.SECCIONES`, solo con `productos.costos`; no usa el periodo): `resultado_mensual` (12 meses con `reportes.servicios.resumen` y `_cifras` del año pasado, `caja.servicios.gastos` y `reportes.flujo.por_dia` para lo que entró y salió), `proximos` (4 semanas: ventas al contado, gastos y compras al contado como el promedio diario de las últimas 4 semanas; fiado que vence con `clientes.servicios._deudas_lote`, cuotas de `cobranzas.servicios.vencidas` / `por_vencer`, saldos de encargos, facturas de proveedores con `compras.servicios.con_saldo`; lo vencido cae en la primera semana), `valor_hoy` (efectivo esperado de las cajas abiertas o lo que quedó al cerrar, inventario a costo, fiado y cuotas vencidas, menos proveedores) y `puntos_criticos` (avisos danger/warning, lo grave primero). `todo()` junta todo. La tarjeta de arriba de `reportes:inicio` usa `todo()` sin gráficas.
+- **Gráficas** solo con `reportes.graficas.barras` (SVG hecho en el servidor: barras agrupadas + línea, valores negativos, colores de Bootstrap, leyenda); estilos `.grafica` / `.g-*` en `templates/reportes/partials/estilos.html`.
+- **Login:** botón del ojo (`#ver-clave`) para ver la contraseña.
+- **Funciones solo del administrador principal:** `DatosNegocioForm` quita el campo `funciones` si el usuario no es superusuario (y entonces `save` no las toca). En las demos, la clave de `admin` sale de `DEMO_CLAVE_ADMIN` (render.yaml, `sync: false`); sin ella, `demo1234`.
+
 ## Rubros
 
 `core.models.Rubro` guarda el tipo de negocio (tienda, restaurante, ropa, librería/útiles, peluquería, academia/gimnasio, panadería/pastelería, taller/servicio técnico/lavandería, otro). Se elige en Datos del negocio y sirve para ajustar textos y opciones por rubro (mesas en restaurante, tallas y colores en ropa, servicios y citas en peluquería) sin hacer un sistema distinto para cada uno.

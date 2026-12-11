@@ -293,8 +293,11 @@ class DatosNegocioForm(forms.ModelForm):
 
         from .rubros import CODIGOS_FUNCIONES, FUNCIONES
 
-        self.fields["funciones"].choices = [(c, n) for c, n, _ in FUNCIONES]
-        self.fields["funciones"].initial = [c for c in CODIGOS_FUNCIONES if self.instance.usa(c)]
+        if not es_superusuario:  # las funciones las maneja solo el proveedor del sistema (el superusuario)
+            del self.fields["funciones"]
+        else:
+            self.fields["funciones"].choices = [(c, n) for c, n, _ in FUNCIONES]
+            self.fields["funciones"].initial = [c for c in CODIGOS_FUNCIONES if self.instance.usa(c)]
         self.explicacion_funciones = {c: t for c, _, t in FUNCIONES}
         from .planes import bloqueadas
 
@@ -323,12 +326,13 @@ class DatosNegocioForm(forms.ModelForm):
         from .rubros import CODIGOS_FUNCIONES
 
         self.instance.metodos_pago = [MetodoPago.EFECTIVO] + list(self.cleaned_data.get("metodos") or [])
-        elegidas = set(self.cleaned_data.get("funciones") or [])
-        for c in self.bloqueadas:  # lo que el plan no incluye se queda como estaba
-            elegidas.discard(c)
-            if self.instance.usa(c):
-                elegidas.add(c)
-        self.instance.funciones_inactivas = [c for c in CODIGOS_FUNCIONES if c not in elegidas]
+        if "funciones" in self.fields:
+            elegidas = set(self.cleaned_data.get("funciones") or [])
+            for c in self.bloqueadas:  # lo que el plan no incluye se queda como estaba
+                elegidas.discard(c)
+                if self.instance.usa(c):
+                    elegidas.add(c)
+            self.instance.funciones_inactivas = [c for c in CODIGOS_FUNCIONES if c not in elegidas]
         return super().save(commit)
 
     def clean_carta_archivo(self):

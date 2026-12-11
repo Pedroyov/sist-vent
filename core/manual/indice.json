@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 11 de diciembre de 2026 (venta por peso con balanza, temporadas)",
+"fecha": "Actualizado: 11 de diciembre de 2026 (finanzas del dueño, ver la contraseña al entrar, funciones solo del administrador principal)",
 "indice": [
 {
 "id": "s-1",
@@ -570,6 +570,11 @@
 "id": "s-14-5",
 "nivel": 2,
 "texto": "14.5 Punto de equilibrio"
+},
+{
+"id": "s-14-6",
+"nivel": 2,
+"texto": "14.6 Finanzas del dueño"
 },
 {
 "id": "s-15",

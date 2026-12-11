@@ -238,7 +238,8 @@ AYUDA = {
         "Elige el periodo arriba: cada reporte lo usa.",
         "Excel y PDF de esta página traen todo el periodo junto."], "14"),
     "reportes:seccion": ("Reporte", "Un reporte del periodo. Arriba cambias el periodo o saltas a otro reporte.", [
-        "Su Excel trae solo lo de este reporte; la impresora lo imprime o guarda como PDF."], "14"),
+        "Su Excel trae solo lo de este reporte; la impresora lo imprime o guarda como PDF.",
+        "Finanzas del dueño no usa el periodo: muestra los últimos 12 meses y los próximos 30 días."], "14"),
     "reportes:dinero": ("Dinero del día", "Día por día: lo que entró, lo que salió y dónde quedó el dinero.", [
         "Efectivo y cada medio electrónico, gastos y retiros.",
         "Baja en Excel o imprime."], "14.2"),
