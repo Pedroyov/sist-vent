@@ -371,6 +371,33 @@ def categorias(desde, hasta):
     return _con_barras(sorted(filas, key=lambda f: -f["total"]))
 
 
+def temporadas(filas):
+    """Por temporada (función «temporadas»): lo vendido en el periodo (de `productos(...)`), el stock que queda y qué
+    parte se vendió (vendido ÷ (vendido + lo que queda)). Para saber qué liquidar."""
+    from django.db.models import Sum as S
+
+    from productos.models import Temporada, Variante
+
+    vendido = defaultdict(lambda: {"cantidad": Decimal(0), "total": CERO})
+    de = dict(Variante.objects.filter(producto_id__in=[f["id"] for f in filas]).values_list("producto_id", "producto__temporada_id"))
+    for f in filas:
+        t = de.get(f["id"])
+        if t:
+            vendido[t]["cantidad"] += f["cantidad"]
+            vendido[t]["total"] += f["total"]
+    stock = dict(Variante.objects.filter(activa=True, producto__activo=True, producto__maneja_stock=True, producto__temporada__isnull=False)
+                 .values("producto__temporada_id").annotate(q=S("stock")).values_list("producto__temporada_id", "q"))
+    salida = []
+    for t in Temporada.objects.all():
+        v, q = vendido.get(t.pk, {"cantidad": Decimal(0), "total": CERO}), max(stock.get(t.pk) or Decimal(0), Decimal(0))
+        if not (v["cantidad"] or q):
+            continue
+        base = v["cantidad"] + q
+        salida.append({"etiqueta": t.nombre, "activa": t.activa, "pk": t.pk, "cantidad": v["cantidad"].normalize(), "total": v["total"],
+                       "queda": q.normalize(), "vendido_pct": (v["cantidad"] / base * 100).quantize(Decimal("1")) if base else Decimal(0)})
+    return salida
+
+
 def sin_ventas(desde, hasta, limite=30):
     """Productos activos que no se vendieron en el periodo (candidatos a promoción o a dejar de comprar)."""
     from productos.models import Producto

@@ -35,6 +35,21 @@ def ean_interno(numero):
     return doce + digito_ean(doce)
 
 
+def leer_balanza(codigo, prefijo="21", digitos=5, trae="P"):
+    """La etiqueta de una balanza: EAN-13 = prefijo (2) + código del producto (PLU) + peso en gramos o precio en
+    céntimos + dígito de control. Devuelve (plu, kilos, None) o (plu, None, soles), o None si no es de la balanza.
+    El prefijo 20 no se usa: es el de los códigos internos (`ean_interno`)."""
+    from decimal import Decimal
+
+    codigo = str(codigo or "").strip()
+    if not (es_ean13(codigo) and len(prefijo) == 2 and codigo.startswith(prefijo) and prefijo != "20"):
+        return None
+    plu, valor = codigo[2:2 + digitos], int(codigo[2 + digitos:12])
+    if trae == "I":
+        return plu.lstrip("0") or "0", None, Decimal(valor) / 100
+    return plu.lstrip("0") or "0", Decimal(valor) / 1000, None
+
+
 def _modulos_ean(codigo):
     bits = "101"
     for d, tipo in zip(codigo[1:7], _PARIDAD[int(codigo[0])]):

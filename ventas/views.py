@@ -155,6 +155,21 @@ def lineas_json(lineas):
 
 
 @permiso_requerido("ventas.vender")
+def balanza(request):
+    """La etiqueta de la balanza leída en Vender → {"vid", "cantidad"} (o {"error"}; {} si no es de la balanza)."""
+    from productos.balanza import BalanzaError, leer
+
+    try:
+        r = leer(request.GET.get("c"))
+    except BalanzaError as e:
+        return JsonResponse({"error": str(e)})
+    if r is None:
+        return JsonResponse({})
+    v, cantidad = r
+    return JsonResponse({"vid": v.pk, "cantidad": f"{cantidad:f}"})
+
+
+@permiso_requerido("ventas.vender")
 @require_POST
 def cotizar(request):
     """Precios y promociones de lo que está en Vender, calculados aquí (lo mismo que se cobrará)."""

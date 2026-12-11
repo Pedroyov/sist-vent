@@ -42,6 +42,10 @@ FUNCIONES = [
      "de cada socio y se marca quién asistió. Para gimnasios y academias."),
     ("garantias", "Garantía de las órdenes", "Cada orden de servicio lleva sus días de garantía desde la entrega; si el "
      "equipo vuelve, se abre una orden de garantía enlazada, sin cobrar. Para talleres y servicio técnico."),
+    ("balanza", "Venta por peso con balanza", "La balanza imprime una etiqueta con código de barras (el peso o el precio); "
+     "en Vender se lee con el lector y entra el producto con su peso. Para bodegas, minimarkets y panaderías."),
+    ("temporadas", "Temporadas", "Cada producto puede tener su temporada o colección (Verano 2027, Escolar): se filtra, "
+     "se liquida con el cambio de precios en bloque y el reporte dice cuánto se vendió y cuánto queda de cada una."),
     ("lotes", "Lotes y vencimiento", "En los productos que se vencen (abarrotes, lácteos, medicinas), cada ingreso guarda su lote y "
               "fecha de vencimiento; al vender sale primero lo que vence antes y el sistema avisa lo que está por vencer."),
 ]
@@ -143,6 +147,14 @@ def en_uso(funcion):
         from encargos.models import Encargo
 
         return Encargo.objects.filter(garantia_dias__gt=0).exists()
+    if funcion == "balanza":
+        from productos.models import Producto
+
+        return Producto.objects.exclude(codigo_balanza="").exists()
+    if funcion == "temporadas":
+        from productos.models import Producto
+
+        return Producto.objects.filter(temporada__isnull=False).exists()
     if funcion == "pedido_caja":
         from ventas.models import PedidoCaja
 

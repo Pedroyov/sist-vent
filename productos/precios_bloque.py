@@ -45,7 +45,7 @@ def leer(datos):
         modo = "POR"
     return {"modo": modo, "valor": valor, "red": red, "cat": entero(datos.get("cat")), "prov": entero(datos.get("prov")),
             "q": str(datos.get("q", "")).strip()[:60], "tipo": datos.get("tipo") if datos.get("tipo") in ("P", "S") else "",
-            "de": de, "grupo": entero(datos.get("grupo"))}
+            "de": de, "grupo": entero(datos.get("grupo")), "tem": entero(datos.get("tem"))}
 
 
 def calcular(precio, costo, r):
@@ -71,6 +71,8 @@ def productos(r):
         qs = qs.filter(categoria_id=r["cat"])
     if r["tipo"]:
         qs = qs.filter(tipo=r["tipo"])
+    if r.get("tem"):  # una temporada (para liquidarla)
+        qs = qs.filter(temporada_id=r["tem"])
     for palabra in r["q"].split():
         qs = qs.filter(nombre__icontains=palabra)
     if r["prov"]:  # lo que se le compra a ese proveedor
@@ -138,6 +140,11 @@ def describir(r, n):
 
         c = Categoria.objects.filter(pk=r["cat"]).first()
         partes.append(c.nombre if c else "categoría")
+    if r.get("tem"):
+        from .models import Temporada
+
+        t = Temporada.objects.filter(pk=r["tem"]).first()
+        partes.append(t.nombre if t else "temporada")
     if r["prov"]:
         from compras.models import Proveedor
 

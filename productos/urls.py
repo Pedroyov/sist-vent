@@ -40,6 +40,7 @@ urlpatterns = [
     path("variantes/<int:pk>/editar/", views.variante_editar, name="variante_editar"),
     path("variantes/<int:pk>/eliminar/", views.variante_eliminar, name="variante_eliminar"),
     path("movimientos/", views.kardex, name="kardex"),
+    path("temporadas/", views.temporadas, name="temporadas"),
     path("categorias/", views.categorias, name="categorias"),
     path("categorias/sugeridas/", views.categorias_sugeridas, name="categorias_sugeridas"),
     path("categorias/<int:pk>/editar/", views.categoria_editar, name="categoria_editar"),

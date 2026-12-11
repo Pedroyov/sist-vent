@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 11 de diciembre de 2026 (recordar citas, ficha clínica, clases con cupo, garantía de las órdenes)",
+"fecha": "Actualizado: 11 de diciembre de 2026 (venta por peso con balanza, temporadas)",
 "indice": [
 {
 "id": "s-1",
@@ -215,6 +215,16 @@
 "id": "s-4-21",
 "nivel": 2,
 "texto": "4.21 Producción del día"
+},
+{
+"id": "s-4-22",
+"nivel": 2,
+"texto": "4.22 Venta por peso con balanza"
+},
+{
+"id": "s-4-23",
+"nivel": 2,
+"texto": "4.23 Temporadas (ropa, librería)"
 },
 {
 "id": "s-5",

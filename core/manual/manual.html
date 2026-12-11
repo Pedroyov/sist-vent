@@ -835,8 +835,10 @@
 <li><strong>Ficha clínica:</strong> alergias, antecedentes y una nota por cada atención en la ficha del cliente; solo la ve quien tiene el permiso. Ver 12.9.</li>
 <li><strong>Clases con cupo:</strong> con Cobranzas, clases con día, hora y cupo; cada socio separa su lugar y se marca quién asistió. Ver 15.14.</li>
 <li><strong>Garantía de las órdenes:</strong> cada orden de servicio lleva sus días de garantía; si el equipo vuelve, se abre una orden de garantía sin cobrar. Ver 19.8.</li>
+<li><strong>Venta por peso con balanza:</strong> en Vender se lee la etiqueta que imprime la balanza y entra el producto con su peso. Ver 4.22.</li>
+<li><strong>Temporadas:</strong> cada producto con su temporada o colección, para filtrar, liquidar y ver cuánto se vendió de cada una. Ver 4.23.</li>
 </ul>
-<p>Las dieciséis últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
+<p>Las dieciocho últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
 <figure>
 <img src="/static/manual/capturas/143_funciones_plan.jpg" width="760" height="955" loading="lazy" alt="" /><figcaption>Con plan, lo que no incluye se ve con candado y no se puede marcar.</figcaption>
 </figure>
@@ -1466,6 +1468,41 @@
 <img src="/static/manual/capturas/194_produccion.jpg" width="760" height="4010" loading="lazy" alt="" /><figcaption>Producción: lo que se hornea hoy y los insumos que se necesitan.</figcaption>
 </figure>
 <p>Abajo están las producciones de los últimos 7 días. Si se anotó mal, <strong>Anular</strong> con el motivo: todo vuelve como estaba. Sin la función Costo por receta, la producción solo suma al stock.</p>
+</section>
+<section id="s-4-22" class="level2">
+<h2>4.22 Venta por peso con balanza</h2>
+<p>Para lo que se pesa delante del cliente (queso, jamón, embutidos, frutas, galletas a granel). La balanza imprime una <strong>etiqueta con código de barras</strong>; en Vender se lee con el lector o la cámara, como cualquier código, y entra el producto <strong>con su peso</strong> y su precio por kilo.</p>
+<ol type="1">
+<li>Enciende la función <strong>Venta por peso con balanza</strong> (3.5). En <strong>Datos del negocio → Cobro</strong> aparecen tres datos de tu balanza (están en su manual o en su menú de etiquetas): con qué números <strong>empieza la etiqueta</strong> (21 por defecto; del 21 al 29), cuántos <strong>dígitos</strong> tiene el código del producto (5 por defecto) y si la etiqueta <strong>trae el peso o el precio</strong>.</li>
+<li>En cada producto que se pesa: unidad <strong>Kilo</strong> y su <strong>Código en la balanza</strong> (el número con que lo grabaste en la balanza, por ejemplo 123). En el Catálogo, <strong>De la balanza</strong> muestra los que tienen ese código.</li>
+<li>En <strong>Vender</strong>, lee la etiqueta: entra «Queso fresco 0.75 × S/ 18.00». Si lees otra etiqueta del mismo producto, se suman los pesos.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/201_balanza_vender.jpg" width="760" height="578" loading="lazy" alt="" /><figcaption>Vender: dos productos leídos de la etiqueta de la balanza, con su peso.</figcaption>
+</figure>
+<ul>
+<li>Si la etiqueta trae el <strong>precio</strong>, el sistema saca el peso con el precio por kilo del producto. Si el total sale distinto por un céntimo, es por el redondeo.</li>
+<li>Si un código no está en ningún producto, sale un aviso con ese número. El stock baja por el peso vendido.</li>
+</ul>
+</section>
+<section id="s-4-23" class="level2">
+<h2>4.23 Temporadas (ropa, librería)</h2>
+<p>Con la función <strong>Temporadas</strong> (3.5), cada producto puede llevar su <strong>temporada o colección</strong>: Verano 2027, Invierno 2026, Escolar 2027.</p>
+<ol type="1">
+<li><strong>Productos → Categorías → Temporadas</strong>: escribe el nombre y <strong>Agregar</strong>. Cuando la temporada acaba, toca <strong>En venta</strong> para dejarla como <strong>Terminada</strong> (sus productos se quedan con ella; nada se borra). Una terminada ya no se ofrece para productos nuevos.</li>
+<li>En la ficha del producto, elige su <strong>Temporada</strong>.</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/202_temporadas.jpg" width="700" height="570" loading="lazy" alt="" /><figcaption>Temporadas: en venta y terminadas, con cuántos productos tiene cada una.</figcaption>
+</figure>
+<ul>
+<li><strong>Catálogo</strong>: el filtro de temporada muestra solo sus productos.</li>
+<li><strong>Liquidar</strong>: en <strong>Precios → Cambiar precios</strong> (4.14) elige la temporada y, por ejemplo, −30 %. Si después quieres volver a los precios de antes, usa <strong>Deshacer</strong>.</li>
+<li><strong>Reportes → Productos → Por temporada</strong>: cuánto se vendió de cada una en el periodo, cuánto queda en stock y qué parte se vendió. Sirve para saber qué liquidar y qué volver a comprar. También sale en el Excel.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/203_temporada_reporte.jpg" width="700" height="538" loading="lazy" alt="" /><figcaption>Reporte por temporada: vendido, lo que queda y qué parte se vendió.</figcaption>
+</figure>
 </section>
 </section>
 <section id="s-5" class="level1">

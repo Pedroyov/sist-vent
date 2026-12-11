@@ -44,13 +44,21 @@
           <option value="sin" {% if f.cat == "sin" %}selected{% endif %}>Sin categoría</option>
         </select>
       </div>
-      {% if NEGOCIO.usa_servicios or NEGOCIO.usa_combos or f.tipo %}<div class="col-6 col-md-2">
+      {% if temporadas %}<div class="col-6 col-md-3">
+        <select name="tem" class="form-select" aria-label="Temporada">
+          <option value="">Todas las temporadas</option>
+          {% for t in temporadas %}<option value="{{ t.pk }}" {% if f.tem == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.nombre }}{% if not t.activa %} (terminada){% endif %}</option>{% endfor %}
+          <option value="sin" {% if f.tem == "sin" %}selected{% endif %}>Sin temporada</option>
+        </select>
+      </div>{% endif %}
+      {% if NEGOCIO.usa_servicios or NEGOCIO.usa_combos or NEGOCIO.usa_balanza or f.tipo %}<div class="col-6 col-md-2">
         <select name="tipo" class="form-select" aria-label="Tipo">
           <option value="">Todos</option>
           <option value="P" {% if f.tipo == "P" %}selected{% endif %}>Solo productos</option>
           {% if NEGOCIO.usa_servicios or f.tipo == "S" %}<option value="S" {% if f.tipo == "S" %}selected{% endif %}>Solo servicios</option>{% endif %}
           {% if NEGOCIO.usa_combos or f.tipo == "C" %}<option value="C" {% if f.tipo == "C" %}selected{% endif %}>Solo combos</option>{% endif %}
           {% if NEGOCIO.usa_recetas or NEGOCIO.usa_produccion or f.tipo == "I" %}<option value="I" {% if f.tipo == "I" %}selected{% endif %}>Solo insumos</option>{% endif %}
+          {% if NEGOCIO.usa_balanza or f.tipo == "B" %}<option value="B" {% if f.tipo == "B" %}selected{% endif %}>De la balanza</option>{% endif %}
         </select>
       </div>{% endif %}
       {% if almacenes %}<div class="col-6 col-md-3">

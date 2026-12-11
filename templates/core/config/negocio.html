@@ -70,6 +70,7 @@
           {{ form.dias_devolucion|as_crispy_field }}
           {% if P.mod_clientes %}{{ form.dias_fiado|as_crispy_field }}{% endif %}
           {% if P.mod_clientes and NEGOCIO.usa_monedero %}<div class="row g-2"><div class="col-6">{{ form.monedero_porcentaje|as_crispy_field }}</div><div class="col-6">{{ form.monedero_dias|as_crispy_field }}</div></div>{% endif %}
+          {% if NEGOCIO.usa_balanza %}<div class="row g-2"><div class="col-sm-4">{{ form.balanza_prefijo|as_crispy_field }}</div><div class="col-6 col-sm-4">{{ form.balanza_digitos|as_crispy_field }}</div><div class="col-6 col-sm-4">{{ form.balanza_trae|as_crispy_field }}</div></div>{% endif %}
           {{ form.propina_activa|as_crispy_field }}
           {{ form.descuentos_activos|as_crispy_field }}
           {% if P.mod_mesas %}{{ form.cortesias_activas|as_crispy_field }}{% endif %}

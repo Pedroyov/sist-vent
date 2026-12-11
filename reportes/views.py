@@ -93,6 +93,10 @@ def _datos(request, solo=None):
         d["sin_ventas"], d["opciones"] = s.sin_ventas(desde, hasta), s.opciones(desde, hasta)
         d["opciones_ingreso"] = sum((f["ingreso"] for f in d["opciones"]), s.CERO)
         d["top"] = d["productos"][:20]
+        from core.models import Ajustes
+
+        if Ajustes.cargar().usa_temporadas:
+            d["temporadas"] = s.temporadas(d["productos"])
         if d["ver_costos"]:
             d["margenes"] = s.margenes(d["productos"])
         d["menos"] = [p for p in reversed(d["productos"][20:])][:10] if len(d["productos"]) > 20 else []
@@ -295,6 +299,9 @@ def _hojas_productos(d, hoja):
                             + ([p["costo"], p["ganancia"], p["margen"]] if d["ver_costos"] else []) for p in d["productos"]])
     hoja("Categorías", ["Categoría", "Total", "% del total"] + (["Ganancia"] if d["ver_costos"] else []),
          [[f["etiqueta"], f["total"], f["participacion"]] + ([f["ganancia"]] if d["ver_costos"] else []) for f in d["categorias"]])
+    if d.get("temporadas"):
+        hoja("Temporadas", ["Temporada", "En venta", "Cantidad vendida", "Total", "Queda en stock", "% vendido"],
+             [[f["etiqueta"], "Sí" if f["activa"] else "No", f["cantidad"], f["total"], f["queda"], f["vendido_pct"]] for f in d["temporadas"]])
     hoja("Opciones y adicionales", ["Opción", "Grupo", "Veces", "Cobrado aparte"],
          [[f["etiqueta"], f["grupo"], f["veces"], f["ingreso"]] for f in d["opciones"]])
     hoja("Sin ventas", ["Producto", "Categoría"], [[p.nombre, p.categoria.nombre if p.categoria else ""] for p in d["sin_ventas"]])

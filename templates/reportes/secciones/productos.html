@@ -21,6 +21,15 @@
       <ul class="list-group list-group-flush">{% for f in categorias %}<li class="list-group-item py-2"><div class="d-flex small"><span>{{ f.etiqueta }}</span><span class="ms-auto fw-semibold">{{ f.total|soles }} <span class="text-body-secondary fw-normal">{{ f.participacion }}%</span></span></div>
         <div class="hbarra mt-1"><div style="width: {{ f.pct|stringformat:'.1f' }}%"></div></div></li>{% empty %}<li class="list-group-item small text-body-secondary">Sin ventas.</li>{% endfor %}</ul>
     </div>
+    {% if temporadas %}
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-calendar3 me-1"></i> Por temporada</h3></div>
+      <ul class="list-group list-group-flush">{% for f in temporadas %}<li class="list-group-item py-2">
+        <div class="d-flex small"><a href="{% url 'productos:lista' %}?tem={{ f.pk }}" class="text-body">{{ f.etiqueta }}</a>{% if not f.activa %}<span class="badge text-bg-secondary ms-1">Terminada</span>{% endif %}<span class="ms-auto fw-semibold">{{ f.total|soles }}</span></div>
+        <div class="d-flex small text-body-secondary"><span>Vendido {{ f.cantidad|cantidad }} · queda {{ f.queda|cantidad }}</span><span class="ms-auto">{{ f.vendido_pct }}% vendido</span></div>
+        <div class="hbarra mt-1"><div style="width: {{ f.vendido_pct }}%"></div></div></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
     <div class="card mb-0">
       <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-moon me-1"></i> No se vendieron</h3></div>
       {% if sin_ventas %}<ul class="list-group list-group-flush small">{% for p in sin_ventas|slice:":12" %}<li class="list-group-item py-1 d-flex"><a href="{% url 'productos:detalle' p.pk %}" class="text-body text-truncate">{{ p.nombre }}</a><span class="ms-auto text-body-secondary">{% if p.maneja_stock %}{{ p.stock_total|cantidad }} en stock{% endif %}</span></li>{% endfor %}</ul>

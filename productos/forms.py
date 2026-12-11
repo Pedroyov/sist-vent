@@ -2,6 +2,7 @@ import re
 from decimal import Decimal
 
 from django import forms
+from django.db.models import Q
 
 from core.forms import SinPisar
 
@@ -32,7 +33,8 @@ class ProductoForm(SinPisar, forms.ModelForm):
     class Meta:
         model = Producto
         fields = ["tipo", "nombre", "categoria", "unidad", "precio", "costo", "maneja_stock", "stock_minimo", "vence", "ubicaciones",
-                  "duracion_min", "descripcion", "imagen", "activo", "es_insumo", "en_carta", "grupos", "area"]
+                  "duracion_min", "descripcion", "imagen", "activo", "es_insumo", "en_carta", "grupos", "area",
+                  "temporada", "codigo_balanza"]
         widgets = {
             "tipo": forms.RadioSelect,
             "precio": forms.NumberInput(attrs=DINERO),
@@ -57,8 +59,6 @@ class ProductoForm(SinPisar, forms.ModelForm):
         if not Ajustes.cargar().usa_lotes:
             del self.fields["vence"]
         if Ajustes.cargar().usa_ubicaciones:  # almacén y sección (pasillo, estante): dónde buscarlo
-            from django.db.models import Q
-
             from .models import Seccion
 
             u = self.fields["ubicaciones"]
@@ -77,6 +77,19 @@ class ProductoForm(SinPisar, forms.ModelForm):
             self.fields["precio"].required = False  # un insumo no se vende: sin precio es 0
         else:
             del self.fields["es_insumo"]
+        if ajustes.usa_temporadas or self.instance.temporada_id:
+            from .models import Temporada
+
+            actual = [self.instance.temporada_id] if self.instance.temporada_id else []
+            self.fields["temporada"].queryset = Temporada.objects.filter(Q(activa=True) | Q(pk__in=actual))
+            self.fields["temporada"].empty_label = "Sin temporada"
+        else:
+            del self.fields["temporada"]
+        if ajustes.usa_balanza or self.instance.codigo_balanza:
+            self.fields["codigo_balanza"].help_text = ""
+            self.fields["codigo_balanza"].widget.attrs.update({"inputmode": "numeric", "placeholder": "Ej.: 123"})
+        else:
+            del self.fields["codigo_balanza"]
         self.fields["grupos"].queryset = GrupoOpciones.objects.filter(activo=True)
         self.fields["grupos"].label_from_instance = lambda g: f"{g.nombre} ({g.regla.lower()})"
         self.fields["unidad"].required = False
@@ -108,6 +121,18 @@ class ProductoForm(SinPisar, forms.ModelForm):
 
     def clean_nombre(self):
         return " ".join(self.cleaned_data["nombre"].split())
+
+    def clean_codigo_balanza(self):
+        from .balanza import BalanzaError, normalizar
+
+        try:
+            plu = normalizar(self.cleaned_data.get("codigo_balanza"))
+        except BalanzaError as e:
+            raise forms.ValidationError(str(e))
+        otro = Producto.objects.filter(codigo_balanza=plu, activo=True).exclude(pk=self.instance.pk).first() if plu else None
+        if otro:
+            raise forms.ValidationError(f"Ese código ya lo tiene {otro.nombre}.")
+        return plu
 
     def clean_stock_minimo(self):
         return self.cleaned_data.get("stock_minimo") or CERO

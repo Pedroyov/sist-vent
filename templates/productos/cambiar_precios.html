@@ -27,6 +27,9 @@
       <div class="col-12 col-md-4"><select name="cat" class="form-select" aria-label="Categoría">
         <option value="">Todas las categorías</option>
         {% for c in categorias %}<option value="{{ c.pk }}" {% if r.cat == c.pk %}selected{% endif %}>{{ c.nombre }}</option>{% endfor %}</select></div>
+      {% if temporadas and r.de != "ad" %}<div class="col-12 col-md-4"><select name="tem" class="form-select" aria-label="Temporada">
+        <option value="">Todas las temporadas</option>
+        {% for t in temporadas %}<option value="{{ t.pk }}" {% if r.tem == t.pk %}selected{% endif %}>{{ t.nombre }}{% if not t.activa %} (terminada){% endif %}</option>{% endfor %}</select></div>{% endif %}
       {% if proveedores %}<div class="col-12 col-md-4"><select name="prov" class="form-select" aria-label="Proveedor">
         <option value="">De cualquier proveedor</option>
         {% for p in proveedores %}<option value="{{ p.pk }}" {% if r.prov == p.pk %}selected{% endif %}>Lo que le compro a {{ p.nombre }}</option>{% endfor %}</select></div>{% endif %}
@@ -55,7 +58,7 @@
   <input type="hidden" name="modo" value="{{ r.modo }}"><input type="hidden" name="valor" value="{{ r.valor }}">
   <input type="hidden" name="red" value="{{ r.red }}"><input type="hidden" name="cat" value="{{ r.cat|default:'' }}">
   <input type="hidden" name="prov" value="{{ r.prov|default:'' }}"><input type="hidden" name="q" value="{{ r.q }}"><input type="hidden" name="tipo" value="{{ r.tipo }}">
-  <input type="hidden" name="de" value="{{ r.de }}"><input type="hidden" name="grupo" value="{{ r.grupo|default:'' }}">
+  <input type="hidden" name="de" value="{{ r.de }}"><input type="hidden" name="grupo" value="{{ r.grupo|default:'' }}"><input type="hidden" name="tem" value="{{ r.tem|default:'' }}">
   <div class="card-header d-flex align-items-center gap-2">
     <h3 class="card-title mb-0">3. Así quedaría <span class="badge text-bg-secondary">{{ filas|length }}</span></h3>
     <label class="ms-auto small"><input type="checkbox" class="form-check-input me-1" id="cp-todos" checked>Todos</label>

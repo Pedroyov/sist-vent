@@ -46,6 +46,7 @@ def _filtrar(request):
     estado = request.GET.get("estado", "activos")
     tipo = request.GET.get("tipo", "")
     ub = request.GET.get("ub", "")
+    tem = request.GET.get("tem", "")
     productos = Producto.objects.select_related("categoria").prefetch_related(
         Prefetch("variantes", queryset=Variante.objects.filter(activa=True), to_attr="vars"), "ubicaciones__almacen")
     for palabra in q.split():
@@ -59,6 +60,12 @@ def _filtrar(request):
         productos = productos.filter(tipo=tipo, es_insumo=False)
     elif tipo == "I":
         productos = productos.filter(es_insumo=True)
+    elif tipo == "B":  # los que se venden con la balanza
+        productos = productos.exclude(codigo_balanza="")
+    if tem == "sin":
+        productos = productos.filter(temporada__isnull=True)
+    elif entero(tem):
+        productos = productos.filter(temporada_id=entero(tem))
     if ub == "sin":  # almacenes y ubicaciones: los que aún no tienen dónde
         productos = productos.filter(ubicaciones__isnull=True)
     elif ub.startswith("a") and entero(ub[1:]):  # todo un almacén
@@ -71,7 +78,7 @@ def _filtrar(request):
         productos = productos.filter(pk__in=por_reponer().values("producto_id"))
     elif estado != "todos":
         productos = productos.filter(activo=True)
-    filtros = {"q": q, "cat": cat, "estado": estado, "tipo": tipo, "ub": ub}
+    filtros = {"q": q, "cat": cat, "estado": estado, "tipo": tipo, "ub": ub, "tem": tem}
     return productos.distinct().order_by("nombre"), filtros
 
 
@@ -100,6 +107,11 @@ def lista(request):
         return render(request, "productos/partials/tabla.html", contexto)
     contexto["categorias"] = Categoria.objects.all()
     from core.models import Ajustes
+
+    if Ajustes.cargar().usa_temporadas or filtros["tem"]:
+        from .models import Temporada
+
+        contexto["temporadas"] = Temporada.objects.all()
 
     if Ajustes.cargar().usa_ubicaciones:
         from .models import Almacen
@@ -663,7 +675,36 @@ def categorias(request):
     lista = Categoria.objects.annotate(n=Count("productos", filter=Q(productos__activo=True)))
     rubro = rubro_actual()
     sugeridas = [n for n in CATEGORIAS.get(rubro, []) if not Categoria.objects.filter(nombre__iexact=n).exists()]
-    return render(request, "productos/categorias.html", {"form": form, "categorias": lista, "sugeridas": sugeridas})
+    temporadas = None
+    from core.models import Ajustes
+
+    if Ajustes.cargar().usa_temporadas:
+        from .models import Temporada
+
+        temporadas = Temporada.objects.annotate(n=Count("productos", filter=Q(productos__activo=True)))
+    return render(request, "productos/categorias.html", {"form": form, "categorias": lista, "sugeridas": sugeridas, "temporadas": temporadas})
+
+
+@permiso_requerido("productos.editar")
+@require_POST
+def temporadas(request):
+    """Crear una temporada o pasarla de «en venta» a terminada (y al revés). No se borran."""
+    from .models import Temporada
+
+    if request.POST.get("accion") == "alternar":
+        t = get_object_or_404(Temporada, pk=entero(request.POST.get("temporada")))
+        t.activa = not t.activa
+        t.save(update_fields=["activa"])
+    else:
+        nombre = " ".join(str(request.POST.get("nombre") or "").split())[:60]
+        if not nombre:
+            messages.error(request, "Escribe el nombre de la temporada.")
+        elif Temporada.objects.filter(nombre__iexact=nombre).exists():
+            messages.error(request, f"Ya existe la temporada «{nombre}».")
+        else:
+            Temporada.objects.create(nombre=nombre)
+            messages.success(request, f"Temporada «{nombre}» creada.")
+    return redirect(reverse("productos:categorias") + "#temporadas")
 
 
 @permiso_requerido("productos.editar")
@@ -1079,9 +1120,19 @@ def cambiar_precios(request):
         "modos": [m for m in pb.MODOS if (m[0] != "MAR" or ve_costos) and (r["de"] != "ad" or m[0] in pb.MODOS_ADICIONALES)],
         "grupos": GrupoOpciones.objects.filter(opciones__activa=True, opciones__precio__gt=0).distinct().order_by("nombre") if r["de"] == "ad" else [],
         "categorias": Categoria.objects.order_by("orden", "nombre"), "proveedores": proveedores, "ve_costos": ve_costos,
+        "temporadas": _temporadas(r.get("tem")),
         "n_bajo_costo": sum(1 for f in filas if f["bajo_costo"]),
         "historial": CambioPrecios.objects.select_related("usuario", "deshecho_por")[:8],
     })
+
+
+def _temporadas(elegida=None):
+    """Las temporadas para un filtro (con la función encendida, o si ya viene una elegida)."""
+    from core.models import Ajustes
+
+    from .models import Temporada
+
+    return list(Temporada.objects.all()) if Ajustes.cargar().usa_temporadas or elegida else []
 
 
 @permiso_requerido("productos.editar")

@@ -37,6 +37,25 @@
       <div class="card-body text-center text-body-secondary py-4">Aún no hay categorías.</div>
       {% endif %}
     </div>
+    {% if temporadas is not None %}
+    <div class="card mb-4" id="temporadas">
+      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-calendar3 me-1"></i> Temporadas</h3></div>
+      <div class="list-group list-group-flush">
+        {% for t in temporadas %}
+        <div class="list-group-item d-flex align-items-center gap-2 {% if not t.activa %}text-body-secondary{% endif %}">
+          <span class="flex-grow-1 text-break fw-semibold">{{ t.nombre }}</span>
+          <a href="{% url 'productos:lista' %}?tem={{ t.pk }}" class="small text-nowrap">{{ t.n }} producto{{ t.n|pluralize }}</a>
+          <form method="post" action="{% url 'productos:temporadas' %}">{% csrf_token %}<input type="hidden" name="accion" value="alternar"><input type="hidden" name="temporada" value="{{ t.pk }}">
+            <button class="btn btn-sm {% if t.activa %}btn-outline-success{% else %}btn-outline-secondary{% endif %}" title="{% if t.activa %}Marcar como terminada{% else %}Volver a ponerla en venta{% endif %}">{% if t.activa %}En venta{% else %}Terminada{% endif %}</button></form>
+        </div>
+        {% endfor %}
+      </div>
+      <form method="post" action="{% url 'productos:temporadas' %}" class="card-footer">{% csrf_token %}
+        <div class="input-group"><input type="text" name="nombre" class="form-control" maxlength="60" required placeholder="Ej.: Verano 2027" aria-label="Nueva temporada">
+          <button class="btn btn-primary"><i class="bi bi-plus-lg"></i> Agregar</button></div>
+      </form>
+    </div>
+    {% endif %}
   </div>
 
   <div class="col-lg-5">

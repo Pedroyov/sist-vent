@@ -160,6 +160,7 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Costo por receta y producción** – Funciones apagadas: insumos y receta de cada producto (el gas por plato con fracciones), costo que se recalcula solo cuando sube un insumo y aviso de margen bajo; producción del día que suma lo producido y saca los insumos
 - [x] **Punto de equilibrio** – En Gastos y ganancia: cuánto vender en el periodo y por día para cubrir los gastos fijos
 - [x] **Recordar citas** – Las citas de mañana con su botón de WhatsApp y el mensaje listo (sin API de pago); queda marcada como recordada
+- [x] **Venta por peso con balanza y temporadas** – Funciones apagadas: Vender lee la etiqueta de la balanza (peso o precio) y entra el producto con su peso; temporadas o colecciones para filtrar, liquidar con el cambio de precios y ver cuánto se vendió y cuánto queda
 - [x] **Ficha clínica, clases con cupo y garantías** – Funciones apagadas: alergias, antecedentes y notas por atención (con permiso propio); clases con días, hora, cupo y asistencia; días de garantía en las órdenes y orden de garantía sin cobro
 - [ ] Despliegue con HTTPS
 

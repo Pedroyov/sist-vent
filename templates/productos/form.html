@@ -31,6 +31,8 @@
             <div class="col-md-6">{{ form.categoria|as_crispy_field }}</div>
             {% if form.area %}<div class="col-md-6">{{ form.area|as_crispy_field }}</div>{% endif %}
             {% if form.codigo %}<div class="col-md-6">{{ form.codigo|as_crispy_field }}</div>{% endif %}
+            {% if form.temporada %}<div class="col-md-6">{{ form.temporada|as_crispy_field }}</div>{% endif %}
+            {% if form.codigo_balanza %}<div class="col-md-6 solo-producto">{{ form.codigo_balanza|as_crispy_field }}</div>{% endif %}
           </div>
           <div class="row">
             <div class="col-6 col-md-4">{{ form.precio|as_crispy_field }}</div>

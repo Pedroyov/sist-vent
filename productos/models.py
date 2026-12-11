@@ -46,6 +46,23 @@ class Categoria(models.Model):
         return self.nombre
 
 
+class Temporada(models.Model):
+    """Temporada o colección (función «temporadas»): Verano 2027, Escolar, Invierno. Para ver cuánto se vendió de cada una
+    y liquidar lo que queda. Una temporada terminada sigue en los productos (no se borra)."""
+
+    nombre = models.CharField(max_length=60, unique=True, help_text="Ej.: Verano 2027, Escolar 2027.")
+    activa = models.BooleanField("en venta", default=True)
+    creada = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "temporada"
+        verbose_name_plural = "temporadas"
+        ordering = ["-activa", "-creada"]
+
+    def __str__(self):
+        return self.nombre
+
+
 def agotado_hoy(fecha):
     """Lo agotado vale solo por el día: al día siguiente vuelve a estar disponible sin hacer nada."""
     return bool(fecha) and timezone.localtime(fecha).date() == timezone.localdate()
@@ -186,6 +203,9 @@ class Producto(models.Model):
     rinde = models.DecimalField("la receta rinde", max_digits=10, decimal_places=3, default=Decimal("1"),
                                 validators=[MinValueValidator(Decimal("0.001"))],
                                 help_text="Cuántas unidades salen de la receta (1 plato, 100 panes). El costo es por unidad.")
+    temporada = models.ForeignKey(Temporada, on_delete=models.SET_NULL, null=True, blank=True, related_name="productos")
+    codigo_balanza = models.CharField("código en la balanza", max_length=6, blank=True, db_index=True,
+                                      help_text="El número (PLU) con que la balanza conoce este producto.")
     ubicaciones = models.ManyToManyField(Seccion, blank=True, related_name="productos", verbose_name="dónde está",
                                          help_text="Almacén y sección donde se guarda (puede estar en varios).")
     stock_minimo = models.DecimalField("stock mínimo", max_digits=12, decimal_places=3, default=CERO,

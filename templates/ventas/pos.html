@@ -146,6 +146,7 @@
   var PEDIDO_CAJA = {{ pedido_caja|yesno:"true,false" }};  // «Vendedor envía a caja»
   var ATENDIO_SERVICIO = {{ atendio_servicio|yesno:"true,false" }};  // «¿Quién lo atendió?» solo al cobrar un servicio
   var URL_ENVIAR = "{% url 'ventas:enviar_caja' %}", URL_PEDIDOS = "{% url 'ventas:pedidos_caja' %}";
+  var BALANZA = "{% if NEGOCIO.usa_balanza %}{{ NEGOCIO.balanza_prefijo }}{% endif %}", URL_BALANZA = "{% url 'ventas:balanza' %}";  // etiquetas de la balanza
 
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; };
@@ -230,9 +231,9 @@
   function agregar(sel) {
     var x = porVariante[sel.vid];
     if (!x) return;
-    var nueva = {vid: sel.vid, ops: sel.ops || [], txt: sel.txt || "", cant: 1, extra: sel.extra || 0, precio: ((cent(x.v.p) + (sel.extra || 0)) / 100).toFixed(2)};
+    var nueva = {vid: sel.vid, ops: sel.ops || [], txt: sel.txt || "", cant: sel.cant || 1, extra: sel.extra || 0, precio: ((cent(x.v.p) + (sel.extra || 0)) / 100).toFixed(2)};
     var l = carrito.find(function (l) { return clave(l) === clave(nueva); });
-    if (l) l.cant += 1; else carrito.push(nueva);
+    if (l) l.cant = Math.round((l.cant + nueva.cant) * 1000) / 1000; else carrito.push(nueva);
     pintar();
     var fila = document.querySelector('#carrito [data-k="' + clave(nueva) + '"]');
     if (fila) { fila.classList.add("list-group-item-success"); setTimeout(function () { fila.classList.remove("list-group-item-success"); }, 350); }
@@ -356,6 +357,17 @@
     if (PEDIDO_CAJA && /^p\s*-?\s*\d{1,4}$/i.test(q)) { location.href = URL_PEDIDOS + "?q=" + encodeURIComponent(q); return; }  // el número de un pedido
     var vid = porCodigo[q.toLowerCase()];
     if (vid) { elegir(porVariante[vid].p, vid); this.value = ""; grid(); return; }
+    if (BALANZA && /^\d{13}$/.test(q) && q.indexOf(BALANZA) === 0) {  // etiqueta de la balanza: el producto con su peso
+      var caja = this;
+      caja.value = ""; grid();
+      fetch(URL_BALANZA + "?c=" + q).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.error) { alert(d.error); return; }
+        if (d.vid && porVariante[d.vid]) agregar({vid: d.vid, cant: parseFloat(d.cantidad)});
+        else alert("Ese producto no está en Vender.");
+        caja.focus();
+      });
+      return;
+    }
     var lista = filtrados();
     if (lista.length === 1) { elegir(lista[0]); this.value = ""; grid(); }
   });

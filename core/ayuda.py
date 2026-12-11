@@ -66,7 +66,8 @@ AYUDA = {
         "El kardex de un solo producto en hoja A4 sale desde su ficha («Kardex A4»)."], "4.4"),
     "productos:categorias": ("Categorías", "Agrupa los productos (Bebidas, Platos, Útiles…) para encontrarlos rápido al vender.", [
         "El orden decide cómo salen en Vender.",
-        "En restaurantes, cada categoría dice dónde se prepara (cocina, barra o mozo)."], "4.1"),
+        "En restaurantes, cada categoría dice dónde se prepara (cocina, barra o mozo).",
+        "Con Temporadas: abajo se crean (Verano 2027, Escolar) y se marcan como terminadas."], "4.1"),
     "productos:importar": ("Importar desde Excel", "Carga o actualiza muchos productos a la vez con la plantilla.", [
         "Baja la plantilla, llénala y súbela: antes de guardar te muestra qué va a cambiar."], "4.7"),
     "productos:opciones": ("Opciones al pedir", "Lo que se elige al pedir: término de la carne, acompañamiento, adicionales con precio.", [
@@ -83,7 +84,8 @@ AYUDA = {
         "Elige a qué productos y cómo: un %, soles o un % de ganancia sobre el costo; con redondeo.",
         "«Adicionales» hace lo mismo con los extras que se cobran aparte (extra queso, papas grandes).",
         "Mira cómo quedaría, desmarca los que no y pulsa Aplicar.",
-        "Si te equivocaste, «Deshacer» los vuelve a como estaban."], "4.14"),
+        "Si te equivocaste, «Deshacer» los vuelve a como estaban.",
+        "Con Temporadas, elige una para liquidar lo que queda de ella."], "4.14"),
     "productos:listas_precios": ("Listas de precios", "Tipos de cliente con sus precios (Mayorista, Revendedor).", [
         "Cada lista con un % menos sobre el precio normal.",
         "Se asigna al cliente en su ficha; al elegirlo en el cobro, la venta se recalcula."], "4.11"),
@@ -133,7 +135,8 @@ AYUDA = {
         "Busca por nombre o lee el código de barras; toca para agregar.",
         "Cobrar (o F9): elige cómo paga, el comprobante y, si hace falta, el cliente.",
         "Con listas de precios o promociones, el precio de cada línea cambia solo.",
-        "Si vendes sin cobrar, toca «Enviar a caja»: sale un número (P-012) para que el cliente pague en caja."], "7.1"),
+        "Si vendes sin cobrar, toca «Enviar a caja»: sale un número (P-012) para que el cliente pague en caja.",
+        "Con la balanza, lee la etiqueta que imprime: entra el producto con su peso."], "7.1"),
     "ventas:pedidos_caja": ("Por cobrar en caja", "Los pedidos que las vendedoras enviaron a caja hoy.", [
         "Escribe el número (P-12) o lee el código del papelito con el lector.",
         "«Cobrar» carga todo en Vender; cobra como siempre, con boleta o factura.",

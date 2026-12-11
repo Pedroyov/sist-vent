@@ -30,7 +30,7 @@ def modulos_inactivos_iniciales():
 def funciones_inactivas_iniciales():
     """Una instalación nueva empieza como tienda: solo variantes (ver core/rubros.py)."""
     return ["combos", "servicios", "agotados", "menu", "atendio", "comisiones", "pagos", "precios", "promociones", "monedero", "ingreso",
-            "lotes", "en_linea", "ubicaciones", "pedido_caja", "recetas", "produccion", "ficha", "clases", "garantias"]
+            "lotes", "en_linea", "ubicaciones", "pedido_caja", "recetas", "produccion", "ficha", "clases", "garantias", "balanza", "temporadas"]
 
 
 class Ajustes(models.Model):
@@ -105,6 +105,10 @@ class Ajustes(models.Model):
         "% de monedero", max_digits=4, decimal_places=2, default=Decimal("2"),
         help_text="De cada compra pagada por un cliente registrado, este % vuelve como saldo a favor (función Monedero).")
     monedero_dias = models.PositiveSmallIntegerField("el monedero vence a los (días)", default=90)
+    balanza_prefijo = models.CharField("las etiquetas empiezan con", max_length=2, default="21",
+                                       help_text="Los dos primeros números del código que imprime la balanza (21 a 29).")
+    balanza_digitos = models.PositiveSmallIntegerField("dígitos del código del producto", default=5, choices=[(4, "4"), (5, "5"), (6, "6")])
+    balanza_trae = models.CharField("la etiqueta trae", max_length=1, default="P", choices=[("P", "El peso"), ("I", "El precio")])
     dias_fiado = models.PositiveSmallIntegerField(
         "días para pagar el fiado", default=15,
         help_text="Cada fiado vence a los días indicados; con algo vencido no se le vuelve a fiar sin el permiso de pasar el límite. "
@@ -217,6 +221,14 @@ class Ajustes(models.Model):
     @property
     def usa_garantias(self):
         return self.usa("garantias")
+
+    @property
+    def usa_balanza(self):
+        return self.usa("balanza")
+
+    @property
+    def usa_temporadas(self):
+        return self.usa("temporadas")
 
     @property
     def usa_en_linea(self):

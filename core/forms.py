@@ -271,7 +271,7 @@ class DatosNegocioForm(forms.ModelForm):
         model = Ajustes
         fields = ["rubro", "nombre", "nombre_corto", "lema", "logo", "razon_social", "ruc",
                   "direccion", "distrito", "telefono", "whatsapp", "email", "web", "nota_ticket", "color",
-                  "vender_sin_caja", "cierre_ciego", "codigo_ingreso", "propina_activa", "exigir_operacion", "dias_devolucion", "dias_fiado", "monedero_porcentaje", "monedero_dias", "descuentos_activos", "cortesias_activas",
+                  "vender_sin_caja", "cierre_ciego", "codigo_ingreso", "propina_activa", "exigir_operacion", "dias_devolucion", "dias_fiado", "monedero_porcentaje", "monedero_dias", "balanza_prefijo", "balanza_digitos", "balanza_trae", "descuentos_activos", "cortesias_activas",
                   "ticket_ancho", "imprimir_auto", "nivel_pedido", "delivery_costo", "carta", "carta_archivo", "carta_estilo", "carta_portada"]
         widgets = {
             "nivel_pedido": forms.RadioSelect,
@@ -306,6 +306,10 @@ class DatosNegocioForm(forms.ModelForm):
         self.fields["dias_fiado"].required = False
         self.fields["monedero_porcentaje"].required = False
         self.fields["monedero_dias"].required = False
+        for c in ("balanza_prefijo", "balanza_digitos", "balanza_trae"):  # vacío = se queda como estaba
+            self.fields[c].required = False
+            self.fields[c].help_text = ""
+        self.fields["balanza_prefijo"].label = "Balanza: la etiqueta empieza con"
         self.fields["metodos"].choices = [(k, v) for k, v in MetodoPago.choices if k not in (MetodoPago.EFECTIVO, MetodoPago.SALDO, MetodoPago.ADELANTO)]
         self.fields["metodos"].initial = [m for m in self.instance.metodos_aceptados if m != MetodoPago.EFECTIVO]
         if not self.instance.tiene_modulo("mesas"):
@@ -351,6 +355,20 @@ class DatosNegocioForm(forms.ModelForm):
         if valor is not None and not 0 <= valor <= 50:
             raise forms.ValidationError("Entre 0 y 50 %.")
         return self.instance.monedero_porcentaje if valor is None else valor
+
+    def clean_balanza_prefijo(self):
+        valor = (self.cleaned_data.get("balanza_prefijo") or "").strip()
+        if not valor:
+            return self.instance.balanza_prefijo
+        if not (valor.isdigit() and "21" <= valor <= "29" and len(valor) == 2):
+            raise forms.ValidationError("Un número del 21 al 29 (el 20 es de los códigos internos).")
+        return valor
+
+    def clean_balanza_digitos(self):
+        return self.cleaned_data.get("balanza_digitos") or self.instance.balanza_digitos
+
+    def clean_balanza_trae(self):
+        return self.cleaned_data.get("balanza_trae") or self.instance.balanza_trae
 
     def clean_monedero_dias(self):
         valor = self.cleaned_data.get("monedero_dias")
