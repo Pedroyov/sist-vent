@@ -11,9 +11,10 @@ class PersonaForm(forms.ModelForm):
 
     class Meta:
         model = Persona
-        fields = ["nombre", "telefono", "usuario", "color", "comision", "sueldo", "sueldo_cada", "atiende_citas", "reparte", "servicios",
+        fields = ["nombre", "telefono", "usuario", "color", "comision", "sueldo", "sueldo_cada", "pago_entrega", "atiende_citas", "reparte", "servicios",
                   "orden", "activo"]
-        widgets = {"sueldo": forms.NumberInput(attrs={"step": "0.10", "min": "0", "inputmode": "decimal"}), "servicios": forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}), "color": forms.RadioSelect,
+        widgets = {"sueldo": forms.NumberInput(attrs={"step": "0.10", "min": "0", "inputmode": "decimal"}),
+                   "pago_entrega": forms.NumberInput(attrs={"step": "0.10", "min": "0", "inputmode": "decimal", "placeholder": "0.00"}), "servicios": forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}), "color": forms.RadioSelect,
                    "telefono": forms.TextInput(attrs={"type": "tel", "inputmode": "tel"})}
 
     def __init__(self, *args, modulos=(), comisiones=False, pagos=False, **kwargs):
@@ -43,9 +44,17 @@ class PersonaForm(forms.ModelForm):
             del self.fields["sueldo_cada"]
         else:
             self.fields["sueldo"].required = self.fields["sueldo_cada"].required = False
+        if not pagos or "delivery" not in modulos:
+            del self.fields["pago_entrega"]
+        else:
+            self.fields["pago_entrega"].required = False
+            self.fields["pago_entrega"].help_text = ""
 
     def clean_sueldo(self):
         return self.cleaned_data.get("sueldo") or Decimal("0")
+
+    def clean_pago_entrega(self):
+        return self.cleaned_data.get("pago_entrega") or Decimal("0")
 
     def clean_sueldo_cada(self):
         return self.cleaned_data.get("sueldo_cada") or "MES"

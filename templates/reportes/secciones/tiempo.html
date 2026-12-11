@@ -21,3 +21,11 @@
     </ul>
   </div></div>
 </div>
+{% if ingresos_hora %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-door-open me-1"></i> Ingresos de socios por hora</h3></div>
+  <div class="card-body"><div class="vbarras {% if ingresos_hora|length > 12 %}muchas{% endif %}">
+    {% for f in ingresos_hora %}<div class="col-b" title="{{ f.etiqueta }}: {{ f.n }} ingresos ({{ f.promedio }} por día)"><div class="b" style="height: {{ f.pct|stringformat:'.1f' }}%"><span class="v">{{ f.n }}</span></div><div class="e">{{ f.etiqueta|slice:":2" }}h</div></div>{% endfor %}
+  </div></div>
+</div>
+{% endif %}

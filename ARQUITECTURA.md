@@ -385,6 +385,17 @@ Las demás apps del negocio (ventas, caja, clientes, etc.) se crean como apps nu
 - **Fichas sin pisar** (`core.forms.SinPisar`, en `ProductoForm`, `ClienteForm` y `ProveedorForm`): campo oculto `huella_ficha` con los valores guardados al abrir el formulario; si al guardar la ficha cambió en la base, error con los campos cambiados y la huella nueva (un segundo Guardar confirma). Sin el campo no revisa nada. En plantillas que dibujan campo por campo hay que poner `{{ form.huella_ficha }}` y mostrar `non_field_errors`.
 - `templates/pdf/base.html`: «Descargar PDF» conserva los parámetros de la página (`{% querystring pdf=1 %}`).
 
+
+## Menú, precios de adicionales, pantallas y repartidores (lote 1, 11/12)
+
+- **Menú lateral:** Productos (Catálogo, Categorías, Opciones al pedir, Precios) e **Inventario** (Toma de inventario, Movimientos de stock, Sin movimiento, Vencimientos, Almacenes) son grupos aparte. Qué páginas son de cada uno se decide en `templates/partials/sidebar.html` con el filtro `|en:"a,b,c"` (`core/templatetags/sis.py`). Una pantalla nueva de inventario o de precios se agrega a esas listas.
+- **Precios** = `productos:cambiar_precios` con pestañas (`templates/productos/_precios_tabs.html`: Cambiar precios, Promociones, Listas de precios; solo si hay más de una). **Adicionales en bloque:** `precios_bloque` con `r["de"] == "ad"` trabaja sobre `Opcion` con precio (`adicionales()`), solo % o soles; `CambioPreciosItem.opcion` para deshacer.
+- **Barras fijas en el celular:** `.barra-fija` (barra propia con `fixed-bottom`) y `.barra-fija-movil` (el `card-footer` de un formulario queda fijo abajo solo en el celular), en `static/css/app.css`. Vender y la mesa usan `.barra-fija`; Agendar cita y Tomar reserva, `.barra-fija-movil`.
+- **Promo en la mesa:** `mesas.views._promo_de` usa `mesas.servicios.cotizar` (lo mismo que se cobrará).
+- **«¿Quién lo atendió?» en servicios directos:** sin la función `atendio` y con `servicios`, Vender muestra «Atendió» solo si el carrito tiene un servicio (`ATENDIO_SERVICIO`), con las personas que atienden citas; `registrar` guarda `atendio_persona` si la venta tiene un servicio. El reporte de Personal cuenta «Atendió» también con `servicios`.
+- **Pago por entrega:** `Persona.pago_entrega`; `personal.pagos.entregas_por_persona` cuenta los delivery `ENTREGADO` por `entregado_en`. Le toca = sueldo + comisión + entregas × pago.
+- **Ingresos de socios por hora:** `reportes.servicios.ingresos_por_hora` (`Asistencia`), en Días y horas cuando hay Cobranzas y Control de ingreso.
+
 ## Rubros
 
 `core.models.Rubro` guarda el tipo de negocio (tienda, restaurante, ropa, librería/útiles, peluquería, academia/gimnasio, panadería/pastelería, taller/servicio técnico/lavandería, otro). Se elige en Datos del negocio y sirve para ajustar textos y opciones por rubro (mesas en restaurante, tallas y colores en ropa, servicios y citas en peluquería) sin hacer un sistema distinto para cada uno.

@@ -21,8 +21,7 @@
   .linea .cant { width: 4.2rem; text-align: center; }
   .linea .precio { width: 5.5rem; }
   .total-grande { font-size: 2rem; font-weight: 800; line-height: 1; }
-  .barra-movil { box-shadow: 0 -.25rem 1rem rgba(0,0,0,.12); padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
-  @media (max-width: 991.98px) { .carrito-scroll { max-height: none; } .app-content { padding-bottom: 5rem; } }
+  @media (max-width: 991.98px) { .carrito-scroll { max-height: none; } }
 </style>
 {% endblock %}
 
@@ -83,7 +82,7 @@
           <input type="number" id="descuento" class="form-control form-control-sm ms-auto text-end" style="width: 6.5rem" min="0" step="0.10" inputmode="decimal" placeholder="0.00"></div>
         {% endif %}
         {% if personas_atienden %}
-        <div class="d-flex align-items-center small mb-2 gap-2"><label for="atendio" class="mb-0 text-nowrap"><i class="bi bi-person-badge"></i> Atendió</label>
+        <div class="d-flex align-items-center small mb-2 gap-2 {% if atendio_servicio %}d-none{% endif %}" id="fila-atendio"><label for="atendio" class="mb-0 text-nowrap"><i class="bi bi-person-badge"></i> Atendió</label>
           <select id="atendio" class="form-select form-select-sm ms-auto" style="max-width: 12rem">
             <option value="">—</option>{% for p in personas_atienden %}<option value="{{ p.pk }}">{{ p.nombre }}</option>{% endfor %}
           </select></div>
@@ -98,7 +97,7 @@
 </div>
 
 {# ---------- Barra inferior en el celular ---------- #}
-<div class="d-lg-none fixed-bottom bg-body border-top barra-movil px-3 pt-2 no-print">
+<div class="d-lg-none fixed-bottom bg-body border-top barra-fija px-3 pt-2 no-print">
   <div class="d-flex align-items-center gap-2">
     <a href="#panel-carrito" class="text-body text-decoration-none"><i class="bi bi-cart3"></i> <span id="n-items-m">0</span> · <strong class="fs-5" id="total-m">S/ 0.00</strong></a>
     {% if con_delivery %}<button type="button" class="btn btn-outline-primary ms-auto" id="btn-delivery-m" disabled aria-label="Enviar por delivery"><i class="bi bi-scooter"></i></button>{% endif %}
@@ -145,6 +144,7 @@
   var URL_REGISTRAR = "{% url 'ventas:registrar' %}";
   var GUARDADO = "pos_carrito_{{ user.pk }}";
   var PEDIDO_CAJA = {{ pedido_caja|yesno:"true,false" }};  // «Vendedor envía a caja»
+  var ATENDIO_SERVICIO = {{ atendio_servicio|yesno:"true,false" }};  // «¿Quién lo atendió?» solo al cobrar un servicio
   var URL_ENVIAR = "{% url 'ventas:enviar_caja' %}", URL_PEDIDOS = "{% url 'ventas:pedidos_caja' %}";
 
   var $ = function (id) { return document.getElementById(id); };
@@ -299,6 +299,8 @@
     $("n-items").textContent = n;
     $("n-items-m").textContent = n;
     $("btn-cobrar").disabled = $("btn-cobrar-m").disabled = !n;
+    if (ATENDIO_SERVICIO && $("fila-atendio"))  // sin «Quién atendió»: se pregunta solo si hay un servicio en la venta
+      $("fila-atendio").classList.toggle("d-none", !carrito.some(function (l) { return porVariante[l.vid] && porVariante[l.vid].p.s; }));
     if ($("btn-enviar")) $("btn-enviar").disabled = $("btn-enviar-m").disabled = !n;
     if ($("btn-delivery")) $("btn-delivery").disabled = $("btn-delivery-m").disabled = !n;
   }

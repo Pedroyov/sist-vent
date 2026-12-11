@@ -538,11 +538,13 @@ class CambioPrecios(models.Model):
 
 
 class CambioPreciosItem(models.Model):
-    """Un precio que cambió: del producto o de una variante con precio propio."""
+    """Un precio que cambió: del producto, de una variante con precio propio o de un adicional (opción con precio)."""
 
     cambio = models.ForeignKey(CambioPrecios, on_delete=models.CASCADE, related_name="items")
-    producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name="+")
+    producto = models.ForeignKey(Producto, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
     variante = models.ForeignKey(Variante, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    opcion = models.ForeignKey(Opcion, on_delete=models.CASCADE, null=True, blank=True, related_name="+",
+                               help_text="Un adicional (extra queso…) en vez de un producto.")
     antes = models.DecimalField(max_digits=10, decimal_places=2)
     despues = models.DecimalField(max_digits=10, decimal_places=2)
 

@@ -1,11 +1,27 @@
 {% extends "base.html" %}
 {% load sis %}
-{% block title %}Cambiar precios{% endblock %}
-{% block page_title %}Cambiar precios{% endblock %}
-{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">{{ T.productos }}</a></li><li class="breadcrumb-item active">Cambiar precios</li>{% endblock %}
+{% block title %}Precios{% endblock %}
+{% block page_title %}Precios{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">{{ T.productos }}</a></li><li class="breadcrumb-item active">Precios</li>{% endblock %}
 {% block content %}
-<form method="get" class="card mb-3">
+{% include "productos/_precios_tabs.html" %}
+{% if hay_adicionales %}
+<div class="btn-group btn-group-sm mb-3" role="group" aria-label="Qué precios">
+  <a href="?" class="btn btn-outline-secondary {% if r.de != 'ad' %}active{% endif %}">Productos</a>
+  <a href="?de=ad" class="btn btn-outline-secondary {% if r.de == 'ad' %}active{% endif %}">Adicionales</a>
+</div>
+{% endif %}
+<form method="get" class="card mb-3">{% if r.de == "ad" %}<input type="hidden" name="de" value="ad">{% endif %}
   <div class="card-body">
+    {% if r.de == "ad" %}
+    <div class="fw-semibold mb-2">1. ¿Qué adicionales?</div>
+    <div class="row g-2 mb-3">
+      <div class="col-12 col-md-5"><select name="grupo" class="form-select" aria-label="Grupo">
+        <option value="">Todos los grupos</option>
+        {% for g in grupos %}<option value="{{ g.pk }}" {% if r.grupo == g.pk %}selected{% endif %}>{{ g.nombre }}</option>{% endfor %}</select></div>
+      <div class="col-12 col-md-4"><input type="search" name="q" value="{{ r.q }}" class="form-control" placeholder="Nombre contiene…" aria-label="Nombre"></div>
+    </div>
+    {% else %}
     <div class="fw-semibold mb-2">1. ¿A qué productos?</div>
     <div class="row g-2 mb-3">
       <div class="col-12 col-md-4"><select name="cat" class="form-select" aria-label="Categoría">
@@ -18,6 +34,7 @@
       <div class="col-5 col-md-2"><select name="tipo" class="form-select" aria-label="Tipo">
         <option value="">Todo</option><option value="P" {% if r.tipo == "P" %}selected{% endif %}>Productos</option><option value="S" {% if r.tipo == "S" %}selected{% endif %}>Servicios</option></select></div>
     </div>
+    {% endif %}
     <div class="fw-semibold mb-2">2. ¿Cómo?</div>
     <div class="row g-2 align-items-center">
       <div class="col-12 col-md-4"><select name="modo" id="cp-modo" class="form-select" aria-label="Cómo cambiar">
@@ -28,7 +45,7 @@
         {% for v, t in redondeos %}<option value="{{ v }}" {% if r.red == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
       <div class="col-12 col-md-2 d-grid"><button class="btn btn-primary"><i class="bi bi-eye me-1"></i>Ver cómo queda</button></div>
     </div>
-    <div class="form-text">Para bajar, escribe el número con signo menos (−5). El redondeo es hacia arriba. Para una rebaja por unos días, mejor usa una promoción: vuelve sola al precio normal.</div>
+    <div class="form-text">Para bajar, escribe el número con signo menos (−5). El redondeo es hacia arriba.</div>
   </div>
 </form>
 
@@ -38,6 +55,7 @@
   <input type="hidden" name="modo" value="{{ r.modo }}"><input type="hidden" name="valor" value="{{ r.valor }}">
   <input type="hidden" name="red" value="{{ r.red }}"><input type="hidden" name="cat" value="{{ r.cat|default:'' }}">
   <input type="hidden" name="prov" value="{{ r.prov|default:'' }}"><input type="hidden" name="q" value="{{ r.q }}"><input type="hidden" name="tipo" value="{{ r.tipo }}">
+  <input type="hidden" name="de" value="{{ r.de }}"><input type="hidden" name="grupo" value="{{ r.grupo|default:'' }}">
   <div class="card-header d-flex align-items-center gap-2">
     <h3 class="card-title mb-0">3. Así quedaría <span class="badge text-bg-secondary">{{ filas|length }}</span></h3>
     <label class="ms-auto small"><input type="checkbox" class="form-check-input me-1" id="cp-todos" checked>Todos</label>

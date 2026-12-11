@@ -34,12 +34,13 @@
       <div class="d-flex flex-wrap align-items-center gap-2">
         <span class="agenda-punto" style="background: {{ p.color }}"></span><strong>{{ p.nombre }}</strong>
         {% if p.sueldo %}<span class="small text-body-secondary">{{ p.sueldo|soles }} {{ p.get_sueldo_cada_display|lower }}</span>{% endif %}
+        {% if p.pago_entrega %}<span class="small text-body-secondary">{{ p.pago_entrega|soles }} por entrega</span>{% endif %}
         <span class="ms-auto fw-bold {% if f.falta > 0 %}text-success{% elif f.falta < 0 %}text-warning-emphasis{% endif %}">
           {% if f.falta > 0 %}Falta {{ f.falta|soles }}{% elif f.falta < 0 %}Pagado de más {{ f.falta|soles|cut:"-" }}{% else %}<i class="bi bi-check-circle"></i> Al día{% endif %}</span>
       </div>
       <div class="small text-body-secondary mt-1">
-        {% if f.sueldo %}Sueldo {{ f.sueldo|soles }}{% endif %}{% if f.sueldo and f.comision %} + {% endif %}{% if f.comision %}comisión {{ f.comision|soles }}{% endif %}
-        {% if f.sueldo or f.comision %} = <strong>{{ f.toca|soles }}</strong> · {% endif %}pagado {{ f.pagado|soles }}{% if f.pagos %}
+        {% if f.sueldo %}Sueldo {{ f.sueldo|soles }}{% endif %}{% if f.sueldo and f.comision %} + {% endif %}{% if f.comision %}comisión {{ f.comision|soles }}{% endif %}{% if f.por_entregas %}{% if f.sueldo or f.comision %} + {% endif %}{{ f.entregas }} entrega{{ f.entregas|pluralize }} {{ f.por_entregas|soles }}{% endif %}
+        {% if f.sueldo or f.comision or f.por_entregas %} = <strong>{{ f.toca|soles }}</strong> · {% endif %}pagado {{ f.pagado|soles }}{% if f.pagos %}
         {% if fuera %}(<a href="{% url 'caja:gastos' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&motivo=PER&persona={{ p.pk }}">{{ f.pagos }} pago{{ f.pagos|pluralize }}</a>){% else %}({{ f.pagos }} pago{{ f.pagos|pluralize }}){% endif %}{% endif %}
       </div>
       <div class="d-flex flex-wrap gap-2 mt-2">

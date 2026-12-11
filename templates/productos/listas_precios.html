@@ -3,10 +3,11 @@
 {% block title %}Listas de precios{% endblock %}
 {% block page_title %}Listas de precios{% endblock %}
 {% block breadcrumb %}
-  <li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">Productos</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">{{ T.productos }}</a></li>
   <li class="breadcrumb-item active">Listas de precios</li>
 {% endblock %}
 {% block content %}
+{% include "productos/_precios_tabs.html" %}
 <div class="row">
   <div class="col-lg-7">
     <div class="card mb-4">

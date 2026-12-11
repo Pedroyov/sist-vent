@@ -110,3 +110,9 @@ def index(lista, i):
         return lista[int(i)]
     except (IndexError, TypeError, ValueError):
         return ""
+
+
+@register.filter
+def en(valor, lista):
+    """{% if url|en:"kardex,tomas" %}: ¿el valor está en esa lista separada por comas?"""
+    return str(valor) in lista.split(",")

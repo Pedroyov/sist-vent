@@ -27,6 +27,9 @@ class Persona(models.Model):
                                  help_text="Lo que se le paga aparte de la comisión. 0 si solo gana comisión.")
     sueldo_cada = models.CharField("se paga", max_length=3, default="MES",
                                    choices=[("SEM", "Por semana"), ("QUI", "Por quincena"), ("MES", "Por mes")])
+    pago_entrega = models.DecimalField("pago por entrega", max_digits=8, decimal_places=2, default=Decimal("0"),
+                                       validators=[MinValueValidator(Decimal("0"))],
+                                       help_text="Repartidores: lo que se le paga por cada pedido entregado (además del sueldo, si tiene).")
     # Qué hace (cada módulo muestra solo lo suyo)
     atiende_citas = models.BooleanField("atiende citas", default=True, help_text="Sale en la agenda de citas (estilista, barbero, terapeuta).")
     reparte = models.BooleanField("reparte delivery", default=False, help_text="Sale en la lista de repartidores.")

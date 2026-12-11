@@ -43,7 +43,7 @@
 </tr>
 <tr class="odd">
 <td>Gestión</td>
-<td>Ventas, Comprobantes (o Boletas por hacer), Clientes, Productos, Reportes, Conciliar Yape y bancos</td>
+<td>Ventas, Comprobantes (o Boletas por hacer), Clientes, <strong>Productos</strong> (Catálogo, Categorías, Opciones al pedir, Precios), <strong>Inventario</strong> (Toma de inventario, Movimientos de stock, Sin movimiento, Vencimientos, Almacenes), Reportes, Conciliar Yape y bancos</td>
 <td>Cajero, administración</td>
 </tr>
 <tr class="even">
@@ -67,8 +67,15 @@
 <figure>
 <img src="/static/manual/capturas/113_menu_lateral_grupos.jpg" width="250" height="1400" loading="lazy" alt="" /><figcaption>El menú lateral con sus grupos.</figcaption>
 </figure>
+<figure>
+<img src="/static/manual/capturas/185_menu.jpg" width="500" height="2600" loading="lazy" alt="" /><figcaption>Productos e Inventario por separado: cada uno con lo suyo.</figcaption>
+</figure>
 <p>Si una opción no aparece, es porque tu rol no tiene ese permiso o porque ese módulo no está activado para el negocio.</p>
 <p>La <strong>casita</strong> de arriba a la izquierda te lleva al <strong>Inicio</strong> desde cualquier pantalla, también en el celular.</p>
+<p>En el celular, en las pantallas largas (Vender, la mesa, Agendar cita, Tomar reserva, una compra…) los botones principales quedan <strong>fijos abajo</strong>: no hace falta bajar hasta el final para Guardar o Cobrar.</p>
+<figure>
+<img src="/static/manual/capturas/188_agendar_barra.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Agendar cita en el celular: Cancelar y Agendar siempre a la vista.</figcaption>
+</figure>
 <section id="el-botón-para-qué-sirve-esta-pantalla" class="level3">
 <h3>El botón «?»: para qué sirve esta pantalla</h3>
 <p>Junto al título de casi todas las pantallas hay un botón <strong>?</strong>. Al tocarlo se abre un panel con:</p>
@@ -922,7 +929,7 @@
 <ul>
 <li><strong>Comisión (%)</strong>: si está encendida la función Comisiones (3.5).</li>
 <li><strong>Sueldo</strong> y <strong>cada cuánto</strong> (semana, quincena o mes): si está encendida la función Pagos al personal (6.8).</li>
-<li><strong>Reparte delivery</strong>: si usa Delivery. Sale en la lista de repartidores al despachar (11.3).</li>
+<li><strong>Reparte delivery</strong>: si usa Delivery. Sale en la lista de repartidores al despachar (11.3). Con Pagos al personal, al marcarlo aparece <strong>Pago por entrega</strong> (6.8).</li>
 <li><strong>Atiende citas</strong>, <strong>Servicios que hace</strong> y <strong>Horario de la semana</strong>: si usa Citas (capítulo 17).</li>
 </ul></li>
 <li>Pulsa <strong>Guardar</strong>. Para quien deja de trabajar, desmarca <strong>Activo</strong>: su historial se conserva.</li>
@@ -1073,7 +1080,7 @@
 </tr>
 </tbody>
 </table></div>
-<p>Las ventas restan solas y las anulaciones devuelven. <strong>Productos → Movimientos de stock</strong> muestra todo con fecha y usuario (kardex), y se puede filtrar por producto y fechas. Para <strong>un solo producto en hoja A4</strong> (por ejemplo, para revisar una diferencia o mostrarla al contador), en su ficha pulsa <strong>Kardex A4</strong>: sale el saldo inicial, cada entrada y salida con su saldo y los totales del periodo; abajo se cambian las fechas.</p>
+<p>Las ventas restan solas y las anulaciones devuelven. <strong>Inventario → Movimientos de stock</strong> muestra todo con fecha y usuario (kardex), y se puede filtrar por producto y fechas. Para <strong>un solo producto en hoja A4</strong> (por ejemplo, para revisar una diferencia o mostrarla al contador), en su ficha pulsa <strong>Kardex A4</strong>: sale el saldo inicial, cada entrada y salida con su saldo y los totales del periodo; abajo se cambian las fechas.</p>
 <figure>
 <img src="/static/manual/capturas/182_kardex_a4.jpg" width="760" height="929" loading="lazy" alt="" /><figcaption>Kardex de un producto en hoja A4.</figcaption>
 </figure>
@@ -1294,7 +1301,7 @@
 </section>
 <section id="s-4-14" class="level2">
 <h2>4.14 Cambiar precios en bloque</h2>
-<p><strong>Productos → Cambiar precios</strong> (quien puede editar productos). Sirve para subir o bajar muchos precios a la vez: «todas las bebidas +10 %», «lo que le compro a Backus +S/ 0.50», «que todo gane 40 % sobre su costo».</p>
+<p><strong>Productos → Precios</strong> (quien puede editar productos). Arriba están las pestañas <strong>Cambiar precios</strong>, <strong>Promociones</strong> (4.12) y <strong>Listas de precios</strong> (4.11), estas dos solo si el negocio las usa. Sirve para subir o bajar muchos precios a la vez: «todas las bebidas +10 %», «lo que le compro a Backus +S/ 0.50», «que todo gane 40 % sobre su costo».</p>
 <ol type="1">
 <li><strong>¿A qué productos?</strong> Una categoría o todas, lo que le compras a un proveedor (con el módulo Compras), los que tienen una palabra en el nombre, o solo productos o solo servicios.</li>
 <li><strong>¿Cómo?</strong>
@@ -1312,6 +1319,10 @@
 <p>Cambia también las variantes que tienen precio propio (Personal, Mediano, Familiar). La carta digital y las listas de precios se actualizan solas.</p>
 <p><strong>Si te equivocaste:</strong> abajo están los <strong>últimos cambios en bloque</strong> con <strong>Deshacer</strong>. Los precios vuelven a como estaban, salvo los que alguien cambió después (esos se dejan). Todo queda en la bitácora.</p>
 <p>Para una rebaja de unos días (liquidación, campaña) es mejor una <strong>promoción</strong> (4.12): vuelve sola al precio normal.</p>
+<p><strong>Adicionales</strong> (extra queso, porción de papas, huevo frito): si hay opciones que se cobran aparte (4.5), arriba aparece <strong>Productos | Adicionales</strong>. En <strong>Adicionales</strong> se elige un grupo o todos y se suben o bajan con un % o con soles, igual que los productos: se ve cómo quedan, se aplica y se puede deshacer.</p>
+<figure>
+<img src="/static/manual/capturas/186_precios_adicionales.jpg" width="760" height="2874" loading="lazy" alt="" /><figcaption>Cambiar el precio de los adicionales en bloque.</figcaption>
+</figure>
 </section>
 <section id="s-4-15" class="level2">
 <h2>4.15 Etiquetas con código de barras</h2>
@@ -1341,7 +1352,7 @@
 <figure>
 <img src="/static/manual/capturas/153_lotes_producto.jpg" width="700" height="264" loading="lazy" alt="" /><figcaption>Los lotes en la ficha del producto.</figcaption>
 </figure>
-<p><strong>Productos → Vencimientos</strong> muestra los lotes <strong>vencidos</strong> y los que vencen en los próximos 15, 30, 60 o 90 días. En el <strong>Inicio</strong> sale el aviso cuando hay algo vencido o por vencer en 15 días.</p>
+<p><strong>Inventario → Vencimientos</strong> muestra los lotes <strong>vencidos</strong> y los que vencen en los próximos 15, 30, 60 o 90 días. En el <strong>Inicio</strong> sale el aviso cuando hay algo vencido o por vencer en 15 días.</p>
 <figure>
 <img src="/static/manual/capturas/152_vencimientos.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Vencimientos: lo vencido y lo que vence pronto.</figcaption>
 </figure>
@@ -1351,7 +1362,7 @@
 <h2>4.17 Almacenes y ubicaciones</h2>
 <p>Para saber <strong>dónde está</strong> cada producto: en qué almacén (Tienda, Depósito, Bodega de atrás) y en qué sección (Estante 3, Pasillo A, Vitrina). Sirve en librerías, ferreterías, farmacias y tiendas con mucho surtido. Se enciende en <strong>Datos del negocio → Funciones → Almacenes y ubicaciones</strong>.</p>
 <ol type="1">
-<li>Entra a <strong>Productos → Almacenes</strong>. Escribe el nombre del almacén y pulsa <strong>Agregar</strong>.</li>
+<li>Entra a <strong>Inventario → Almacenes</strong>. Escribe el nombre del almacén y pulsa <strong>Agregar</strong>.</li>
 <li>En cada almacén, escribe sus secciones y pulsa <strong>+ Sección</strong>. Si el almacén no tiene secciones, se usa tal cual («sin sección»).</li>
 <li>En cada producto (Editar), en <strong>Dónde está</strong>, marca todos los lugares donde lo tienes. Un producto puede estar en varios.</li>
 </ol>
@@ -1373,7 +1384,7 @@
 </section>
 <section id="s-4-18" class="level2">
 <h2>4.18 Toma de inventario</h2>
-<p>Para <strong>contar muchos productos a la vez, entre varias personas</strong>, y ajustar el stock de una sola vez (en lugar de corregir producto por producto con «Conteo», 4.4). Está en <strong>Productos → Toma de inventario</strong>.</p>
+<p>Para <strong>contar muchos productos a la vez, entre varias personas</strong>, y ajustar el stock de una sola vez (en lugar de corregir producto por producto con «Conteo», 4.4). Está en <strong>Inventario → Toma de inventario</strong>.</p>
 <p><strong>Abrir la toma</strong> (Administración o quien puede ajustar stock): escribe un nombre («Inventario de diciembre»), elige <strong>qué se cuenta</strong> (todo o una categoría) y, si usas almacenes (4.17), <strong>dónde</strong> (un almacén entero o una sección). Pulsa <strong>Abrir toma</strong>.</p>
 <figure>
 <img src="/static/manual/capturas/177_tomas.jpg" width="760" height="1672" loading="lazy" alt="" /><figcaption>Toma de inventario: las tomas abiertas y el formulario para abrir otra.</figcaption>
@@ -1413,7 +1424,7 @@
 </section>
 <section id="s-4-19" class="level2">
 <h2>4.19 Productos sin movimiento</h2>
-<p><strong>Productos → Sin movimiento</strong> muestra lo que <strong>tiene stock y no se vende</strong> hace 30, 60, 90 o 180 días: su última venta (o «Nunca se vendió») y cuántos días van. Con permiso de costos, cuánto <strong>dinero hay parado</strong> en cada uno y en total. Lo que llegó hace poco no aparece, aunque todavía no se haya vendido.</p>
+<p><strong>Inventario → Sin movimiento</strong> muestra lo que <strong>tiene stock y no se vende</strong> hace 30, 60, 90 o 180 días: su última venta (o «Nunca se vendió») y cuántos días van. Con permiso de costos, cuánto <strong>dinero hay parado</strong> en cada uno y en total. Lo que llegó hace poco no aparece, aunque todavía no se haya vendido.</p>
 <figure>
 <img src="/static/manual/capturas/181_sin_movimiento.jpg" width="760" height="1884" loading="lazy" alt="" /><figcaption>Productos sin movimiento y el dinero parado.</figcaption>
 </figure>
@@ -1619,11 +1630,10 @@
 <img src="/static/manual/capturas/84_pagos_personal.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Pagos al personal: le toca, ya pagado y falta, por persona.</figcaption>
 </figure>
 <ul>
-<li><strong>Le toca</strong> = el sueldo del periodo contado día por día (si eliges media quincena, toca la mitad) más su comisión, si el negocio paga comisiones (14.1).</li>
-<li><strong>Pagar de mi caja</strong> abre la salida de dinero de tu caja ya lista para esa persona; <strong>Pagó fuera de caja</strong> la registra como gasto fuera de caja (transferencia, Yape).</li>
-<li>Los adelantos se registran igual: el sistema los descuenta de lo que falta.</li>
-<li>Con la función encendida, toda salida «Pago o adelanto a personal» pide <strong>a quién</strong> se le paga.</li>
+<li><strong>Le toca</strong> = el sueldo del periodo contado día por día (si eliges media quincena, toca la mitad) más su comisión, si el negocio paga comisiones (14.1), más lo que gana <strong>por entrega</strong> si es repartidor.</li>
+<li><strong>Repartidores:</strong> en su ficha de Personal (3.9) se pone el <strong>pago por entrega</strong> (por ejemplo, S/ 3.00). Puede tener solo sueldo, solo pago por entrega o los dos. Cuentan los pedidos de delivery que marcó <strong>Entregado</strong> en el periodo (los «no se pudo entregar» no cuentan). La planilla y la constancia en A4 lo muestran aparte.</li>
 </ul>
+<p><img src="/static/manual/capturas/189_pago_entregas.jpg" width="760" height="2126" loading="lazy" alt="Pagos al personal: un repartidor solo por entregas y otro con sueldo más entregas." /> - <strong>Pagar de mi caja</strong> abre la salida de dinero de tu caja ya lista para esa persona; <strong>Pagó fuera de caja</strong> la registra como gasto fuera de caja (transferencia, Yape). - Los adelantos se registran igual: el sistema los descuenta de lo que falta. - Con la función encendida, toda salida «Pago o adelanto a personal» pide <strong>a quién</strong> se le paga.</p>
 </section>
 <section id="s-6-9" class="level2">
 <h2>6.9 Conciliar Yape, Plin, tarjeta y transferencias con el banco</h2>
@@ -1745,10 +1755,13 @@
 </tr>
 <tr class="even">
 <td>Atendió</td>
-<td>Solo con la función “Quién atendió la venta” (3.5): en la venta, encima del total, se elige qué persona atendió al cliente. Cuenta para su reporte y su comisión</td>
+<td>Con la función “Quién atendió la venta” (3.5): en la venta, encima del total, se elige qué persona atendió al cliente. Sin esa función, aparece solo cuando se cobra un <strong>servicio</strong> sin cita (un corte, un masaje) y ofrece a quienes atienden citas. Cuenta para su reporte y su comisión</td>
 </tr>
 </tbody>
 </table></div>
+<figure>
+<img src="/static/manual/capturas/190_atendio_servicio.jpg" width="589" height="690" loading="lazy" alt="" /><figcaption>Un servicio sin cita: «Atendió» aparece para elegir quién lo hizo.</figcaption>
+</figure>
 <figure>
 <img src="/static/manual/capturas/78_cobro_operacion.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Cobro con Yape y su N° de operación.</figcaption>
 </figure>
@@ -1981,6 +1994,10 @@
 <section id="s-9" class="level1">
 <h1>9. Cobrar mesas (cajero)</h1>
 <p>El cajero cobra desde el mapa de mesas: toca la mesa y pulsa <strong>Cobrar</strong>. Se abre la misma ventana de cobro de 7.2, con el total de la mesa.</p>
+<p>Si a lo pedido le toca una <strong>promoción</strong> (4.12), debajo de <strong>Por cobrar</strong> se ve cuál, cuánto rebaja y cuánto pagan, antes de cobrar: así el mozo puede avisarle al cliente.</p>
+<figure>
+<img src="/static/manual/capturas/187_promo_mesa.jpg" width="760" height="1795" loading="lazy" alt="" /><figcaption>La mesa con la promoción que le toca.</figcaption>
+</figure>
 <figure>
 <img src="/static/manual/capturas/27_cobro_mesa.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Cobrar una mesa desde el celular.</figcaption>
 </figure>
@@ -2456,7 +2473,7 @@
 </tr>
 <tr class="even">
 <td>Días y horas</td>
-<td>Ventas por día (o por mes), día de la semana y horas punta</td>
+<td>Ventas por día (o por mes), día de la semana y horas punta; en gimnasios, los ingresos de socios por hora (15.10)</td>
 </tr>
 <tr class="odd">
 <td>Productos</td>
@@ -2947,6 +2964,10 @@
 <img src="/static/manual/capturas/128_ingreso_socios.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Ingreso de socios: congelado, al día con clases y un pase vencido.</figcaption>
 </figure>
 <p>Se registra <strong>una vez por día</strong>: si vuelve a pasar sale «Ya entró hoy a las 07:10» y no gasta otra clase. Abajo se ve quién entró hoy.</p>
+<p><strong>Horas llenas y vacías:</strong> en <strong>Reportes → Días y horas</strong> sale <strong>Ingresos de socios por hora</strong> del periodo (al pasar el dedo o el mouse, cuántos y el promedio por día). Sirve para los turnos de los instructores o para promociones en las horas flojas.</p>
+<figure>
+<img src="/static/manual/capturas/191_ingresos_hora.jpg" width="760" height="269" loading="lazy" alt="" /><figcaption>Ingresos de socios por hora.</figcaption>
+</figure>
 <p><strong>Carné con QR:</strong> en la cuenta del socio, menú ⋮ del plan → <strong>Carné con QR</strong>. Se imprime en la ticketera o se le muestra en el celular para que le tome foto. El código lleva una firma: nadie puede inventar el de otro.</p>
 <p><strong>Tolerancia:</strong> en Cobranzas → Configuración, <strong>días de tolerancia al entrar</strong> (0 = ninguno). No aplica a pases ni paquetes.</p>
 <p>En la cuenta del socio, cada plan muestra hasta cuándo puede entrar, las clases que le quedan y sus últimos ingresos.</p>

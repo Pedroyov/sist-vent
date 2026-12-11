@@ -79,8 +79,9 @@ AYUDA = {
         "Toca los platos de hoy; los de otros días quedan guardados.",
         "«+ Tipo de menú» para otro precio con sus propios platos (o los mismos de otro tipo).",
         "«Copiar para WhatsApp» copia el menú de todos los tipos, con sus precios."], "5.1"),
-    "productos:cambiar_precios": ("Cambiar precios", "Subir o bajar muchos precios a la vez: por categoría, por proveedor o todos.", [
+    "productos:cambiar_precios": ("Precios", "Subir o bajar muchos precios a la vez: por categoría, por proveedor o todos.", [
         "Elige a qué productos y cómo: un %, soles o un % de ganancia sobre el costo; con redondeo.",
+        "«Adicionales» hace lo mismo con los extras que se cobran aparte (extra queso, papas grandes).",
         "Mira cómo quedaría, desmarca los que no y pulsa Aplicar.",
         "Si te equivocaste, «Deshacer» los vuelve a como estaban."], "4.14"),
     "productos:listas_precios": ("Listas de precios", "Tipos de cliente con sus precios (Mayorista, Revendedor).", [
@@ -305,6 +306,7 @@ AYUDA = {
     "personal:lista": ("Personal", "Las personas que trabajan en el negocio (atiendan citas, cobren comisión o sueldo).", [
         "No es lo mismo que Usuarios: aquí también va quien no entra al sistema."], "3.9"),
     "personal:pagos": ("Pagos al personal", "Cuánto le toca a cada persona en el periodo, cuánto ya se le pagó y cuánto falta.", [
+        "Le toca = sueldo + comisión + lo que gana por entrega (repartidores), según su ficha de Personal.",
         "Paga desde aquí (de tu caja o fuera de caja).",
         "Baja en Excel o imprime."], "6.8"),
 }

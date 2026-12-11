@@ -22,6 +22,7 @@
         {% if form.comision %}{{ form.comision|as_crispy_field }}{% endif %}
         {% if form.sueldo %}<div class="row g-2"><div class="col-7">{{ form.sueldo|as_crispy_field }}</div><div class="col-5">{{ form.sueldo_cada|as_crispy_field }}</div></div>{% endif %}
         {% if form.reparte %}{{ form.reparte|as_crispy_field }}{% endif %}
+        {% if form.pago_entrega %}<div id="bloque-pago-entrega">{{ form.pago_entrega|as_crispy_field }}</div>{% endif %}
         {% if form.atiende_citas %}{{ form.atiende_citas|as_crispy_field }}
         <div id="caja-servicios">
         <label class="form-label">Servicios que hace</label>
@@ -103,5 +104,13 @@ document.querySelectorAll(".fila-dia").forEach(function (tr) {
   function pintar() { horas.forEach(function (h) { h.disabled = !sw.checked; }); tr.classList.toggle("text-body-secondary", !sw.checked); }
   sw.classList.add("form-check-input"); sw.addEventListener("change", pintar); pintar();
 });
+</script>
+<script>
+(function () {  // el pago por entrega solo se ve si la persona reparte
+  var r = document.getElementById("id_reparte"), b = document.getElementById("bloque-pago-entrega");
+  if (!r || !b) return;
+  function ver() { b.classList.toggle("d-none", !r.checked); }
+  r.addEventListener("change", ver); ver();
+})();
 </script>
 {% endblock %}

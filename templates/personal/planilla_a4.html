@@ -7,10 +7,10 @@
 {% block contenido %}
 {% if c.filas %}
 <table class="tabla">
-  <thead><tr><th>Persona</th><th class="r">Sueldo</th>{% if c.con_comision %}<th class="r">Comisión</th>{% endif %}<th class="r">Le toca</th><th class="r">Pagado</th><th class="r">Falta</th><th style="width: 32mm">Firma</th></tr></thead>
-  <tbody>{% for f in c.filas %}<tr><td>{{ f.persona.nombre }}</td><td class="r">{{ f.sueldo|monto }}</td>{% if c.con_comision %}<td class="r">{{ f.comision|monto }}</td>{% endif %}
+  <thead><tr><th>Persona</th><th class="r">Sueldo</th>{% if c.con_comision %}<th class="r">Comisión</th>{% endif %}{% if c.con_entregas %}<th class="r">Entregas</th>{% endif %}<th class="r">Le toca</th><th class="r">Pagado</th><th class="r">Falta</th><th style="width: 32mm">Firma</th></tr></thead>
+  <tbody>{% for f in c.filas %}<tr><td>{{ f.persona.nombre }}</td><td class="r">{{ f.sueldo|monto }}</td>{% if c.con_comision %}<td class="r">{{ f.comision|monto }}</td>{% endif %}{% if c.con_entregas %}<td class="r">{% if f.por_entregas %}{{ f.por_entregas|monto }} ({{ f.entregas }}){% endif %}</td>{% endif %}
     <td class="r">{{ f.toca|monto }}</td><td class="r">{{ f.pagado|monto }}</td><td class="r">{{ f.falta|monto }}</td><td style="height: 11mm"></td></tr>{% endfor %}</tbody>
-  <tfoot><tr class="total"><td>Total</td><td></td>{% if c.con_comision %}<td></td>{% endif %}<td class="r">{{ c.toca|monto }}</td><td class="r">{{ c.pagado|monto }}</td><td class="r">{{ c.falta|monto }}</td><td></td></tr></tfoot>
+  <tfoot><tr class="total"><td>Total</td><td></td>{% if c.con_comision %}<td></td>{% endif %}{% if c.con_entregas %}<td></td>{% endif %}<td class="r">{{ c.toca|monto }}</td><td class="r">{{ c.pagado|monto }}</td><td class="r">{{ c.falta|monto }}</td><td></td></tr></tfoot>
 </table>
 <p class="nota">El sueldo se cuenta por los días del periodo. Los adelantos se descuentan de lo que falta. Este documento es un control interno del negocio.</p>
 {% else %}<p class="nota">Nadie tiene sueldo ni pagos en este periodo.</p>{% endif %}

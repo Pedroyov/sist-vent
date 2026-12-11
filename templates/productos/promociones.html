@@ -3,10 +3,11 @@
 {% block title %}Promociones{% endblock %}
 {% block page_title %}Promociones{% endblock %}
 {% block breadcrumb %}
-  <li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">Productos</a></li>
+  <li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">{{ T.productos }}</a></li>
   <li class="breadcrumb-item active">Promociones</li>
 {% endblock %}
 {% block content %}
+{% include "productos/_precios_tabs.html" %}
 <div class="d-flex mb-3"><a href="{% url 'productos:promocion_nueva' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Nueva promoción</a></div>
 <div class="card mb-3">
   {% if promociones %}

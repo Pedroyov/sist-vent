@@ -88,10 +88,16 @@ def pos(request):
     agregar = [int(x) for x in request.GET.get("agregar", "").split(",") if x.strip().isdigit()][:10]
     citas, citas_texto, n_por_cobrar, atendio_inicial = [], "", 0, None
     personas_atienden = []
-    if Ajustes.cargar().usa_atendio:  # función «Quién atendió»: el cajero elige a la persona del personal
+    ajustes_pos = Ajustes.cargar()
+    # «Quién atendió»: con la función, siempre; sin ella, solo si se cobra un servicio (corte, masaje…) sin cita
+    atendio_servicio = not ajustes_pos.usa_atendio and ajustes_pos.usa_servicios
+    if ajustes_pos.usa_atendio or atendio_servicio:
         from personal.models import Persona
 
-        personas_atienden = list(Persona.objects.filter(activo=True).only("pk", "nombre"))
+        qs_personas = Persona.objects.filter(activo=True)
+        if atendio_servicio:
+            qs_personas = qs_personas.filter(atiende_citas=True)
+        personas_atienden = list(qs_personas.only("pk", "nombre"))
     from core.permisos import modulo_activo
 
     if modulo_activo(request.user, "citas"):
@@ -137,7 +143,7 @@ def pos(request):
         "con_delivery": Ajustes.cargar().delivery_activo and puede(request.user, "delivery.atender"),
         # ?agregar=12,15 → llega con esos productos en la venta (por ejemplo, el servicio de una cita atendida)
         "agregar": agregar, "citas": citas, "citas_texto": citas_texto, "n_por_cobrar": n_por_cobrar,
-        "personas_atienden": personas_atienden, "atendio_inicial": atendio_inicial,
+        "personas_atienden": personas_atienden, "atendio_inicial": atendio_inicial, "atendio_servicio": atendio_servicio,
     })
 
 
@@ -190,7 +196,8 @@ def registrar(request):
                 from core.models import Ajustes
                 from personal.models import Persona
 
-                if Ajustes.cargar().usa_atendio:
+                a = Ajustes.cargar()
+                if a.usa_atendio or a.usa_servicios and venta.items.filter(variante__producto__tipo=Producto.Tipo.SERVICIO).exists():
                     venta.atendio_persona = Persona.objects.filter(pk=entero(datos.get("atendio")), activo=True).first()
                     venta.save(update_fields=["atendio_persona"])
             if entero(datos.get("pedido")):  # nota de pedido de una vendedora: queda cobrada y ella como quien atendió

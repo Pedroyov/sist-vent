@@ -240,6 +240,20 @@ def por_hora(desde, hasta):
     return _con_barras(filas)
 
 
+def ingresos_por_hora(desde, hasta):
+    """Gimnasios (control de ingreso): cuántos socios entraron en cada hora del periodo y el promedio por día."""
+    from cobranzas.models import Asistencia
+
+    datos = dict(Asistencia.objects.filter(**dias("fecha", desde, hasta)).annotate(h=ExtractHour("fecha")).values("h")
+                 .annotate(n=Count("id")).values_list("h", "n"))
+    if not datos:
+        return []
+    n_dias = (hasta - desde).days + 1
+    filas = [{"etiqueta": f"{h:02d}:00", "n": datos.get(h, 0), "promedio": round(datos.get(h, 0) / n_dias, 1)}
+             for h in range(min(datos), max(datos) + 1)]
+    return _con_barras(filas, "n")
+
+
 def por_dia_semana(desde, hasta):
     # ExtractWeekDay: 1 = domingo … 7 = sábado
     datos = {r["d"]: r for r in ventas(desde, hasta).annotate(d=ExtractWeekDay("fecha")).values("d").annotate(total=Sum("total"), n=Count("id"))}

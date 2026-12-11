@@ -155,6 +155,8 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Toma de inventario** – Varias personas cuentan a la vez desde el celular (con lector), se sigue vendiendo mientras tanto; se revisan faltantes y sobrantes al costo y se aplica de una vez, con hoja A4 para firmar
 - [x] **Productos sin movimiento, kardex A4 y margen** – Lo que tiene stock y no se vende (dinero parado), el kardex de un producto en hoja A4 y el margen de cada producto con aviso de los de margen bajo
 - [x] **Fichas sin pisar** – Si dos personas editan el mismo producto, cliente o proveedor, la segunda ve qué cambió antes de guardar
+- [x] **Menú ordenado y pantallas** – Productos e Inventario por separado, Precios con pestañas y precios de adicionales en bloque; botones fijos abajo en el celular; la promo se ve en la mesa; «Atendió» al cobrar un servicio sin cita
+- [x] **Pago por entrega e ingresos por hora** – Repartidores con sueldo, pago por entrega o ambos en Pagos al personal; gimnasios con los ingresos de socios por hora
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

@@ -84,6 +84,10 @@ def _datos(request, solo=None):
     if quiere("tiempo"):
         d["fechas"], d["mensual"] = s.por_fecha(desde, hasta)
         d["horas"], d["semana"] = s.por_hora(desde, hasta), s.por_dia_semana(desde, hasta)
+        from core.models import Ajustes
+
+        if modulo_activo(request.user, "cobranzas") and Ajustes.cargar().usa_ingreso:
+            d["ingresos_hora"] = s.ingresos_por_hora(desde, hasta)
     if quiere("productos") and d["con_productos"]:
         d["productos"], d["categorias"] = s.productos(desde, hasta), s.categorias(desde, hasta)
         d["sin_ventas"], d["opciones"] = s.sin_ventas(desde, hasta), s.opciones(desde, hasta)
@@ -279,6 +283,8 @@ def _hojas_tiempo(d, hoja):
     hoja("Por mes" if d["mensual"] else "Por día", ["Fecha", "Total", "Ventas"], [[f["etiqueta"], f["total"], f["n"]] for f in d["fechas"]])
     hoja("Por hora", ["Hora", "Total", "Ventas"], [[f["etiqueta"], f["total"], f["n"]] for f in d["horas"]])
     hoja("Por día de semana", ["Día", "Total", "Ventas"], [[f["etiqueta"], f["total"], f["n"]] for f in d["semana"]])
+    if d.get("ingresos_hora"):
+        hoja("Ingresos de socios", ["Hora", "Ingresos", "Promedio por día"], [[f["etiqueta"], f["n"], f["promedio"]] for f in d["ingresos_hora"]])
 
 
 def _hojas_productos(d, hoja):

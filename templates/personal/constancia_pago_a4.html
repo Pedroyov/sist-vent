@@ -14,6 +14,7 @@
   <tbody>
     {% if f.sueldo %}<tr><td>Sueldo del periodo</td><td class="r">{{ f.sueldo|monto }}</td></tr>{% endif %}
     {% if f.comision %}<tr><td>Comisión</td><td class="r">{{ f.comision|monto }}</td></tr>{% endif %}
+    {% if f.por_entregas %}<tr><td>{{ f.entregas }} entrega{{ f.entregas|pluralize }} × {{ f.persona.pago_entrega|monto }}</td><td class="r">{{ f.por_entregas|monto }}</td></tr>{% endif %}
   </tbody>
   <tfoot><tr class="total"><td>Le toca</td><td class="r">{{ f.toca|soles }}</td></tr></tfoot>
 </table>

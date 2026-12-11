@@ -11,8 +11,6 @@
   .items .list-group-item { padding-top: .6rem; padding-bottom: .6rem; }
   .items .cant { min-width: 2.2rem; text-align: center; font-weight: 700; }
   .dictar li { font-size: 1.2rem; }
-  .barra-mesa { box-shadow: 0 -.25rem 1rem rgba(0,0,0,.12); padding-bottom: calc(.5rem + env(safe-area-inset-bottom)); }
-  .app-content { padding-bottom: 5.5rem; }
   .chk-dividir { display: none; }
   .dividiendo .chk-dividir { display: inline-block; }
   .sel-dividir { display: none; width: auto; }
@@ -219,6 +217,7 @@
 <div class="d-flex align-items-end mb-3 px-1">
   <span class="fw-semibold">Por cobrar</span><span class="ms-auto total-grande" id="total-mesa">{{ pendiente|soles }}</span>
 </div>
+{% if promo %}<div class="small text-success text-end px-1 mb-3 mt-n2"><i class="bi bi-tag me-1"></i>{{ promo.nombres|join:", " }}: −{{ promo.rebaja|soles }} · pagan <strong>{{ promo.total|soles }}</strong></div>{% endif %}
 {% endif %}
 
 {% if ventas %}
@@ -237,7 +236,7 @@
 
 {# ---------- Barra de acciones ---------- #}
 {% if c.abierta %}
-<div class="fixed-bottom bg-body border-top barra-mesa px-2 pt-2 no-print">
+<div class="fixed-bottom bg-body border-top barra-fija px-2 pt-2 no-print">
   <div class="d-flex gap-2 align-items-center mx-auto" style="max-width: 900px">
     <a href="{% url volver %}" class="btn btn-outline-secondary" aria-label="Volver a la lista"><i class="bi {% if volver == 'mesas:pedidos' %}bi-scooter{% else %}bi-grid-3x3-gap{% endif %}"></i></a>
     {% if pa %}<a href="{% url 'mesas:agregar' c.pk %}" class="btn btn-primary flex-grow-1 text-nowrap"><i class="bi bi-plus-lg me-1"></i>Agregar</a>{% endif %}

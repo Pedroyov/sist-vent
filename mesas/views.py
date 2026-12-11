@@ -184,7 +184,9 @@ def cuenta(request, pk):
     from .servicios import mozos_disponibles
 
     puede_pasar = c.abierta and _puede_pasar(request.user, c)
+    promo = _promo_de(c) if por_enviar or enviados else None
     return render(request, "mesas/cuenta.html", {
+        "promo": promo,
         "puede_pasar": puede_pasar, "mozos": mozos_disponibles() if puede_pasar else [],
         "c": c, "sin_direccion": SIN_DIRECCION, "por_enviar": por_enviar, "enviados": enviados, "pagados": pagados, "anulados": anulados,
         "pendiente": sum((i.subtotal for i in por_enviar + enviados), 0),
@@ -418,6 +420,24 @@ def cambiar_mesa(request, pk):
     datos = _datos_mapa()
     modo = "mudar" if request.GET.get("modo") == "mudar" else "juntar"
     return render(request, "mesas/cambiar.html", {"c": c, "modo": modo, "nueva": request.GET.get("nueva"), **datos})
+
+
+def _promo_de(c):
+    """Si a lo que falta cobrar le toca alguna promoción: {"nombres", "rebaja", "total"} para mostrarla en la mesa."""
+    from productos.promociones import activa
+
+    if not activa():
+        return None
+    from .servicios import cotizar
+
+    try:
+        lineas, total = cotizar(c)
+    except MesaError:
+        return None
+    rebaja = sum((l["promo_desc"] for l in lineas), Decimal("0"))
+    if not rebaja:
+        return None
+    return {"nombres": list(dict.fromkeys(l["promo"].nombre for l in lineas if l["promo"])), "rebaja": rebaja, "total": total}
 
 
 @permiso_requerido(*COBRAR)

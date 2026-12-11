@@ -1,0 +1,10 @@
+{# Pestañas de Precios: cambiar en bloque, promociones y listas de precios (solo si hay más de una). #}
+{% if NEGOCIO.usa_promociones or NEGOCIO.usa_precios %}
+{% with url=request.resolver_match.url_name %}
+<ul class="nav nav-tabs mb-3 small flex-nowrap overflow-auto text-nowrap">
+  <li class="nav-item"><a class="nav-link {% if url == 'cambiar_precios' %}active{% endif %}" href="{% url 'productos:cambiar_precios' %}">Cambiar precios</a></li>
+  {% if NEGOCIO.usa_promociones %}<li class="nav-item"><a class="nav-link {% if 'promoci' in url %}active{% endif %}" href="{% url 'productos:promociones' %}">Promociones</a></li>{% endif %}
+  {% if NEGOCIO.usa_precios %}<li class="nav-item"><a class="nav-link {% if 'lista' in url %}active{% endif %}" href="{% url 'productos:listas_precios' %}">Listas de precios</a></li>{% endif %}
+</ul>
+{% endwith %}
+{% endif %}

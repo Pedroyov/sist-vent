@@ -7,9 +7,10 @@ from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
-from .models import CambioPrecios, CambioPreciosItem, Producto, Variante
+from .models import CambioPrecios, CambioPreciosItem, Opcion, Producto, Variante
 
 CERO = Decimal("0")
+MODOS_ADICIONALES = ("POR", "MON")  # un adicional no tiene costo propio: no hay margen
 MODOS = (
     ("POR", "Subir o bajar un %"),
     ("MON", "Sumar o restar soles"),
@@ -39,8 +40,12 @@ def leer(datos):
         valor = None
     from core.utils import entero
 
+    de = "ad" if datos.get("de") == "ad" else ""
+    if de and modo not in MODOS_ADICIONALES:
+        modo = "POR"
     return {"modo": modo, "valor": valor, "red": red, "cat": entero(datos.get("cat")), "prov": entero(datos.get("prov")),
-            "q": str(datos.get("q", "")).strip()[:60], "tipo": datos.get("tipo") if datos.get("tipo") in ("P", "S") else ""}
+            "q": str(datos.get("q", "")).strip()[:60], "tipo": datos.get("tipo") if datos.get("tipo") in ("P", "S") else "",
+            "de": de, "grupo": entero(datos.get("grupo"))}
 
 
 def calcular(precio, costo, r):
@@ -76,12 +81,31 @@ def productos(r):
     return qs
 
 
+def adicionales(r=None):
+    """Las opciones que se cobran aparte (extra queso, papas grandes…), de un grupo o de todos."""
+    qs = Opcion.objects.filter(activa=True, precio__gt=0).select_related("grupo").order_by("grupo__nombre", "orden", "id")
+    if r and r.get("grupo"):
+        qs = qs.filter(grupo_id=r["grupo"])
+    for palabra in (r or {}).get("q", "").split():
+        qs = qs.filter(nombre__icontains=palabra)
+    return qs
+
+
 def propuesta(r):
     """Cómo quedarían los precios: [{"clave", "nombre", "categoria", "antes", "despues", "costo", "bajo_costo"}].
-    Una fila por producto y otra por cada variante con precio propio. Lo que no cambia no sale."""
+    Una fila por producto y otra por cada variante con precio propio (o, con r["de"] == "ad", una por adicional).
+    Lo que no cambia no sale."""
     if r["valor"] is None:
         return []
     filas = []
+    if r["de"] == "ad":
+        for o in adicionales(r):
+            despues = calcular(o.precio, None, r)
+            if despues is None or despues == o.precio or despues <= 0:
+                continue
+            filas.append({"clave": f"o{o.pk}", "producto": None, "variante": None, "opcion": o, "nombre": o.nombre, "antes": o.precio,
+                          "despues": despues, "costo": None, "categoria": o.grupo.nombre, "bajo_costo": False})
+        return filas
     for p in productos(r):
         variantes = list(p.variantes.all())
         propias = [v for v in variantes if v.precio is not None]
@@ -94,7 +118,7 @@ def propuesta(r):
             despues = calcular(antes, costo, r)
             if despues is None or despues == antes:
                 continue
-            filas.append({"clave": clave, "producto": prod, "variante": var, "nombre": nombre, "antes": antes, "despues": despues,
+            filas.append({"clave": clave, "producto": prod, "variante": var, "opcion": None, "nombre": nombre, "antes": antes, "despues": despues,
                           "costo": costo, "categoria": prod.categoria.nombre if prod.categoria_id else "Sin categoría",
                           "bajo_costo": costo is not None and despues < costo})
     return filas
@@ -103,7 +127,12 @@ def propuesta(r):
 def describir(r, n):
     reglas = {"POR": f"{'+' if r['valor'] >= 0 else ''}{r['valor']:g} %", "MON": f"{'+' if r['valor'] >= 0 else '−'}S/ {abs(r['valor']):.2f}",
               "MAR": f"{r['valor']:g} % sobre el costo"}
-    partes = [reglas[r["modo"]]]
+    partes = [reglas[r["modo"]]] + (["adicionales"] if r.get("de") == "ad" else [])
+    if r.get("grupo"):
+        from .models import GrupoOpciones
+
+        g = GrupoOpciones.objects.filter(pk=r["grupo"]).first()
+        partes.append(g.nombre if g else "grupo")
     if r["cat"]:
         from .models import Categoria
 
@@ -134,11 +163,14 @@ def aplicar(r, claves, usuario):
         cambio = CambioPrecios.objects.create(usuario=usuario, descripcion=describir(r, len(filas)))
         items = []
         for f in filas:
-            if f["variante"] is None:
+            if f["opcion"] is not None:
+                Opcion.objects.filter(pk=f["opcion"].pk).update(precio=f["despues"])
+            elif f["variante"] is None:
                 Producto.objects.filter(pk=f["producto"].pk).update(precio=f["despues"])
             else:
                 Variante.objects.filter(pk=f["variante"].pk).update(precio=f["despues"])
-            items.append(CambioPreciosItem(cambio=cambio, producto=f["producto"], variante=f["variante"], antes=f["antes"], despues=f["despues"]))
+            items.append(CambioPreciosItem(cambio=cambio, producto=f["producto"], variante=f["variante"], opcion=f["opcion"],
+                                           antes=f["antes"], despues=f["despues"]))
         CambioPreciosItem.objects.bulk_create(items)
         anotar("producto.precios_bloque", f"Cambio de precios en bloque: {cambio.descripcion}", objeto=cambio, usuario=usuario)
     return cambio
@@ -152,12 +184,14 @@ def deshacer(cambio, usuario):
         raise PreciosError("Ese cambio ya se deshizo.")
     vueltos = dejados = 0
     with transaction.atomic():
-        for i in cambio.items.select_related("producto", "variante"):
-            actual = i.variante.precio if i.variante_id else i.producto.precio
+        for i in cambio.items.select_related("producto", "variante", "opcion"):
+            actual = i.opcion.precio if i.opcion_id else i.variante.precio if i.variante_id else i.producto.precio
             if actual != i.despues:
                 dejados += 1
                 continue
-            if i.variante_id:
+            if i.opcion_id:
+                Opcion.objects.filter(pk=i.opcion_id).update(precio=i.antes)
+            elif i.variante_id:
                 Variante.objects.filter(pk=i.variante_id).update(precio=i.antes)
             else:
                 Producto.objects.filter(pk=i.producto_id).update(precio=i.antes)

@@ -1039,17 +1039,22 @@ def cambiar_precios(request):
         try:
             cambio = pb.aplicar(r, request.POST.getlist("sel"), request.user)
             messages.success(request, f"Listo: {cambio.descripcion}. Si te equivocaste, puedes deshacerlo abajo.")
-            return redirect("productos:cambiar_precios")
+            return redirect(reverse("productos:cambiar_precios") + ("?de=ad" if r["de"] == "ad" else ""))
         except pb.PreciosError as e:
             messages.error(request, str(e))
     filas = pb.propuesta(r)
+    hay_adicionales = pb.adicionales().exists()
+    if r["de"] == "ad" and not hay_adicionales:
+        r["de"] = ""
     proveedores = []
     if puede(request.user, "compras.ver"):
         from compras.models import Proveedor
 
         proveedores = Proveedor.objects.filter(activo=True).order_by("nombre")
     return render(request, "productos/cambiar_precios.html", {
-        "r": r, "filas": filas, "modos": [m for m in pb.MODOS if m[0] != "MAR" or ve_costos], "redondeos": pb.REDONDEOS,
+        "r": r, "filas": filas, "redondeos": pb.REDONDEOS, "hay_adicionales": hay_adicionales,
+        "modos": [m for m in pb.MODOS if (m[0] != "MAR" or ve_costos) and (r["de"] != "ad" or m[0] in pb.MODOS_ADICIONALES)],
+        "grupos": GrupoOpciones.objects.filter(opciones__activa=True, opciones__precio__gt=0).distinct().order_by("nombre") if r["de"] == "ad" else [],
         "categorias": Categoria.objects.order_by("orden", "nombre"), "proveedores": proveedores, "ve_costos": ve_costos,
         "n_bajo_costo": sum(1 for f in filas if f["bajo_costo"]),
         "historial": CambioPrecios.objects.select_related("usuario", "deshecho_por")[:8],
