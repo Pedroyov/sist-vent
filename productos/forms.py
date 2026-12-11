@@ -1,10 +1,9 @@
+import re
 from decimal import Decimal
 
 from django import forms
 
 from core.forms import SinPisar
-
-import re
 
 from .models import Area, CERO, Categoria, GrupoOpciones, MovimientoStock, Producto, Variante
 from .rubros import etiquetas_variantes
@@ -33,7 +32,7 @@ class ProductoForm(SinPisar, forms.ModelForm):
     class Meta:
         model = Producto
         fields = ["tipo", "nombre", "categoria", "unidad", "precio", "costo", "maneja_stock", "stock_minimo", "vence", "ubicaciones",
-                  "duracion_min", "descripcion", "imagen", "activo", "en_carta", "grupos", "area"]
+                  "duracion_min", "descripcion", "imagen", "activo", "es_insumo", "en_carta", "grupos", "area"]
         widgets = {
             "tipo": forms.RadioSelect,
             "precio": forms.NumberInput(attrs=DINERO),
@@ -69,6 +68,15 @@ class ProductoForm(SinPisar, forms.ModelForm):
             u.required = False
         else:
             del self.fields["ubicaciones"]
+        ajustes = Ajustes.cargar()
+        if ajustes.usa_recetas and self.instance.pk and self.instance.receta.exists() and "costo" in self.fields:
+            self.fields["costo"].disabled = True  # sale de su receta
+            self.fields["costo"].label = "Costo (de su receta)"
+        if ajustes.usa_recetas or ajustes.usa_produccion or self.instance.es_insumo:
+            self.fields["es_insumo"].help_text = ""
+            self.fields["precio"].required = False  # un insumo no se vende: sin precio es 0
+        else:
+            del self.fields["es_insumo"]
         self.fields["grupos"].queryset = GrupoOpciones.objects.filter(activo=True)
         self.fields["grupos"].label_from_instance = lambda g: f"{g.nombre} ({g.regla.lower()})"
         self.fields["unidad"].required = False
@@ -109,6 +117,13 @@ class ProductoForm(SinPisar, forms.ModelForm):
 
     def clean(self):
         datos = super().clean()
+        if datos.get("precio") is None and "es_insumo" in self.fields:
+            if datos.get("es_insumo"):
+                datos["precio"] = Decimal("0")
+            else:
+                self.add_error("precio", "Escribe el precio de venta.")
+        if datos.get("es_insumo"):
+            datos["en_carta"] = False
         if datos.get("tipo") == Producto.Tipo.SERVICIO:
             datos["maneja_stock"] = False
             datos["stock_inicial"] = None

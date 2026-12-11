@@ -40,4 +40,20 @@
     {% if g.sin_tipo and P.caja_ver %}<div class="card-footer small"><i class="bi bi-lightbulb me-1"></i>Hay gastos sin tipo: <a href="{% url 'caja:gastos' %}?desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}&tipo=0">ponles tipo</a> para saber si son fijos o variables.</div>{% endif %}
   </div></div>
 </div>
+{% if equilibrio %}
+<div class="card mt-3 mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-bullseye me-1"></i> Punto de equilibrio</h3></div>
+  <div class="card-body">
+    {% if equilibrio.alcanza %}
+    <p class="mb-2">Para cubrir los gastos fijos ({{ equilibrio.fijos|soles }}) había que vender <strong>{{ equilibrio.pe|soles }}</strong>{% if equilibrio.dias > 1 %}: <strong>{{ equilibrio.por_dia|soles }} por día</strong>{% endif %}.</p>
+    <div class="progress mb-2" style="height: .6rem" role="progressbar" aria-label="Vendido" aria-valuenow="{{ equilibrio.pct }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar {% if equilibrio.diferencia >= 0 %}bg-success{% else %}bg-warning{% endif %}" style="width: {{ equilibrio.pct }}%"></div></div>
+    <p class="mb-0">Vendiste {{ equilibrio.vendido|soles }}: {% if equilibrio.diferencia >= 0 %}<span class="text-success fw-semibold">pasaste por {{ equilibrio.diferencia|soles }}</span>{% else %}<span class="text-danger fw-semibold">faltaron {{ equilibrio.falta|soles }}</span>{% endif %}.</p>
+    {% else %}
+    <p class="mb-0 text-danger">Con lo que cuesta lo vendido y los gastos variables, no queda nada para los gastos fijos ({{ equilibrio.fijos|soles }}): revisa precios y costos.</p>
+    {% endif %}
+  </div>
+  <div class="card-footer small text-body-secondary">De cada S/ 1.00 vendido quedan S/ {{ equilibrio.por_sol }} para los gastos fijos.</div>
+</div>
+{% endif %}
 {% endwith %}

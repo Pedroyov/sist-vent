@@ -17,7 +17,7 @@ def contenido(excluir=()):
 
     from .models import Categoria, Producto
 
-    productos = (Producto.objects.filter(activo=True, en_carta=True).exclude(tipo=Producto.Tipo.SERVICIO).exclude(pk__in=excluir)
+    productos = (Producto.objects.filter(activo=True, en_carta=True, es_insumo=False).exclude(tipo=Producto.Tipo.SERVICIO).exclude(pk__in=excluir)
                  .filter(Q(categoria__isnull=True) | Q(categoria__activa=True, categoria__en_carta=True))
                  .select_related("categoria").prefetch_related("variantes").order_by("nombre"))
     secciones, por_cat = [], {}

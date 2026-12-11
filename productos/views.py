@@ -56,7 +56,9 @@ def _filtrar(request):
     elif entero(cat):
         productos = productos.filter(categoria_id=entero(cat))
     if tipo in ("P", "S", "C"):
-        productos = productos.filter(tipo=tipo)
+        productos = productos.filter(tipo=tipo, es_insumo=False)
+    elif tipo == "I":
+        productos = productos.filter(es_insumo=True)
     if ub == "sin":  # almacenes y ubicaciones: los que aún no tienen dónde
         productos = productos.filter(ubicaciones__isnull=True)
     elif ub.startswith("a") and entero(ub[1:]):  # todo un almacén
@@ -219,6 +221,8 @@ def producto_form(request, pk=None):
     inicial = {} if producto else valores_iniciales()
     if not producto and entero(request.GET.get("cat")):
         inicial["categoria"] = entero(request.GET.get("cat"))
+    if not producto and request.GET.get("insumo"):
+        inicial.update(es_insumo=True, en_carta=False, maneja_stock=True)
     imagen_antes = producto.imagen.name if producto and producto.imagen else ""
     form = ProductoForm(request.POST or None, request.FILES or None, instance=producto, initial=inicial)
     if not puede(request.user, "productos.costos"):
@@ -241,6 +245,10 @@ def producto_form(request, pk=None):
                 if stock:
                     mover_stock(v, stock, MovimientoStock.Tipo.INICIAL, request.user, "Al crear el producto",
                                 costo_unitario=p.costo)
+            if "costo" in cambio:
+                from .recetas import recalcular_usando
+
+                recalcular_usando([p.pk])  # cambió el costo de un insumo: se recalculan sus recetas
         if p.imagen and p.imagen.name != imagen_antes:
             try:
                 p.procesar_imagen()
@@ -307,7 +315,17 @@ def detalle(request, pk):
         from .models import Lote
 
         lotes = list(Lote.objects.filter(variante__producto=producto, cantidad__gt=0).select_related("variante"))
+    receta = usado_en = None
+    if Ajustes.cargar().usa_recetas and puede(request.user, "productos.costos"):
+        from .recetas import calcular, margen
+
+        if producto.es_insumo:
+            usado_en = list(Producto.objects.filter(receta__insumo=producto).distinct().order_by("nombre"))
+        elif not producto.es_servicio:
+            receta = calcular(producto)
+            receta["margen"] = margen(producto.precio, receta["por_unidad"]) if not receta["faltan"] else None
     return render(request, "productos/detalle.html", {
+        "receta": receta, "usado_en": usado_en,
         "ultima_compra": ultima, "historial": historial, "historial_tipo": "producto", "historial_id": producto.pk, "lotes": lotes,
         "hoy": timezone.localdate(),
         "p": producto,
@@ -338,7 +356,7 @@ def _datos_combo(combo):
         precios = [o.variante.precio_venta for o in g.opciones.all() if o.activa and o.variante_id]
         if precios:
             separado += min(precios)
-    elegibles = (Variante.objects.filter(activa=True, producto__activo=True).exclude(producto__tipo=Producto.Tipo.COMBO)
+    elegibles = (Variante.objects.filter(activa=True, producto__activo=True, producto__es_insumo=False).exclude(producto__tipo=Producto.Tipo.COMBO)
                  .select_related("producto__categoria").order_by("producto__categoria__orden", "producto__categoria__nombre", "producto__nombre", "orden"))
     return {"combo_items": items, "combo_partes": partes, "combo_separado": separado,
             "combo_ahorro": separado - combo.precio if separado > combo.precio else None, "combo_elegibles": elegibles}
@@ -477,10 +495,15 @@ def variante_editar(request, pk):
         from core.bitacora import anotar, cambios_form
 
         with transaction.atomic():
-            for campo, (antes, despues) in cambios_form(form, ["precio", "costo"]).items():
+            cambio = cambios_form(form, ["precio", "costo"])
+            for campo, (antes, despues) in cambio.items():
                 anotar(f"producto.{campo}", f"{v.nombre_completo}: {campo} S/ {antes if antes is not None else '—'} → "
                        f"S/ {despues if despues is not None else '—'}", objeto=v, antes={campo: antes}, despues={campo: despues})
             form.save()
+            if "costo" in cambio:
+                from .recetas import recalcular_usando
+
+                recalcular_usando([v.producto_id])
         messages.success(request, f"Variante «{v.nombre}» guardada.")
         return redirect(reverse("productos:detalle", args=[v.producto_id]) + "#variantes")
     url = reverse("productos:detalle", args=[v.producto_id])
@@ -804,7 +827,7 @@ def agotados(request):
         if not request.htmx:
             return redirect(request.get_full_path())
     q = request.GET.get("q", "").strip()
-    productos = Producto.objects.filter(activo=True).select_related("categoria").order_by("categoria__orden", "categoria__nombre", "nombre")
+    productos = Producto.objects.filter(activo=True, es_insumo=False).select_related("categoria").order_by("categoria__orden", "categoria__nombre", "nombre")
     if q:
         productos = productos.filter(nombre__icontains=q)
     opciones_ = Opcion.objects.filter(activa=True, grupo__activo=True).select_related("grupo").order_by("grupo__orden", "orden")

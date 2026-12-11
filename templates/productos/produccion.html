@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Producción{% endblock %}
+{% block page_title %}Producción{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <form method="get" class="mb-2"><select name="cat" class="form-select form-select-sm" style="max-width: 16rem" onchange="this.form.submit()" aria-label="Categoría">
+      <option value="">Todas las categorías</option>{% for x in categorias %}<option value="{{ x.pk }}" {% if cat == x.pk %}selected{% endif %}>{{ x.nombre }}</option>{% endfor %}</select></form>
+    <form method="post" class="card mb-3">{% csrf_token %}
+      <ul class="list-group list-group-flush">{% for v in variantes %}
+        <li class="list-group-item d-flex align-items-center gap-2 py-1">
+          <label for="c{{ v.pk }}" class="mb-0" style="min-width: 0">{{ v.nombre_completo }}{% if con_receta and not v.n_receta %} <span class="small text-body-tertiary">(sin receta)</span>{% endif %}</label>
+          <input type="number" name="c{{ v.pk }}" id="c{{ v.pk }}" value="{{ v.valor }}" class="form-control form-control-sm ms-auto text-end" style="max-width: 6rem" min="0" step="any" inputmode="decimal" placeholder="0">
+        </li>{% empty %}<li class="list-group-item small text-body-secondary">No hay productos para producir.</li>{% endfor %}</ul>
+      <div class="card-footer barra-fija-movil d-flex gap-2 align-items-center">
+        <input type="text" name="nota" class="form-control form-control-sm d-none d-md-block" placeholder="Nota" maxlength="120" aria-label="Nota">
+        {% if con_receta %}<button name="accion" value="ver" class="btn btn-outline-primary ms-auto text-nowrap"><i class="bi bi-list-check me-1"></i>Ver insumos</button>{% endif %}
+        <button name="accion" value="registrar" class="btn btn-primary text-nowrap {% if not con_receta %}ms-auto{% endif %}"><i class="bi bi-check-lg me-1"></i>Registrar</button>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    {% if vista %}{% with filas=vista.0 total=vista.1 %}
+    <div class="card card-outline card-primary mb-3">
+      <div class="card-header"><h3 class="card-title mb-0">Insumos que se necesitan</h3></div>
+      <ul class="list-group list-group-flush">{% for f in filas %}
+        <li class="list-group-item d-flex align-items-center gap-2"><div style="min-width: 0">{{ f.insumo.nombre }}
+          {% if f.stock is not None %}<div class="small {% if f.stock < f.cantidad %}text-danger{% else %}text-body-secondary{% endif %}">hay {{ f.stock|cantidad }}</div>{% endif %}</div>
+          <span class="ms-auto text-nowrap fw-semibold">{{ f.cantidad|cantidad }} {{ f.insumo.get_unidad_display|lower }}</span></li>
+        {% empty %}<li class="list-group-item small text-body-secondary">Lo elegido no tiene receta.</li>{% endfor %}</ul>
+      {% if ver_costos and filas %}<div class="card-footer d-flex"><span>Costo de los insumos</span><strong class="ms-auto">{{ total|soles }}</strong></div>{% endif %}
+    </div>{% endwith %}{% endif %}
+    <div class="card mb-3">
+      <div class="card-header"><h3 class="card-title mb-0">Últimos 7 días</h3></div>
+      <ul class="list-group list-group-flush">{% for r in recientes %}
+        <li class="list-group-item {% if r.anulada %}text-body-tertiary{% endif %}">
+          <div class="d-flex gap-2"><div style="min-width: 0"><div class="small text-body-secondary">{{ r.fecha|date:"d/m H:i" }} · {{ r.usuario|nombre }}{% if r.anulada %} · <strong>anulada</strong>{% endif %}</div>
+            <div>{% for i in r.items.all %}{{ i.cantidad|cantidad }} {{ i.variante.nombre_completo }}{% if not forloop.last %}, {% endif %}{% endfor %}</div></div>
+            {% if ver_costos and r.costo is not None %}<span class="ms-auto text-nowrap small">{{ r.costo|soles }}</span>{% endif %}</div>
+          {% if not r.anulada %}<details class="mt-1"><summary class="small text-danger">Anular</summary>
+            <form method="post" class="input-group input-group-sm mt-1">{% csrf_token %}<input type="hidden" name="accion" value="anular"><input type="hidden" name="produccion" value="{{ r.pk }}">
+              <input type="text" name="motivo" class="form-control" placeholder="Motivo" required maxlength="200" aria-label="Motivo"><button class="btn btn-outline-danger">Anular</button></form></details>{% endif %}
+        </li>{% empty %}<li class="list-group-item small text-body-secondary">Todavía no se registró producción.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

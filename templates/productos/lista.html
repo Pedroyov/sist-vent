@@ -50,6 +50,7 @@
           <option value="P" {% if f.tipo == "P" %}selected{% endif %}>Solo productos</option>
           {% if NEGOCIO.usa_servicios or f.tipo == "S" %}<option value="S" {% if f.tipo == "S" %}selected{% endif %}>Solo servicios</option>{% endif %}
           {% if NEGOCIO.usa_combos or f.tipo == "C" %}<option value="C" {% if f.tipo == "C" %}selected{% endif %}>Solo combos</option>{% endif %}
+          {% if NEGOCIO.usa_recetas or NEGOCIO.usa_produccion or f.tipo == "I" %}<option value="I" {% if f.tipo == "I" %}selected{% endif %}>Solo insumos</option>{% endif %}
         </select>
       </div>{% endif %}
       {% if almacenes %}<div class="col-6 col-md-3">

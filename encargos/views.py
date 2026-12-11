@@ -77,7 +77,7 @@ def _catalogo():
     """Lo que se puede encargar: productos y servicios activos (no combos con opciones), con su precio."""
     from productos.models import Variante
 
-    vs = (Variante.objects.filter(activa=True, producto__activo=True).select_related("producto")
+    vs = (Variante.objects.filter(activa=True, producto__activo=True, producto__es_insumo=False).select_related("producto")
           .order_by("producto__nombre", "orden"))
     return [{"id": v.pk, "n": v.nombre_completo, "c": v.codigo or "", "p": str(v.precio_venta), "f": v.producto.fraccionable} for v in vs]
 

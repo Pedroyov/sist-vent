@@ -79,6 +79,7 @@
           {{ form.imagen|as_crispy_field }}
           {{ form.descripcion|as_crispy_field }}
           {{ form.activo|as_crispy_field }}
+          {% if form.es_insumo %}{{ form.es_insumo|as_crispy_field }}{% endif %}
           {% if NEGOCIO.carta %}{{ form.en_carta|as_crispy_field }}{% endif %}
         </div>
       </div>

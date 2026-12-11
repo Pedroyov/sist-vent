@@ -145,7 +145,7 @@
         {% endif %}
 
         {# ---------- Hoy: lo que cambia cada día ---------- #}
-        {% if P.productos_agotar and NEGOCIO.usa_agotados or P.productos_menu and NEGOCIO.usa_menu %}
+        {% if P.productos_agotar and NEGOCIO.usa_agotados or P.productos_menu and NEGOCIO.usa_menu or P.productos_stock and NEGOCIO.usa_produccion %}
         <li class="nav-header">HOY</li>
         {% endif %}
         {% if P.productos_menu and NEGOCIO.usa_menu %}
@@ -161,6 +161,14 @@
           <a href="{% url 'productos:agotados' %}" class="nav-link {% if ns == 'productos' and url == 'agotados' %}active{% endif %}">
             <i class="nav-icon bi bi-slash-circle"></i>
             <p>Agotados y porciones</p>
+          </a>
+        </li>
+        {% endif %}
+        {% if P.productos_stock and NEGOCIO.usa_produccion %}
+        <li class="nav-item">
+          <a href="{% url 'productos:produccion' %}" class="nav-link {% if ns == 'productos' and url == 'produccion' %}active{% endif %}">
+            <i class="nav-icon bi bi-basket2"></i>
+            <p>Producción</p>
           </a>
         </li>
         {% endif %}
@@ -201,16 +209,16 @@
           </a>
         </li>
         {% endif %}
-        {% with inv="tomas,toma,toma_revisar,kardex,sin_movimiento,vencimientos,ubicaciones" pre="cambiar_precios,promociones,promocion_nueva,promocion_editar,listas_precios,lista_precios_editar" %}
+        {% with inv="tomas,toma,toma_revisar,kardex,sin_movimiento,vencimientos,ubicaciones,recetas,receta" pre="cambiar_precios,promociones,promocion_nueva,promocion_editar,listas_precios,lista_precios_editar" %}
         {% if P.productos_ver %}
-        <li class="nav-item {% if ns == 'productos' and not url|en:inv and url != 'menu' and url != 'agotados' %}menu-open{% endif %}">
-          <a href="#" class="nav-link {% if ns == 'productos' and not url|en:inv and url != 'menu' and url != 'agotados' %}active{% endif %}">
+        <li class="nav-item {% if ns == 'productos' and not url|en:inv and url != 'menu' and url != 'agotados' and url != 'produccion' %}menu-open{% endif %}">
+          <a href="#" class="nav-link {% if ns == 'productos' and not url|en:inv and url != 'menu' and url != 'agotados' and url != 'produccion' %}active{% endif %}">
             <i class="nav-icon bi bi-box-seam"></i>
             <p>{{ T.productos }} <i class="nav-arrow bi bi-chevron-right"></i></p>
           </a>
           <ul class="nav nav-treeview">
             <li class="nav-item">
-              <a href="{% url 'productos:lista' %}" class="nav-link {% if ns == 'productos' and not url|en:inv and not url|en:pre and url != 'menu' and url != 'agotados' and 'categoria' not in url and 'grupo' not in url and url != 'opciones' %}active{% endif %}">
+              <a href="{% url 'productos:lista' %}" class="nav-link {% if ns == 'productos' and not url|en:inv and not url|en:pre and url != 'menu' and url != 'agotados' and url != 'produccion' and 'categoria' not in url and 'grupo' not in url and url != 'opciones' %}active{% endif %}">
                 <i class="nav-icon bi bi-circle"></i><p>Catálogo</p>
               </a>
             </li>
@@ -233,7 +241,7 @@
             {% endif %}
           </ul>
         </li>
-        {% if P.productos_contar or P.productos_stock or NEGOCIO.usa_lotes or P.productos_editar and NEGOCIO.usa_ubicaciones %}
+        {% if P.productos_contar or P.productos_stock or NEGOCIO.usa_lotes or P.productos_editar and NEGOCIO.usa_ubicaciones or P.productos_costos and NEGOCIO.usa_recetas %}
         <li class="nav-item {% if ns == 'productos' and url|en:inv %}menu-open{% endif %}">
           <a href="#" class="nav-link {% if ns == 'productos' and url|en:inv %}active{% endif %}">
             <i class="nav-icon bi bi-boxes"></i>
@@ -258,6 +266,11 @@
             {% if NEGOCIO.usa_lotes %}<li class="nav-item">
               <a href="{% url 'productos:vencimientos' %}" class="nav-link {% if ns == 'productos' and url == 'vencimientos' %}active{% endif %}">
                 <i class="nav-icon bi bi-circle"></i><p>Vencimientos</p>
+              </a>
+            </li>{% endif %}
+            {% if P.productos_costos and NEGOCIO.usa_recetas %}<li class="nav-item">
+              <a href="{% url 'productos:recetas' %}" class="nav-link {% if ns == 'productos' and 'receta' in url %}active{% endif %}">
+                <i class="nav-icon bi bi-circle"></i><p>Insumos y recetas</p>
               </a>
             </li>{% endif %}
             {% if P.productos_editar and NEGOCIO.usa_ubicaciones %}<li class="nav-item">

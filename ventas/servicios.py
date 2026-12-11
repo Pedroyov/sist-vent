@@ -87,6 +87,8 @@ def armar_lineas(items, desde_pedido=False, cliente_id=None, puede_cambiar_preci
         v = variantes.get(vid)
         if v is None or (not desde_pedido and (not v.activa or not v.producto.activo)):
             raise VentaInvalida("Uno de los productos ya no está disponible. Recarga la página.")
+        if v.producto.es_insumo and not desde_pedido:
+            raise VentaInvalida(f"{v.producto.nombre} es un insumo: no se vende.")
         nombre = v.nombre_completo
         if desde_pedido:
             foto = it.get("opciones_foto") or []

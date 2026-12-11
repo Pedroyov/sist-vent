@@ -396,6 +396,14 @@ Las demás apps del negocio (ventas, caja, clientes, etc.) se crean como apps nu
 - **Pago por entrega:** `Persona.pago_entrega`; `personal.pagos.entregas_por_persona` cuenta los delivery `ENTREGADO` por `entregado_en`. Le toca = sueldo + comisión + entregas × pago.
 - **Ingresos de socios por hora:** `reportes.servicios.ingresos_por_hora` (`Asistencia`), en Días y horas cuando hay Cobranzas y Control de ingreso.
 
+
+## Costo por receta, producción y punto de equilibrio (lote 2, 11/12)
+
+- **Insumos:** `Producto.es_insumo` (no se vende: fuera de `ventas.views._catalogo`, carta, encargos, combos, menú del día y «no se vendieron»; `armar_lineas` lo rechaza). Filtro «Solo insumos» (`tipo=I`) en el Catálogo.
+- **Costo por receta** (función `recetas`, apagada; `productos/recetas.py` es la única puerta): `RecetaItem` (producto, insumo, cantidad en la unidad del insumo; acepta fracciones «1/250») y `Producto.rinde`. `calcular` → costo por unidad = Σ costo del insumo × cantidad ÷ rinde; `aplicar_costo` lo deja en `Producto.costo`. `recalcular_usando(insumos)` se llama desde `mover_stock` cuando cambia el costo (compras, ingresos) y al editar el costo de un producto o variante; sube en cadena (masa → pan) y no permite recetas en círculo (`_lleva`). `MARGEN_BAJO` 20 %: `bajos()` da el aviso del Inicio. Pantallas: `productos:recetas` (Inventario → Insumos y recetas) y `productos:receta`, en `productos/views_costos.py`. Vender no descuenta insumos.
+- **Producción del día** (función `produccion`, apagada; `productos/produccion.py`): `Produccion` + `ProduccionItem`; `registrar` mueve stock con `MovimientoStock.Tipo.PRODUCCION` (entra lo producido si controla stock; salen los insumos de la receta que controlan stock, guardados en `Produccion.insumos`) y guarda el costo; `anular` (con motivo) devuelve todo. `insumos_para` calcula lo que se necesita. Pantalla `productos:produccion` en «Hoy».
+- **Punto de equilibrio:** `reportes.servicios.punto_equilibrio` (fijos ÷ (1 − (costo de lo vendido + variables) ÷ vendido)), en Gastos y ganancia y en su hoja de Excel; solo con `productos.costos`.
+
 ## Rubros
 
 `core.models.Rubro` guarda el tipo de negocio (tienda, restaurante, ropa, librería/útiles, peluquería, academia/gimnasio, panadería/pastelería, taller/servicio técnico/lavandería, otro). Se elige en Datos del negocio y sirve para ajustar textos y opciones por rubro (mesas en restaurante, tallas y colores en ropa, servicios y citas en peluquería) sin hacer un sistema distinto para cada uno.

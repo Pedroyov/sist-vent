@@ -371,7 +371,7 @@ class Tablero:
         from productos.models import Categoria, Producto
         from productos.servicios import por_reponer
 
-        activos = Producto.objects.filter(activo=True).count()
+        activos = Producto.objects.filter(activo=True, es_insumo=False).count()
         self.tarjetas.append({"titulo": "Productos activos", "valor": activos, "icono": "bi-box-seam",
                               "color": "success", "url": reverse("productos:lista")})
         reponer = por_reponer().values("producto_id").distinct().count()
@@ -384,6 +384,14 @@ class Tablero:
                                          "Llegaron a su stock mínimo o se acabaron."))
         from core.models import Ajustes
 
+        if Ajustes.cargar().usa_recetas and puede(self.user, "productos.costos"):
+            from productos.recetas import MARGEN_BAJO, bajos
+
+            b = bajos()
+            if b:
+                self.pendientes.append(_pend(f"{_plural(len(b), 'producto')} con margen bajo", reverse("productos:recetas"), "bi-graph-down",
+                                             "warning", f"Ganan menos del {MARGEN_BAJO:.0f} % por su receta: "
+                                             + ", ".join(f["p"].nombre for f in b[:4]) + (" y más" if len(b) > 4 else "") + "."))
         if Ajustes.cargar().usa_lotes:
             from productos.servicios import por_vencer
 

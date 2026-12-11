@@ -309,6 +309,21 @@ def productos(desde, hasta, limite=None):
     return filas[:limite] if limite else filas
 
 
+def punto_equilibrio(vendido, costo_vendido, variables, fijos, desde, hasta):
+    """Cuánto había que vender en el periodo para cubrir los gastos fijos: fijos ÷ margen de contribución
+    (lo que queda de cada sol vendido después del costo de lo vendido y los gastos variables)."""
+    if not fijos or vendido <= 0:
+        return None
+    contribucion = vendido - costo_vendido - variables
+    por_sol = (contribucion / vendido).quantize(Decimal("0.01"))
+    dias = (hasta - desde).days + 1
+    if contribucion <= 0:
+        return {"alcanza": False, "fijos": fijos, "por_sol": por_sol, "vendido": vendido}
+    pe = (fijos / (contribucion / vendido)).quantize(Decimal("0.01"))
+    return {"alcanza": True, "fijos": fijos, "por_sol": por_sol, "vendido": vendido, "pe": pe, "por_dia": (pe / dias).quantize(Decimal("0.01")),
+            "dias": dias, "diferencia": vendido - pe, "falta": max(CERO, pe - vendido), "pct": min(100, int(vendido / pe * 100)) if pe else 100}
+
+
 MARGEN_BAJO = Decimal("20")  # % de ganancia sobre lo cobrado: por debajo, conviene revisar precio o costo
 
 
@@ -362,7 +377,7 @@ def sin_ventas(desde, hasta, limite=30):
     from ventas.models import VentaItem
 
     vendidos = VentaItem.objects.filter(venta__in=ventas(desde, hasta)).values("variante__producto_id")
-    return list(Producto.objects.filter(activo=True, tipo="P").exclude(pk__in=vendidos).select_related("categoria").order_by("nombre")[:limite])
+    return list(Producto.objects.filter(activo=True, tipo="P", es_insumo=False).exclude(pk__in=vendidos).select_related("categoria").order_by("nombre")[:limite])
 
 
 def por_usuario(desde, hasta, campo="usuario"):

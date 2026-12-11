@@ -19,7 +19,7 @@ _TIENDA = [({"mostrador", "caja", "reportes"}, {"variantes"}),
                                                        "pedido_caja"})]
 AGREGA = {
     Rubro.RESTAURANTE: [({"mesas", "caja", "reportes"}, {"variantes", "agotados", "menu"}),
-                        ({"cocina", "delivery", "mostrador", "clientes", "facturacion"}, {"combos", "promociones"}),
+                        ({"cocina", "delivery", "mostrador", "clientes", "facturacion"}, {"combos", "promociones", "recetas"}),
                         ({"reservas", "compras", "pedidos"}, {"precios", "monedero", "comisiones", "pagos", "en_linea"})],
     Rubro.TIENDA: _TIENDA,
     Rubro.ROPA: [({"mostrador", "caja", "reportes"}, {"variantes"}),
@@ -36,7 +36,7 @@ AGREGA = {
                      ({"mostrador", "facturacion"}, {"ingreso", "variantes"}),
                      ({"compras", "citas"}, {"pagos", "comisiones", "promociones", "monedero", "combos", "en_linea"})],
     Rubro.PANADERIA: [({"mostrador", "caja", "reportes"}, {"variantes", "agotados"}),
-                      ({"pedidos", "clientes", "facturacion"}, {"combos"}),
+                      ({"pedidos", "clientes", "facturacion"}, {"combos", "recetas", "produccion"}),
                       ({"compras", "delivery"}, {"precios", "promociones", "monedero", "pagos", "lotes"})],
     Rubro.TALLER: [({"ordenes", "clientes", "caja", "reportes"}, {"servicios"}),
                    ({"mostrador", "facturacion", "cotizaciones"}, {"variantes", "atendio", "comisiones"}),

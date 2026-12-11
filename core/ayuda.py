@@ -115,6 +115,16 @@ AYUDA = {
         "Se ajusta solo la diferencia: lo vendido mientras se contaba se respeta.",
         "Lo no contado no se toca, salvo que marques «Lo no contado queda en 0».",
         "«Aplicar al stock» deja los ajustes en Movimientos; la hoja A4 queda para firmar."], "4.18"),
+    "productos:recetas": ("Insumos y recetas", "El costo de cada plato o producto sale de su receta y se recalcula solo cuando sube un insumo.", [
+        "Crea los insumos (harina, aceite, gas, envases) con su costo; las compras lo actualizan.",
+        "Arma la receta de cada producto: qué insumos lleva y cuánto. El gas por plato: 1/250 de balón.",
+        "Rojo = gana menos del 20 %: revisa el precio."], "4.20"),
+    "productos:receta": ("Receta", "Qué lleva este producto y cuánto le cuesta.", [
+        "Elige el insumo y escribe cuánto lleva en su unidad (0.25 kg o 1/250).",
+        "«Rinde»: cuántas unidades salen de la receta (100 panes); el costo es por unidad."], "4.20"),
+    "productos:produccion": ("Producción", "Lo que se produjo hoy: suma al stock y saca los insumos de su receta.", [
+        "Escribe cuánto se hizo de cada producto. «Ver insumos» dice cuánto se necesita.",
+        "«Registrar» guarda la producción con su costo; si te equivocas, anúlala con el motivo."], "4.21"),
     "productos:sin_movimiento": ("Productos sin movimiento", "Lo que tiene stock y no se vende hace 30, 60, 90 o 180 días.", [
         "Con costos, cuánto dinero hay parado en cada uno.",
         "Ideas: ponerlo adelante, en promoción o en un combo, o dejar de comprarlo."], "4.19"),

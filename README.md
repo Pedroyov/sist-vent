@@ -157,6 +157,8 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Fichas sin pisar** – Si dos personas editan el mismo producto, cliente o proveedor, la segunda ve qué cambió antes de guardar
 - [x] **Menú ordenado y pantallas** – Productos e Inventario por separado, Precios con pestañas y precios de adicionales en bloque; botones fijos abajo en el celular; la promo se ve en la mesa; «Atendió» al cobrar un servicio sin cita
 - [x] **Pago por entrega e ingresos por hora** – Repartidores con sueldo, pago por entrega o ambos en Pagos al personal; gimnasios con los ingresos de socios por hora
+- [x] **Costo por receta y producción** – Funciones apagadas: insumos y receta de cada producto (el gas por plato con fracciones), costo que se recalcula solo cuando sube un insumo y aviso de margen bajo; producción del día que suma lo producido y saca los insumos
+- [x] **Punto de equilibrio** – En Gastos y ganancia: cuánto vender en el periodo y por día para cubrir los gastos fijos
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

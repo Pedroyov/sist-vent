@@ -46,7 +46,7 @@ def _catalogo():
 
     ajustes = Ajustes.cargar()
     con_ub = ajustes.usa_ubicaciones
-    productos = (Producto.objects.filter(activo=True).select_related("categoria")
+    productos = (Producto.objects.filter(activo=True, es_insumo=False).select_related("categoria")
                  .prefetch_related(Prefetch("variantes", queryset=Variante.objects.filter(activa=True), to_attr="vars"), "componentes",
                                    Prefetch("grupos", queryset=GrupoOpciones.objects.filter(activo=True).prefetch_related(
                                        Prefetch("opciones", queryset=Opcion.objects.filter(activa=True))), to_attr="grs"),

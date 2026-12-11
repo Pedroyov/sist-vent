@@ -49,6 +49,8 @@ ACCIONES = {
     "stock.ajuste": ("Ajuste de stock por conteo", "Stock"),
     "stock.salida": ("Salida de stock (merma, uso interno)", "Stock"),
     "stock.toma": ("Toma de inventario aplicada", "Stock"),
+    "stock.produccion": ("Producción registrada", "Stock"),
+    "stock.produccion_anulada": ("Producción anulada", "Stock"),
     "stock.toma_cancelada": ("Toma de inventario cancelada", "Stock"),
     "cliente.saldo_devuelto": ("Saldo a favor devuelto en efectivo", "Clientes"),
     "cliente.limite": ("Cambio de límite de fiado", "Clientes"),

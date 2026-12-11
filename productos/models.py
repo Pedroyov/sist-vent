@@ -181,6 +181,11 @@ class Producto(models.Model):
                                 help_text="Cada ingreso guarda su lote y vencimiento; al vender sale primero lo que vence antes.")
     maneja_stock = models.BooleanField("controlar stock", default=True,
                                        help_text="Desmárcalo para lo que no se cuenta (platos preparados, servicios).")
+    es_insumo = models.BooleanField("es insumo (no se vende)", default=False,
+                                    help_text="Harina, aceite, gas, envases: se compran y se usan en las recetas, pero no salen al vender.")
+    rinde = models.DecimalField("la receta rinde", max_digits=10, decimal_places=3, default=Decimal("1"),
+                                validators=[MinValueValidator(Decimal("0.001"))],
+                                help_text="Cuántas unidades salen de la receta (1 plato, 100 panes). El costo es por unidad.")
     ubicaciones = models.ManyToManyField(Seccion, blank=True, related_name="productos", verbose_name="dónde está",
                                          help_text="Almacén y sección donde se guarda (puede estar en varios).")
     stock_minimo = models.DecimalField("stock mínimo", max_digits=12, decimal_places=3, default=CERO,
@@ -487,6 +492,7 @@ class MovimientoStock(models.Model):
     class Tipo(models.TextChoices):
         INICIAL = "INI", "Stock inicial"
         INGRESO = "ING", "Ingreso (compra)"
+        PRODUCCION = "PRO", "Producción"
         SALIDA = "SAL", "Salida (merma, uso interno)"
         AJUSTE = "AJU", "Ajuste por conteo"
         VENTA = "VEN", "Venta"
@@ -639,3 +645,64 @@ class ConteoInventario(models.Model):
 
     def __str__(self):
         return f"{self.variante}: {self.cantidad}"
+
+
+
+class RecetaItem(models.Model):
+    """Un insumo de la receta de un producto y cuánto lleva, en la unidad del insumo (0.25 kg, 1/250 de balón de gas)."""
+
+    producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name="receta")
+    insumo = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="usado_en")
+    cantidad = models.DecimalField(max_digits=12, decimal_places=6, validators=[MinValueValidator(Decimal("0.000001"))])
+    orden = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "insumo de la receta"
+        verbose_name_plural = "receta"
+        ordering = ["producto", "orden", "id"]
+        constraints = [models.UniqueConstraint(fields=["producto", "insumo"], name="receta_insumo_unico")]
+
+    def __str__(self):
+        return f"{self.insumo.nombre}: {self.cantidad}"
+
+    @property
+    def cantidad_texto(self):
+        """«1/12» si es una fracción de uno (el gas por plato); si no, el número sin ceros de más."""
+        if 0 < self.cantidad < 1:
+            n = (1 / self.cantidad).quantize(Decimal("0.01"))
+            if n == n.to_integral_value():
+                return f"1/{int(n)}"
+        return f"{self.cantidad.normalize():f}"
+
+
+class Produccion(models.Model):
+    """Lo que se produjo (panes, tortas, porciones): suma stock de lo producido y, si tiene receta, saca los insumos
+    que controlan stock. Se anula con motivo (devuelve todo)."""
+
+    fecha = models.DateTimeField(default=timezone.now)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    nota = models.CharField(max_length=120, blank=True)
+    costo = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    insumos = models.JSONField(default=list, blank=True, help_text="Lo que salió de cada insumo: [{vid, nombre, cantidad}].")
+    anulada = models.BooleanField(default=False)
+    anulada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    anulada_en = models.DateTimeField(null=True, blank=True)
+    motivo = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = "producción"
+        verbose_name_plural = "producciones"
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self):
+        return f"Producción {self.pk}"
+
+
+class ProduccionItem(models.Model):
+    produccion = models.ForeignKey(Produccion, on_delete=models.CASCADE, related_name="items")
+    variante = models.ForeignKey(Variante, on_delete=models.PROTECT, related_name="+")
+    cantidad = models.DecimalField(max_digits=12, decimal_places=3, validators=[MinValueValidator(Decimal("0.001"))])
+    costo_unitario = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+
+    class Meta:
+        ordering = ["id"]

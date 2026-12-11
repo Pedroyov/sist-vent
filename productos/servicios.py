@@ -40,6 +40,9 @@ def mover_stock(variante, cantidad, tipo, usuario=None, nota="", costo_unitario=
     variante.stock = v.stock
     if "costo" in campos:
         variante.costo = v.costo
+        from .recetas import recalcular_usando
+
+        recalcular_usando([v.producto_id])  # sube el insumo: sube el costo de lo que lo lleva
     return mov
 
 

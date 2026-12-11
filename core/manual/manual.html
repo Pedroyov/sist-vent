@@ -830,8 +830,10 @@
 <li><strong>Reservas y citas por internet:</strong> una página sin usuario, con su enlace y QR, donde los clientes piden cita o reservan mesa. Ver 16.8 y 17.9.</li>
 <li><strong>Almacenes y ubicaciones:</strong> en qué almacén y sección (estante, pasillo, vitrina) está cada producto, para encontrarlo rápido. Ver 4.17.</li>
 <li><strong>Vendedor envía a caja:</strong> la vendedora arma la venta y la envía a caja con un número; la cajera la cobra. Ver 7.6.</li>
+<li><strong>Costo por receta:</strong> insumos y la receta de cada plato o producto; el costo sale solo y avisa si el margen queda bajo. Ver 4.20.</li>
+<li><strong>Producción del día:</strong> lo que se hornea o prepara entra al stock y saca los insumos de su receta. Ver 4.21.</li>
 </ul>
-<p>Las once últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
+<p>Las trece últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
 <figure>
 <img src="/static/manual/capturas/143_funciones_plan.jpg" width="760" height="955" loading="lazy" alt="" /><figcaption>Con plan, lo que no incluye se ve con candado y no se puede marcar.</figcaption>
 </figure>
@@ -1429,6 +1431,38 @@
 <img src="/static/manual/capturas/181_sin_movimiento.jpg" width="760" height="1884" loading="lazy" alt="" /><figcaption>Productos sin movimiento y el dinero parado.</figcaption>
 </figure>
 <p>Sirve para decidir: ponerlo adelante, en promoción (4.12) o en un combo (4.10), o dejar de comprarlo. El botón <strong>Excel</strong> baja la lista.</p>
+</section>
+<section id="s-4-20" class="level2">
+<h2>4.20 Insumos y costo por receta</h2>
+<p>Para saber <strong>cuánto cuesta de verdad</strong> cada plato, pan o torta, y que el costo se actualice solo cuando sube un insumo. Se enciende en <strong>Datos del negocio → Funciones → Costo por receta</strong>; está en <strong>Inventario → Insumos y recetas</strong> (quien puede ver costos).</p>
+<p><strong>1. Los insumos.</strong> Pulsa <strong>Nuevo insumo</strong>: es un producto marcado <strong>Es insumo (no se vende)</strong>, con su unidad (kilo, unidad, litro) y su <strong>costo</strong>. Harina, azúcar, huevos, aceite, envases… y también el <strong>gas</strong> (por balón). Si controlan stock, las compras (18.2) y los ingresos actualizan su costo y su cantidad. Un insumo no sale en Vender, en la carta ni en los pedidos.</p>
+<p><strong>2. La receta.</strong> Toca un producto (o elige uno en <strong>Armar receta de…</strong>) y agrega cada insumo con <strong>cuánto lleva</strong>, en la unidad del insumo: 0.25 (kilo) o una fracción, por ejemplo <strong>1/250</strong> de balón de gas si un balón alcanza para 250 platos. En <strong>Rinde</strong> pon cuántas unidades salen de la receta (1 plato, 700 panes): el costo es <strong>por unidad</strong>.</p>
+<figure>
+<img src="/static/manual/capturas/193_receta.jpg" width="760" height="1845" loading="lazy" alt="" /><figcaption>La receta del pan de yema: insumos, cuánto rinde, costo por unidad y margen.</figcaption>
+</figure>
+<ul>
+<li>El <strong>costo por unidad</strong> pasa a ser el costo del producto (en su ficha sale «Costo (de su receta)») y se usa en la ganancia de los reportes.</li>
+<li><strong>Cuando sube un insumo</strong> (una compra más cara, o lo cambias en su ficha), el costo de todo lo que lo lleva se recalcula solo. Una receta puede llevar otra (masa → pan).</li>
+<li>La lista muestra el <strong>margen</strong> de cada producto, el más bajo primero. <strong>En rojo</strong> los que ganan menos del <strong>20 %</strong>, y en el Inicio sale el aviso: revisa su precio.</li>
+<li>Si a un insumo le falta el costo, la receta lo dice y no cambia el costo del producto.</li>
+<li>Vender <strong>no saca insumos</strong> del stock; eso lo hace la producción (4.21). Un producto con variantes (chica, mediana, grande) usa la misma receta para todas.</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/192_recetas.jpg" width="760" height="2202" loading="lazy" alt="" /><figcaption>Insumos y recetas: el margen de cada producto y los insumos con su costo.</figcaption>
+</figure>
+</section>
+<section id="s-4-21" class="level2">
+<h2>4.21 Producción del día</h2>
+<p>Para panaderías, pastelerías y cocinas que producen y luego venden. Se enciende en <strong>Funciones → Producción del día</strong> y aparece en <strong>Hoy → Producción</strong> (quien registra stock).</p>
+<ol type="1">
+<li>Escribe <strong>cuánto se produjo</strong> de cada producto (o cuánto se va a producir). Arriba se puede filtrar por categoría.</li>
+<li><strong>Ver insumos</strong> dice cuánto se necesita de cada insumo según las recetas (4.20), cuánto hay y lo que cuestan. En rojo lo que no alcanza.</li>
+<li><strong>Registrar</strong>: lo producido <strong>entra al stock</strong> (si lo controla) y los insumos que controlan stock <strong>salen</strong>. Queda con su <strong>costo</strong>. En Movimientos de stock sale como «Producción».</li>
+</ol>
+<figure>
+<img src="/static/manual/capturas/194_produccion.jpg" width="760" height="4010" loading="lazy" alt="" /><figcaption>Producción: lo que se hornea hoy y los insumos que se necesitan.</figcaption>
+</figure>
+<p>Abajo están las producciones de los últimos 7 días. Si se anotó mal, <strong>Anular</strong> con el motivo: todo vuelve como estaba. Sin la función Costo por receta, la producción solo suma al stock.</p>
 </section>
 </section>
 <section id="s-5" class="level1">
@@ -2481,7 +2515,7 @@
 </tr>
 <tr class="even">
 <td>Gastos y ganancia</td>
-<td>La <strong>Ganancia real</strong> paso a paso: vendido − <strong>costo de lo vendido</strong> = ganancia de las ventas − <strong>gastos variables</strong> − <strong>gastos fijos</strong> = lo que queda. Abajo, los gastos por tipo, separados en fijos y variables (6.10)</td>
+<td>La <strong>Ganancia real</strong> paso a paso: vendido − <strong>costo de lo vendido</strong> = ganancia de las ventas − <strong>gastos variables</strong> − <strong>gastos fijos</strong> = lo que queda. Abajo, los gastos por tipo, separados en fijos y variables (6.10), y el <strong>punto de equilibrio</strong></td>
 </tr>
 <tr class="odd">
 <td>Compras</td>
@@ -2718,6 +2752,17 @@
 <img src="/static/manual/capturas/149_igv.jpg" width="700" height="550" loading="lazy" alt="" /><figcaption>IGV del periodo.</figcaption>
 </figure>
 <p>Las dos salen también en el <strong>Excel</strong> (hoja «IGV» y fila en el resumen) y en la hoja impresa.</p>
+</section>
+<section id="s-14-5" class="level2">
+<h2>14.5 Punto de equilibrio</h2>
+<p>En <strong>Reportes → Gastos y ganancia</strong> (quien ve costos), cuando hay gastos fijos en el periodo: <strong>cuánto había que vender para no perder</strong>, en total y por día, y si se pasó o faltó.</p>
+<ul>
+<li>Se calcula así: de cada sol vendido se quita el costo de lo vendido y los gastos variables; lo que queda paga los <strong>gastos fijos</strong> (alquiler, luz, sueldos). Gastos fijos ÷ lo que queda de cada sol = lo que hay que vender.</li>
+<li>Conviene mirarlo con <strong>Este mes</strong> o <strong>Mes pasado</strong>. Para que sea exacto, los gastos deben tener su tipo (6.10) y los productos su costo (o su receta, 4.20).</li>
+</ul>
+<figure>
+<img src="/static/manual/capturas/195_equilibrio.jpg" width="760" height="200" loading="lazy" alt="" /><figcaption>Punto de equilibrio del mes.</figcaption>
+</figure>
 </section>
 </section>
 <section id="s-15" class="level1">

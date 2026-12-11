@@ -104,6 +104,8 @@ def _datos(request, solo=None):
         # otra vez: es mercadería, y su costo sale cuando se vende.
         g["costo_vendido"] = d["r"]["total"] - d["r"]["ganancia"]
         g["ganancia_real"] = d["r"]["ganancia"] - g["operativos"]
+        if d["ver_costos"]:
+            d["equilibrio"] = s.punto_equilibrio(d["r"]["total"], g["costo_vendido"], g["variables"], g["fijos"], desde, hasta)
     if quiere("compras"):
         from compras.models import Compra
 
@@ -377,6 +379,9 @@ def _hojas_gastos(d, hoja):
         filas.append(["Sin tipo", "", "", g["sin_tipo"]])
     if d["ver_costos"]:
         filas.append(["Queda (ganancia real)", "", "", g["ganancia_real"]])
+        pe = d.get("equilibrio")
+        if pe and pe["alcanza"]:
+            filas += [[], ["Punto de equilibrio (vender para cubrir los fijos)", "", "", pe["pe"]], ["Por día", "", "", pe["por_dia"]]]
     if g["proveedores"]:
         filas.append(["Pagos a proveedores (mercadería, no se restan)", "", "", g["proveedores"]])
     hoja("Gastos", ["Concepto", "Fijo o variable", "Veces", "Total"], filas)

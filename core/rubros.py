@@ -32,6 +32,10 @@ FUNCIONES = [
                     "sale al buscarlo en Vender, en su ficha y para contar el inventario por sección. El stock sigue siendo uno."),
     ("pedido_caja", "Vendedor envía a caja", "La vendedora arma la venta sin caja y la envía a caja con un número (P-012); la cajera la "
                     "busca, la cobra y la venta queda como atendida por esa vendedora (su comisión y su reporte)."),
+    ("recetas", "Costo por receta", "Insumos (harina, aceite, gas, envases) y la receta de cada plato o producto: el costo "
+     "sale solo y se recalcula cuando sube un insumo; avisa si el margen queda bajo. No descuenta insumos al vender."),
+    ("produccion", "Producción del día", "Anota lo que se produjo hoy (panes, tortas, porciones): suma al stock y, con "
+     "receta, saca los insumos y calcula lo que costó. Para panaderías, pastelerías y cocinas que producen para vender."),
     ("lotes", "Lotes y vencimiento", "En los productos que se vencen (abarrotes, lácteos, medicinas), cada ingreso guarda su lote y "
               "fecha de vencimiento; al vender sale primero lo que vence antes y el sistema avisa lo que está por vencer."),
 ]
@@ -113,6 +117,14 @@ def en_uso(funcion):
         from productos.models import Seccion
 
         return Seccion.objects.filter(productos__isnull=False).exists()
+    if funcion == "recetas":
+        from productos.models import RecetaItem
+
+        return RecetaItem.objects.exists()
+    if funcion == "produccion":
+        from productos.models import Produccion
+
+        return Produccion.objects.exists()
     if funcion == "pedido_caja":
         from ventas.models import PedidoCaja
 

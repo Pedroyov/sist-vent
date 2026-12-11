@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 11 de diciembre de 2026 (inventario, menú ordenado, pago por entrega)",
+"fecha": "Actualizado: 11 de diciembre de 2026 (costo por receta, producción, punto de equilibrio)",
 "indice": [
 {
 "id": "s-1",
@@ -205,6 +205,16 @@
 "id": "s-4-19",
 "nivel": 2,
 "texto": "4.19 Productos sin movimiento"
+},
+{
+"id": "s-4-20",
+"nivel": 2,
+"texto": "4.20 Insumos y costo por receta"
+},
+{
+"id": "s-4-21",
+"nivel": 2,
+"texto": "4.21 Producción del día"
 },
 {
 "id": "s-5",
@@ -540,6 +550,11 @@
 "id": "s-14-4",
 "nivel": 2,
 "texto": "14.4 IGV del periodo y adelantos por entregar"
+},
+{
+"id": "s-14-5",
+"nivel": 2,
+"texto": "14.5 Punto de equilibrio"
 },
 {
 "id": "s-15",

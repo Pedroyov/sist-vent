@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Receta · {{ p.nombre }}{% endblock %}
+{% block page_title %}Receta de {{ p.nombre }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'productos:recetas' %}">Insumos y recetas</a></li><li class="breadcrumb-item active">{{ p.nombre }}</li>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <ul class="list-group list-group-flush">{% for l in c.lineas %}
+        <li class="list-group-item d-flex align-items-center gap-2">
+          <div style="min-width: 0"><div>{{ l.item.insumo.nombre }}</div>
+            <div class="small text-body-secondary">{{ l.item.cantidad_texto }} {{ l.item.insumo.get_unidad_display|lower }}{% if l.costo is not None %} × {{ l.costo|soles }}{% else %} · <span class="text-warning-emphasis">sin costo</span>{% endif %}</div></div>
+          <span class="ms-auto text-nowrap">{% if l.subtotal is not None %}{{ l.subtotal|soles }}{% endif %}</span>
+          {% if P.productos_editar %}<form method="post" class="ms-1">{% csrf_token %}<input type="hidden" name="accion" value="quitar"><input type="hidden" name="item" value="{{ l.item.pk }}">
+            <button class="btn btn-sm btn-link text-danger p-0" title="Quitar"><i class="bi bi-x-lg"></i></button></form>{% endif %}
+        </li>{% empty %}<li class="list-group-item small text-body-secondary">Agrega los insumos que lleva.</li>{% endfor %}</ul>
+      {% if P.productos_editar %}
+      <form method="post" class="card-footer">{% csrf_token %}<input type="hidden" name="accion" value="agregar">
+        <div class="row g-2">
+          <div class="col-12 col-md-6"><select name="insumo" class="form-select" required aria-label="Insumo">
+            <option value="">Insumo…</option>{% for o in opciones %}<option value="{{ o.pk }}">{{ o.nombre }} ({{ o.get_unidad_display|lower }})</option>{% endfor %}</select></div>
+          <div class="col-7 col-md-3"><input type="text" name="cantidad" class="form-control" placeholder="0.25 o 1/250" inputmode="decimal" required aria-label="Cuánto lleva"></div>
+          <div class="col-5 col-md-3"><button class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Agregar</button></div>
+        </div>
+        {% if not opciones %}<div class="small mt-2"><a href="{% url 'productos:nuevo' %}?insumo=1">Crear un insumo</a></div>{% endif %}
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex"><span>Toda la receta</span><span class="ms-auto">{{ c.total|soles }}</span></li>
+        <li class="list-group-item">
+          {% if P.productos_editar %}<form method="post" class="d-flex align-items-center gap-2">{% csrf_token %}<input type="hidden" name="accion" value="rinde">
+            <label for="rinde" class="mb-0">Rinde</label>
+            <input type="text" name="rinde" id="rinde" value="{{ p.rinde|cantidad }}" class="form-control form-control-sm ms-auto text-end" style="max-width: 6rem" inputmode="decimal">
+            <span class="small text-body-secondary">{{ p.get_unidad_display|lower }}</span>
+            <button class="btn btn-sm btn-outline-secondary" title="Guardar"><i class="bi bi-check-lg"></i></button></form>
+          {% else %}<div class="d-flex"><span>Rinde</span><span class="ms-auto">{{ p.rinde|cantidad }}</span></div>{% endif %}
+        </li>
+        <li class="list-group-item d-flex fw-semibold"><span>Costo por {{ p.get_unidad_display|lower }}</span><span class="ms-auto">{% if c.faltan %}—{% elif c.por_unidad is not None %}{{ c.por_unidad|soles }}{% endif %}</span></li>
+        <li class="list-group-item d-flex"><span>Precio</span><span class="ms-auto">{{ p.precio|soles }}</span></li>
+        <li class="list-group-item d-flex fw-semibold"><span>Margen</span><span class="ms-auto {% if margen is not None and margen < limite %}text-danger{% endif %}">{% if margen is not None %}{{ margen }}%{% else %}—{% endif %}</span></li>
+      </ul>
+      {% if c.faltan %}<div class="card-footer small text-warning-emphasis">Falta el costo de {{ c.faltan|join:", " }}: ponlo en su ficha o regístralo en una compra.</div>
+      {% elif margen is not None and margen < limite %}<div class="card-footer small text-danger">Margen bajo: revisa el precio.</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

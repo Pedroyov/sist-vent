@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Insumos y recetas{% endblock %}
+{% block page_title %}Insumos y recetas{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'productos:lista' %}">{{ T.productos }}</a></li><li class="breadcrumb-item active">Insumos y recetas</li>{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header d-flex align-items-center gap-2"><h3 class="card-title mb-0">Costo por receta</h3>
+        {% if sin_receta and P.productos_editar %}<form method="get" class="ms-auto d-flex gap-1" onsubmit="if(this.p.value){location.href='{% url 'productos:receta' 0 %}'.replace('/0/','/'+this.p.value+'/');}return false;">
+          <select name="p" class="form-select form-select-sm" aria-label="Producto" style="max-width: 12rem"><option value="">Armar receta de…</option>{% for x in sin_receta %}<option value="{{ x.pk }}">{{ x.nombre }}</option>{% endfor %}</select>
+          <button class="btn btn-sm btn-primary">Ir</button></form>{% endif %}</div>
+      <ul class="list-group list-group-flush">{% for f in filas %}
+        <li class="list-group-item"><a href="{% url 'productos:receta' f.p.pk %}" class="d-flex align-items-center gap-2 text-body text-decoration-none">
+          <div style="min-width: 0"><div>{{ f.p.nombre }}</div><div class="small text-body-secondary">Precio {{ f.p.precio|soles }} · costo {% if f.faltan %}<span class="text-warning-emphasis">falta el costo de {{ f.faltan|join:", " }}</span>{% else %}{{ f.costo|soles }}{% endif %}</div></div>
+          <span class="ms-auto fw-semibold text-nowrap {% if f.margen is not None and f.margen < limite %}text-danger{% endif %}">{% if f.margen is not None %}{{ f.margen }}%{% else %}—{% endif %}</span>
+        </a></li>{% empty %}<li class="list-group-item small text-body-secondary">Todavía ningún producto tiene receta.</li>{% endfor %}</ul>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0">Insumos</h3>
+        {% if P.productos_editar %}<a href="{% url 'productos:nuevo' %}?insumo=1" class="btn btn-sm btn-outline-primary ms-auto"><i class="bi bi-plus-lg me-1"></i>Nuevo insumo</a>{% endif %}</div>
+      <ul class="list-group list-group-flush">{% for i in insumos %}
+        <li class="list-group-item"><a href="{% url 'productos:detalle' i.p.pk %}" class="d-flex align-items-center gap-2 text-body text-decoration-none">
+          <div style="min-width: 0"><div>{{ i.p.nombre }}</div><div class="small text-body-secondary">{% if i.costo is not None %}{{ i.costo|soles }} por {{ i.p.get_unidad_display|lower }}{% else %}<span class="text-warning-emphasis">sin costo</span>{% endif %}{% if i.usos %} · en {{ i.usos }} receta{{ i.usos|pluralize }}{% endif %}</div></div>
+          {% if i.stock is not None %}<span class="ms-auto small text-nowrap">{{ i.stock|cantidad }} en stock</span>{% endif %}
+        </a></li>{% empty %}<li class="list-group-item small text-body-secondary">Todavía no hay insumos.</li>{% endfor %}</ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
