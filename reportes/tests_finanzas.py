@@ -38,8 +38,8 @@ class FinanzasTests(TestCase):
         # un mes cerrado con pérdida y retiros mayores a la ganancia: puntos críticos
         res["filas"][-2].update({"vendido": D("500"), "ganancia": D("-40"), "retiros": D("200"), "en_curso": False})
         avisos = [t for _, t in finanzas.puntos_criticos(res, finanzas.proximos(), finanzas.valor_hoy())]
-        self.assertTrue(any("perdiste S/ 40.00" in t for t in avisos))
-        self.assertTrue(any("sacando más de lo que gana" in t for t in avisos))
+        self.assertTrue(any("pérdida de S/ 40.00" in t for t in avisos))
+        self.assertTrue(any("Retiraste más de lo que ganó" in t for t in avisos))
 
     def test_proximos_30_dias_y_valor(self):
         prov = Proveedor.objects.create(nombre="Distribuidora")
@@ -57,16 +57,16 @@ class FinanzasTests(TestCase):
         self.assertEqual(v["mercaderia"], D("100"))  # 50 gaseosas a S/ 2
         self.assertEqual((v["por_pagar"], v["valor"]), (D("580"), D("100") + D("100") - D("580")))
         avisos = [t for _, t in finanzas.puntos_criticos(finanzas.resultado_mensual(), p, v)]
-        self.assertTrue(any("vencido con proveedores" in t for t in avisos))
-        self.assertTrue(any("te faltarían" in t for t in avisos))
+        self.assertTrue(any("por pagar vencido a proveedores" in t for t in avisos))
+        self.assertTrue(any("quedarte corto" in t for t in avisos))
 
     def test_pantalla_excel_y_permiso(self):
         self.vender([(self.gas, 2)], [{"metodo": "EFE", "monto": "6"}])
         self.client.force_login(self.jefe)
         r = self.client.get(reverse("reportes:seccion", args=["finanzas"]))
-        self.assertContains(r, "Cuánto vale tu negocio hoy")
+        self.assertContains(r, "Lo que tienes y lo que debes")
         self.assertContains(r, "<svg", count=3)
-        self.assertContains(self.client.get(reverse("reportes:inicio")), "Tu negocio vale hoy")
+        self.assertContains(self.client.get(reverse("reportes:inicio")), "Capital del negocio hoy")
         x = self.client.get(reverse("reportes:seccion", args=["finanzas"]), {"excel": 1})
         self.assertEqual(x.status_code, 200)
         cajero = User.objects.create_user("caj", password="x-clave-123")
@@ -78,7 +78,7 @@ class FinanzasTests(TestCase):
         pr.save()
         self.client.force_login(cajero)
         self.assertEqual(self.client.get(reverse("reportes:seccion", args=["finanzas"])).status_code, 404)  # sin ver costos
-        self.assertNotContains(self.client.get(reverse("reportes:inicio")), "Tu negocio vale hoy")
+        self.assertNotContains(self.client.get(reverse("reportes:inicio")), "Capital del negocio hoy")
 
     def test_grafica(self):
         svg = barras(["Ene", "Feb"], [("Vendido", [D("100"), D("50")], "azul")], ("Ganancia", [D("20"), D("-10")], "verde"))

@@ -312,7 +312,9 @@ class DatosNegocioForm(forms.ModelForm):
         for c in ("balanza_prefijo", "balanza_digitos", "balanza_trae"):  # vacío = se queda como estaba
             self.fields[c].required = False
             self.fields[c].help_text = ""
-        self.fields["balanza_prefijo"].label = "Balanza: la etiqueta empieza con"
+        self.fields["balanza_prefijo"].label = "Prefijo de la etiqueta"
+        self.fields["balanza_trae"].label = "La etiqueta indica"
+        self.fields["balanza_trae"].choices = [("P", "Peso"), ("I", "Precio")]
         self.fields["metodos"].choices = [(k, v) for k, v in MetodoPago.choices if k not in (MetodoPago.EFECTIVO, MetodoPago.SALDO, MetodoPago.ADELANTO)]
         self.fields["metodos"].initial = [m for m in self.instance.metodos_aceptados if m != MetodoPago.EFECTIVO]
         if not self.instance.tiene_modulo("mesas"):

@@ -60,7 +60,7 @@ class ClasesTests(Base):
         self.assertContains(r, "Spinning")
         url = reverse("cobranzas:clase", args=[self.spinning.pk])
         r = self.client.get(url, {"q": "luis"})
-        self.assertContains(r, "Separar lugar")
+        self.assertContains(r, "Separar cupo")
         self.client.post(url, {"accion": "separar", "inscripcion": self.i_luis.pk, "fecha": self.hoy.isoformat()})
         lugar = LugarClase.objects.get(inscripcion=self.i_luis)
         self.client.post(url, {"accion": "asistio", "lugar": lugar.pk, "fecha": self.hoy.isoformat()})

@@ -303,7 +303,7 @@
 <section id="s-1-5" class="level2">
 <h2>1.5 Practicar con la demo</h2>
 <p>Antes de trabajar con datos reales, se puede practicar en la <strong>demo</strong>: una dirección web aparte, con un negocio inventado (un restaurante con mesas, carta, ventas y clientes de ejemplo). Lo que se haga ahí no toca el sistema real, y cada cierto tiempo la demo vuelve sola a sus datos de ejemplo, así que se puede probar sin miedo. La dirección de la demo la da el soporte técnico, que también puede cambiarla a tienda, peluquería o academia.</p>
-<p>Entra con <strong>gerente</strong> para ver todo, o con cada usuario para ver lo que ve cada rol. Todos tienen la clave <strong>demo1234</strong>, menos <strong>admin</strong>, que es del soporte técnico.</p>
+<p>Cada demo trae el <strong>plan Total</strong> de su tipo de negocio: todos los módulos y funciones que ese negocio puede usar, con datos de ejemplo. Entra con <strong>gerente</strong> para ver todo, o con cada usuario para ver lo que ve cada rol. Todos tienen la clave <strong>demo1234</strong>, menos <strong>admin</strong>, que es del soporte técnico.</p>
 <div class="table-responsive"><table class="table table-sm table-bordered">
 <colgroup>
 <col />
@@ -1478,8 +1478,8 @@
 <h2>4.22 Venta por peso con balanza</h2>
 <p>Para lo que se pesa delante del cliente (queso, jamón, embutidos, frutas, galletas a granel). La balanza imprime una <strong>etiqueta con código de barras</strong>; en Vender se lee con el lector o la cámara, como cualquier código, y entra el producto <strong>con su peso</strong> y su precio por kilo.</p>
 <ol type="1">
-<li>Enciende la función <strong>Venta por peso con balanza</strong> (3.5). En <strong>Datos del negocio → Cobro</strong> aparecen tres datos de tu balanza (están en su manual o en su menú de etiquetas): con qué números <strong>empieza la etiqueta</strong> (21 por defecto; del 21 al 29), cuántos <strong>dígitos</strong> tiene el código del producto (5 por defecto) y si la etiqueta <strong>trae el peso o el precio</strong>.</li>
-<li>En cada producto que se pesa: unidad <strong>Kilo</strong> y su <strong>Código en la balanza</strong> (el número con que lo grabaste en la balanza, por ejemplo 123). En el Catálogo, <strong>De la balanza</strong> muestra los que tienen ese código.</li>
+<li>Enciende la función <strong>Venta por peso con balanza</strong> (3.5). En <strong>Datos del negocio → Cobro</strong> aparecen tres datos de tu balanza (están en su manual o en su menú de etiquetas): el <strong>Prefijo de la etiqueta</strong> (21 por defecto; del 21 al 29), cuántos <strong>dígitos</strong> tiene el código del producto (5 por defecto) y si <strong>la etiqueta indica</strong> el peso o el precio.</li>
+<li>En cada producto que se pesa: unidad <strong>Kilo</strong> y su <strong>Código de balanza (PLU)</strong> (el número con que lo grabaste en la balanza, por ejemplo 123). En el Catálogo, <strong>Con código de balanza</strong> muestra los que tienen ese código.</li>
 <li>En <strong>Vender</strong>, lee la etiqueta: entra «Queso fresco 0.75 × S/ 18.00». Si lees otra etiqueta del mismo producto, se suman los pesos.</li>
 </ol>
 <figure>
@@ -2391,8 +2391,8 @@
 <img src="/static/manual/capturas/197_ficha.jpg" width="760" height="2048" loading="lazy" alt="" /><figcaption>Ficha clínica: alergias, antecedentes y las atenciones.</figcaption>
 </figure>
 <ul>
-<li><strong>Alergias</strong> y <strong>Antecedentes y cuidados</strong>: se escriben una vez y se corrigen cuando cambian (<strong>Guardar</strong>). Cada cambio queda en la bitácora con quién lo hizo. Las alergias salen <strong>en rojo</strong> en la cita y en la ficha del cliente, para que quien atiende las vea antes de empezar.</li>
-<li><strong>Nota de hoy</strong>: lo que se hizo o se vio en la atención. Queda con la fecha y quién la escribió. Las notas <strong>no se cambian ni se borran</strong>: si algo estaba mal, se agrega otra nota.</li>
+<li><strong>Alergias</strong> y <strong>Antecedentes</strong>: se escriben una vez y se corrigen cuando cambian (<strong>Guardar</strong>). Cada cambio queda en la bitácora con quién lo hizo. Las alergias salen <strong>en rojo</strong> en la cita y en la ficha del cliente, para que quien atiende las vea antes de empezar.</li>
+<li><strong>Nueva nota</strong>: lo que se hizo o se vio en la atención. Queda con la fecha y quién la escribió. Las notas <strong>no se cambian ni se borran</strong>: si algo estaba mal, se agrega otra nota.</li>
 <li><strong>PDF</strong>: la ficha completa en hoja A4, para imprimirla o enviarla.</li>
 </ul>
 </section>
@@ -2559,8 +2559,8 @@
 </thead>
 <tbody>
 <tr class="odd">
-<td>Finanzas del dueño</td>
-<td>Los últimos 12 meses y los próximos 30 días: ganancia mes a mes, lo que sacó el dueño, el dinero que entró y salió, cuánto vale el negocio hoy y los <strong>puntos críticos</strong>, con gráficas (14.6)</td>
+<td>Finanzas</td>
+<td>Los últimos 12 meses y las próximas 4 semanas: ganancia por mes, retiros, entradas y salidas, lo que tienes y lo que debes, y lo que hay que revisar, con gráficas (14.6)</td>
 </tr>
 <tr class="even">
 <td>Comparación</td>
@@ -2826,31 +2826,31 @@
 </figure>
 </section>
 <section id="s-14-6" class="level2">
-<h2>14.6 Finanzas del dueño</h2>
-<p><strong>Reportes → Finanzas del dueño</strong> (quien ve costos). No usa el periodo de arriba: siempre muestra los <strong>últimos 12 meses</strong> y los <strong>próximos 30 días</strong>. En la lista de Reportes, arriba, una tarjeta dice <strong>cuánto vale tu negocio hoy</strong> y el punto más urgente.</p>
+<h2>14.6 Finanzas</h2>
+<p><strong>Reportes → Finanzas</strong> (quien ve costos). No usa el periodo de arriba: siempre muestra los <strong>últimos 12 meses</strong> y las <strong>próximas 4 semanas</strong>. En la lista de Reportes, arriba, una tarjeta muestra el <strong>capital del negocio hoy</strong> y el punto más urgente.</p>
 <figure>
-<img src="/static/manual/capturas/206_reportes_inicio.jpg" width="700" height="342" loading="lazy" alt="" /><figcaption>Reportes: cuánto vale el negocio y lo más urgente.</figcaption>
+<img src="/static/manual/capturas/206_reportes_inicio.jpg" width="700" height="342" loading="lazy" alt="" /><figcaption>Reportes: el capital del negocio y lo más urgente.</figcaption>
 </figure>
 <figure>
-<img src="/static/manual/capturas/204_finanzas.jpg" width="760" height="1233" loading="lazy" alt="" /><figcaption>Finanzas del dueño en la PC: puntos críticos, valor del negocio, ventas y ganancia mes a mes, el dinero de cada mes y los próximos 30 días.</figcaption>
+<img src="/static/manual/capturas/204_finanzas.jpg" width="760" height="1247" loading="lazy" alt="" /><figcaption>Finanzas en la PC: para revisar, lo que tienes y lo que debes, ventas y ganancia por mes, entradas y salidas y las próximas 4 semanas.</figcaption>
 </figure>
 <ul>
-<li><strong>Puntos críticos</strong>: lo que conviene mirar ya. Por ejemplo, que este mes vas a vender menos que el mismo mes del año pasado, que un mes cerró con pérdida, que en los últimos 3 meses <strong>sacaste más de lo que ganó el negocio</strong>, que el margen baja hace 3 meses, que los gastos fijos subieron, que una semana te faltaría dinero, o que hay deudas vencidas por cobrar o por pagar. En rojo lo más grave.</li>
-<li><strong>Cuánto vale tu negocio hoy</strong>: el efectivo en las cajas, la mercadería a su costo y lo que te deben, menos lo que debes a proveedores. No cuenta lo que tengas en el banco.</li>
-<li><strong>Ventas y ganancia, mes a mes</strong>: lo vendido de cada mes junto al <strong>mismo mes del año pasado</strong>, y la línea de la <strong>ganancia</strong> (lo vendido menos su costo y los gastos fijos y variables).</li>
-<li><strong>El dinero que entró y salió</strong>: lo que de verdad entró a las cajas y al banco (ventas, cobros de fiado y cuotas, adelantos) y lo que salió (gastos y pagos), mes a mes, con la línea de lo que <strong>sacó el dueño</strong>.</li>
+<li><strong>Para revisar</strong>: lo que conviene mirar ya. Por ejemplo, que a este ritmo venderás menos que el mismo mes del año pasado, que un mes cerró con pérdida, que en los últimos 3 meses <strong>retiraste más de lo que ganó el negocio</strong>, que el margen bajó 3 meses seguidos, que los gastos fijos subieron, que una semana podrías quedarte corto de dinero, o que hay deudas vencidas por cobrar o por pagar. En rojo lo más grave.</li>
+<li><strong>Lo que tienes y lo que debes</strong>: el efectivo en las cajas, la mercadería a su costo y lo que te deben, menos lo que debes a proveedores. El resultado es el <strong>Capital</strong>. No incluye cuentas bancarias.</li>
+<li><strong>Ventas y ganancia por mes</strong>: lo vendido de cada mes junto al <strong>mismo mes del año pasado</strong>, y la línea de la <strong>ganancia</strong> (lo vendido menos su costo y los gastos fijos y variables).</li>
+<li><strong>Entradas y salidas de dinero</strong>: lo que de verdad entró a las cajas y al banco (ventas, cobros de fiado y cuotas, adelantos) y lo que salió (gastos y pagos), mes a mes, con la línea de los <strong>retiros</strong> del dueño.</li>
 </ul>
 <figure>
-<img src="/static/manual/capturas/205_dinero_meses.jpg" width="700" height="500" loading="lazy" alt="" /><figcaption>El dinero que entró y salió cada mes, y lo que sacó el dueño.</figcaption>
+<img src="/static/manual/capturas/205_dinero_meses.jpg" width="700" height="500" loading="lazy" alt="" /><figcaption>Entradas y salidas de dinero de cada mes, y los retiros.</figcaption>
 </figure>
 <ul>
-<li><strong>Próximos 30 días</strong>: semana por semana, lo que va a <strong>entrar</strong> (ventas como las de las últimas 4 semanas, más el fiado, las cuotas y los saldos de pedidos que vencen) y lo que va a <strong>salir</strong> (facturas de proveedores que vencen, compras al contado y gastos como los de las últimas 4 semanas). <strong>Queda</strong> es lo que se va juntando: en rojo, la semana en que te faltaría dinero. Lo ya vencido se cuenta en la primera semana.</li>
+<li><strong>Próximas 4 semanas</strong>: semana por semana, los <strong>ingresos</strong> que vienen (ventas como las de las últimas 4 semanas, más el fiado, las cuotas y los saldos de pedidos que vencen) y los <strong>pagos</strong> (facturas de proveedores que vencen, compras al contado y gastos como los de las últimas 4 semanas). El <strong>saldo</strong> es lo que se va juntando: en rojo, la semana en que podrías quedarte corto. Lo ya vencido se cuenta en la primera semana.</li>
 </ul>
 <figure>
-<img src="/static/manual/capturas/207_proximos.jpg" width="700" height="1064" loading="lazy" alt="" /><figcaption>Los próximos 30 días: lo que entra, lo que sale y lo que queda cada semana.</figcaption>
+<img src="/static/manual/capturas/207_proximos.jpg" width="700" height="1064" loading="lazy" alt="" /><figcaption>Las próximas 4 semanas: ingresos, pagos y saldo de cada semana.</figcaption>
 </figure>
 <ul>
-<li><strong>Resultado mes a mes</strong>: la tabla con lo vendido (y cuánto subió o bajó frente al año pasado), costo, gastos fijos, gastos variables, ganancia, margen, lo que sacaste, lo que entró y lo que salió. En rojo, los meses en que sacaste más de lo que ganó el negocio. También sale en el <strong>Excel</strong>.</li>
+<li><strong>Resumen por mes</strong>: la tabla con lo vendido (y cuánto subió o bajó frente al año pasado), costo, gastos fijos, gastos variables, ganancia, margen, retiros, entradas y salidas. En rojo, los meses en que los retiros pasaron la ganancia. También sale en el <strong>Excel</strong>.</li>
 </ul>
 <p>Para que los números sean exactos: los productos con su costo (o su receta), los gastos con su tipo (6.10), las compras al crédito con su fecha de vencimiento y lo que se lleva el dueño anotado como <strong>Retiro</strong> en la caja.</p>
 </section>
@@ -3160,7 +3160,7 @@
 </figure>
 <ol type="1">
 <li><strong>Horario → Nueva clase</strong> (quien maneja los planes): nombre, <strong>días</strong> de la semana, hora, duración, <strong>cupo</strong> e instructor. Una clase que ya no se da se desactiva; lo anotado se queda.</li>
-<li>Toca una clase: busca al socio (DNI, nombre o celular) y <strong>Separar lugar</strong>. Solo salen los socios con inscripción activa, con su estado (al día o lo que debe). No deja pasar del cupo ni separar dos veces al mismo. Para otro día, cambia el día con las flechas.</li>
+<li>Toca una clase: busca al socio (DNI, nombre o celular) y <strong>Separar cupo</strong>. Solo salen los socios con inscripción activa, con su estado (al día o lo que debe). No deja pasar del cupo ni separar dos veces al mismo. Para otro día, cambia el día con las flechas.</li>
 <li>En la clase, toca <strong>Asistió</strong> a cada socio que vino. Con el <strong>control de ingreso</strong> (15.10) encendido, eso también anota su ingreso del día (si ya entró por la puerta, no se cuenta dos veces), así los planes por número de clases se descuentan igual.</li>
 </ol>
 <figure>
@@ -3785,7 +3785,7 @@
 <li>La orden muestra la garantía y, ya entregada, <strong>hasta qué día</strong> vale. El comprobante de recepción (ticket u hoja A4) también la lleva.</li>
 <li>Si el equipo <strong>vuelve dentro de la garantía</strong>, en la orden entregada toca <strong>Reclamo de garantía</strong>. Se crea una <strong>orden de garantía</strong> enlazada a la original, con el mismo cliente y equipo y sin nada que cobrar. Ahí anotas <strong>cómo se recibe</strong> y la fecha.</li>
 <li>La orden de garantía se trabaja como cualquier otra. Al terminar, <strong>Entregar</strong>: si no lleva nada, se entrega <strong>sin cobro y sin venta</strong>. Si hay que cobrar algo que la garantía no cubre (un repuesto por golpe), se agrega como en cualquier orden y se cobra al entregar.</li>
-<li>En la orden original queda <strong>Volvió por garantía</strong> con el enlace. Vencida la garantía, el botón ya no sale: se toma una orden normal.</li>
+<li>En la orden original queda <strong>Reclamo de garantía</strong> con el enlace a la nueva orden. Vencida la garantía, el botón ya no sale: se toma una orden normal.</li>
 </ul>
 <figure>
 <img src="/static/manual/capturas/200_garantia.jpg" width="700" height="892" loading="lazy" alt="" /><figcaption>Orden entregada con su garantía y el botón para el reclamo.</figcaption>

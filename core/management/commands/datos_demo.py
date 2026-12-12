@@ -146,6 +146,22 @@ class Command(BaseCommand):
         from facturacion.demo import cargar_comprobantes
 
         cargar_comprobantes()
+        # La demo trae todo lo que el negocio puede usar: el plan Total de su rubro, con datos de cada función
+        from core.planes import P, aplicar_plan
+
+        aplicar_plan(a, P.TOTAL)
+        a.refresh_from_db()
+        from productos.demo import cargar_funciones
+
+        cargar_funciones(rubro, User.objects.get(username="admin"))
+        if rubro == Rubro.PELUQUERIA:
+            from clientes.demo import cargar_fichas
+
+            cargar_fichas()
+        if rubro == Rubro.ACADEMIA:
+            from cobranzas.demo import cargar_clases
+
+            cargar_clases()
         if rubro == Rubro.RESTAURANTE:  # dos cajas: la principal (series generales) y la barra con su propia serie
             from caja.models import PuntoCaja, SesionCaja
 

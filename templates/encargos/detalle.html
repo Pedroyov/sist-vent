@@ -36,7 +36,7 @@
         {% if e.origen %}<div class="small mt-2"><i class="bi bi-file-earmark-text me-1"></i>Sale de la cotización <a href="{% url 'encargos:detalle' e.origen_id %}">{{ e.origen.numero_str }}</a></div>{% endif %}
         {% for d in e.derivados.all %}<div class="small mt-2"><i class="bi bi-bag-check me-1"></i>Pasó al pedido <a href="{% url 'encargos:detalle' d.pk %}">{{ d.numero_str }}</a></div>{% endfor %}
         {% if e.garantia_de %}<div class="small mt-2"><i class="bi bi-shield-check me-1"></i>Garantía de <a href="{% url 'encargos:detalle' e.garantia_de_id %}">{{ e.garantia_de.numero_str }}</a></div>{% endif %}
-        {% for r in e.reclamos.all %}<div class="small mt-2"><i class="bi bi-shield-exclamation me-1"></i>Volvió por garantía: <a href="{% url 'encargos:detalle' r.pk %}">{{ r.numero_str }}</a> · {{ r.get_estado_display }}</div>{% endfor %}
+        {% for r in e.reclamos.all %}<div class="small mt-2"><i class="bi bi-shield-exclamation me-1"></i>Reclamo de garantía: <a href="{% url 'encargos:detalle' r.pk %}">{{ r.numero_str }}</a> · {{ r.get_estado_display }}</div>{% endfor %}
         {% if e.estado == "ENT" and not e.venta %}<div class="small mt-3"><i class="bi bi-check2-circle me-1"></i>Entregado el {{ e.entregado_en|date:"d/m/Y H:i" }} por garantía, sin cobro</div>{% endif %}
         {% if e.venta %}<div class="small mt-3"><i class="bi bi-receipt me-1"></i>{% if e.es_cotizacion %}Vendida{% else %}Entregado{% endif %} el {{ e.entregado_en|date:"d/m/Y H:i" }} · <a href="{% url 'ventas:ticket' e.venta.pk %}">Venta {{ e.venta.numero_str }}</a></div>{% endif %}
       </div>

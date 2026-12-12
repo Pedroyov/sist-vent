@@ -425,6 +425,13 @@ Las demás apps del negocio (ventas, caja, clientes, etc.) se crean como apps nu
 - **Login:** botón del ojo (`#ver-clave`) para ver la contraseña.
 - **Funciones solo del administrador principal:** `DatosNegocioForm` quita el campo `funciones` si el usuario no es superusuario (y entonces `save` no las toca). En las demos, la clave de `admin` sale de `DEMO_CLAVE_ADMIN` (render.yaml, `sync: false`); sin ella, `demo1234`.
 
+## Textos más claros, demos completas y guías por negocio (lote 6, 12/12)
+
+- **Textos:** la sección de Reportes se llama **Finanzas** («Para revisar», «Lo que tienes y lo que debes» con **Capital**, «Entradas y salidas de dinero», «Próximas 4 semanas» con Ingresos / Pagos / Saldo, «Resumen por mes», «Retiros»). Clases: «Separar cupo». Ficha clínica: «Antecedentes», «Nueva nota». Balanza: «Prefijo de la etiqueta», «La etiqueta indica» (Peso / Precio), «Código de balanza (PLU)» (etiquetas puestas en los formularios, sin migración).
+- **Demos completas:** `datos_demo` termina con `core.planes.aplicar_plan(a, P.TOTAL)` (todos los módulos y funciones del rubro) y carga datos de las funciones: `productos.demo.cargar_funciones` (insumos y recetas en restaurante y panadería, producción en panadería, códigos de balanza en tienda y panadería, temporadas en ropa y librería), `clientes.demo.cargar_fichas` (peluquería), `cobranzas.demo.cargar_clases` (gimnasio) y garantía de 30 días en las órdenes del taller, con una entregada hace 20 días.
+- **Guías por tipo de negocio:** `C:\proyectos\docs\guias` (8 guías en .md y .docx, con capturas de `docs\capturas`): qué hace el sistema, qué trae cada plan, qué se necesita, primer día, día a día, cada semana y mes. Si cambia algo que una guía menciona, actualizarla.
+- **Pruebas en PostgreSQL:** el grupo `core` ya no entra en 175 s: correr `core.tests` aparte del resto de `core.tests_*`.
+
 ## Rubros
 
 `core.models.Rubro` guarda el tipo de negocio (tienda, restaurante, ropa, librería/útiles, peluquería, academia/gimnasio, panadería/pastelería, taller/servicio técnico/lavandería, otro). Se elige en Datos del negocio y sirve para ajustar textos y opciones por rubro (mesas en restaurante, tallas y colores en ropa, servicios y citas en peluquería) sin hacer un sistema distinto para cada uno.

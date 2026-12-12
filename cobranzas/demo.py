@@ -71,3 +71,29 @@ def cargar_cobranzas():
             c = vencidas[len(a_pagar)]
             cobrar(cliente, [c.pk], Decimal("50"), "YAP", cajero, nota="A cuenta")
     return Plan.objects.count()
+
+
+def cargar_clases():
+    """Clases con cupo de ejemplo (gimnasio): horario de la semana y lugares separados hoy."""
+    from personal.models import Persona
+
+    from .clases import marcar, separar
+    from .models import Clase, Inscripcion
+
+    if Clase.objects.exists():
+        return
+    User = get_user_model()
+    quien = User.objects.filter(username="cajero").first() or User.objects.filter(is_superuser=True).first()
+    hoy = timezone.localdate()
+    d = hoy.weekday()
+    profe = Persona.objects.filter(activo=True).first()
+    spinning = Clase.objects.create(nombre="Spinning", dias=sorted({d, (d + 2) % 7, (d + 4) % 7}), hora=time(7), cupo=12, instructor=profe)
+    Clase.objects.create(nombre="Funcional", dias=sorted({d, (d + 1) % 7, (d + 3) % 7}), hora=time(19), cupo=15, instructor=profe)
+    Clase.objects.create(nombre="Yoga", dias=sorted({(d + 1) % 7, (d + 5) % 7}), hora=time(8, 30), cupo=10)
+    for i, insc in enumerate(Inscripcion.objects.filter(estado=Inscripcion.Estado.ACTIVA).order_by("pk")[:8]):
+        try:
+            lugar = separar(spinning, hoy, insc, quien)
+            if i < 5:
+                marcar(lugar, quien)
+        except Exception:  # sin cupo o inscripción no válida: sigue con el siguiente
+            pass

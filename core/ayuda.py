@@ -239,7 +239,7 @@ AYUDA = {
         "Excel y PDF de esta página traen todo el periodo junto."], "14"),
     "reportes:seccion": ("Reporte", "Un reporte del periodo. Arriba cambias el periodo o saltas a otro reporte.", [
         "Su Excel trae solo lo de este reporte; la impresora lo imprime o guarda como PDF.",
-        "Finanzas del dueño no usa el periodo: muestra los últimos 12 meses y los próximos 30 días."], "14"),
+        "Finanzas no usa el periodo: muestra los últimos 12 meses y las próximas 4 semanas."], "14"),
     "reportes:dinero": ("Dinero del día", "Día por día: lo que entró, lo que salió y dónde quedó el dinero.", [
         "Efectivo y cada medio electrónico, gastos y retiros.",
         "Baja en Excel o imprime."], "14.2"),
@@ -304,7 +304,7 @@ AYUDA = {
         "Toca una clase para separar el lugar de un socio y marcar quién asistió.",
         "«Horario» tiene todas las clases: días, hora, cupo e instructor."], "15.14"),
     "cobranzas:clase": ("Clase", "Quiénes separaron su lugar y quién asistió.", [
-        "Busca al socio y toca «Separar lugar»: no deja pasar del cupo.",
+        "Busca al socio y toca «Separar cupo»: no deja pasar del cupo.",
         "Con el control de ingreso, «Asistió» también anota su ingreso del día."], "15.14"),
     "citas:recordar": ("Recordar citas", "Las citas de mañana con su botón de WhatsApp y el mensaje listo.", [
         "Al tocar «Recordar» se abre WhatsApp y la cita queda como recordada.",

@@ -64,3 +64,22 @@ def cargar_clientes():
             a = registrar_abono(c, (saldo / 2).quantize(Decimal("0.10")), "EFE", cajero, "Pago a cuenta")
             Abono.objects.filter(pk=a.pk).update(fecha=ahora - timedelta(days=1))
     return len(clientes)
+
+
+def cargar_fichas():
+    """Ficha clínica de ejemplo (peluquería y spa): alergias, antecedentes y dos atenciones."""
+    from .fichas import anotar_atencion, guardar_datos
+    from .models import NotaClinica
+
+    if NotaClinica.objects.exists():
+        return
+    User = get_user_model()
+    quien = User.objects.filter(username="estilista").first() or User.objects.filter(is_superuser=True).first()
+    c = Cliente.objects.filter(telefono__isnull=False).exclude(telefono="").order_by("pk").first()
+    if not c:
+        return
+    guardar_datos(c, quien, "Látex, penicilina", "Piel sensible. Hipertensión controlada: no usar calor intenso.")
+    for dias, texto in ((35, "Limpieza facial profunda. Leve enrojecimiento al final; se aplicó calmante."),
+                        (10, "Peeling suave. Buena tolerancia. Volver en 3 semanas.")):
+        n = anotar_atencion(c, quien, texto)
+        NotaClinica.objects.filter(pk=n.pk).update(fecha=timezone.now() - timedelta(days=dias))

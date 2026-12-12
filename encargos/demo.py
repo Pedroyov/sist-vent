@@ -13,7 +13,8 @@ PEDIDOS = [  # (cliente, celular, días para la entrega, hora, [(producto, canti
     ("Lucía Torres", "985555666", 2, "", [("Torta tres leches", 1, "Sin pasas"), ("Alfajor", 24, "")], "", "PEN"),
     ("Carmen Díaz", "984777888", 3, "18:30", [("Torta personalizada (por kilo)", "2.5", "Diseño de Frozen, 2 pisos")], "80", "PEN"),
 ]
-ORDENES = [  # (cliente, celular, días, equipo, detalle, [(servicio, cantidad)], adelanto, estado)
+ORDENES = [  # (cliente, celular, días, equipo, detalle, [(servicio, cantidad)], adelanto, estado); ENT = ya entregada
+    ("Julio Mendoza", "987300400", 0, "Celular Motorola G32", "Cambio de batería. Deja cargador.", [("Cambio de batería", 1)], "", "ENT"),
     ("Pedro Huamán", "983222111", 0, "Celular Samsung A54", "Pantalla rota, enciende. Deja funda. Sin chip.",
      [("Cambio de pantalla de celular", 1), ("Mica de vidrio", 1)], "80", "LIS"),
     ("Rosa Medina", "982444333", 1, "Laptop HP 14", "Se calienta y se apaga. Rayón en la tapa. Deja cargador.",
@@ -52,7 +53,7 @@ def cargar_encargos(rubro):
             from personal.models import Persona
 
             costura = "pantal" in equipo.lower()
-            datos = {"equipo": equipo, "detalle": detalle,
+            datos = {"equipo": equipo, "detalle": detalle, "garantia_dias": 30,
                      "tecnico": Persona.objects.filter(activo=True, nombre__icontains="costura" if costura else "técnico").first()}
             items = [{"variante": _variante(p).pk, "cantidad": str(c)} for p, c in lineas if _variante(p)]
             tipo = Encargo.Tipo.SERVICIO
@@ -71,7 +72,16 @@ def cargar_encargos(rubro):
                 pass
         if estado in ("PRO", "LIS"):
             cambiar_estado(e, "PRO", usuario)
-        if estado == "LIS":
+        if estado in ("LIS", "ENT"):
             cambiar_estado(e, "LIS", usuario)
+        if estado == "ENT":  # entregada hace 20 días: queda en garantía para probar el reclamo
+            from .servicios import entregar
+
+            try:
+                entregar(e, usuario, [{"metodo": MetodoPago.EFECTIVO, "monto": str(e.total)}])
+                atras = timezone.now() - timedelta(days=20)
+                Encargo.objects.filter(pk=e.pk).update(entregado_en=atras, creado=atras - timedelta(days=2), fecha_entrega=atras.date())
+            except Exception:  # sin caja abierta: se queda lista
+                pass
         n += 1
     return n

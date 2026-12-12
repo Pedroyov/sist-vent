@@ -29,7 +29,7 @@ def _comparar(request, desde, hasta, atajo):
 
 # Cada reporte del periodo es una página propia (Reportes muestra la lista). (clave, título, ícono, de qué trata).
 SECCIONES = [
-    ("finanzas", "Finanzas del dueño", "bi-graph-up-arrow", "Ganancia mes a mes, el dinero que entró y salió, lo que viene y cuánto vale el negocio"),
+    ("finanzas", "Finanzas", "bi-graph-up-arrow", "Ganancia por mes, entradas y salidas, y lo que viene"),
     ("comparacion", "Comparación", "bi-arrow-left-right", "Frente al periodo anterior o al año pasado, qué subió y qué preparar"),
     ("tiempo", "Días y horas", "bi-calendar3", "Ventas por día o mes, horas punta y día de la semana"),
     ("productos", "Productos", "bi-trophy", "Lo más vendido, por categoría, lo que no se vende y los adicionales"),
@@ -55,10 +55,10 @@ def _finanzas():
     et = [m["etiqueta"] for m in meses]
     f["g_ventas"] = barras(et, [("Vendido", valores(meses, "vendido"), "azul"), ("Mismo mes del año pasado", valores(meses, "anio_pasado"), "gris")],
                            ("Ganancia", valores(meses, "ganancia"), "verde"))
-    f["g_dinero"] = barras(et, [("Entró", valores(meses, "entro"), "verde"), ("Salió", valores(meses, "salio"), "rojo")],
-                           ("Sacó el dueño", valores(meses, "retiros"), "ambar"))
-    f["g_proximos"] = barras([x["etiqueta"] for x in sem], [("Entra", valores(sem, "entra"), "verde"), ("Sale", valores(sem, "sale"), "rojo")],
-                             ("Queda (acumulado)", valores(sem, "acumulado"), "azul"), alto=220)
+    f["g_dinero"] = barras(et, [("Entradas", valores(meses, "entro"), "verde"), ("Salidas", valores(meses, "salio"), "rojo")],
+                           ("Retiros", valores(meses, "retiros"), "ambar"))
+    f["g_proximos"] = barras([x["etiqueta"] for x in sem], [("Ingresos", valores(sem, "entra"), "verde"), ("Pagos", valores(sem, "sale"), "rojo")],
+                             ("Saldo", valores(sem, "acumulado"), "azul"), alto=220)
     return f
 
 
@@ -194,7 +194,7 @@ def inicio(request):
         return documento(request, "reportes/periodo_a4.html", d, f"Reporte {d['desde']:%d-%m-%Y} al {d['hasta']:%d-%m-%Y}")
     d = _datos(request, solo=set())
     d["secciones"], d["query"] = _visibles(request, d), _query(request)
-    if d["ver_costos"]:  # arriba: cuánto vale el negocio y lo más urgente (sin gráficas: están en Finanzas del dueño)
+    if d["ver_costos"]:  # arriba: cuánto vale el negocio y lo más urgente (sin gráficas: están en Finanzas)
         from . import finanzas
 
         d["fin"] = finanzas.todo()
@@ -313,17 +313,17 @@ def _hojas(d, hoja, quiere):
 
 def _hojas_finanzas(d, hoja):
     f = d["fin"]
-    hoja("Mes a mes", ["Mes", "Vendido", "Mismo mes año pasado", "Costo de lo vendido", "Gastos fijos", "Gastos variables", "Ganancia",
-                       "Margen %", "Sacó el dueño", "Entró", "Salió"],
+    hoja("Resumen por mes", ["Mes", "Vendido", "Mismo mes año pasado", "Costo de lo vendido", "Gastos fijos", "Gastos variables", "Ganancia",
+                       "Margen %", "Retiros", "Entradas", "Salidas"],
          [[m["etiqueta"], m["vendido"], m["anio_pasado"], m["costo"], m["fijos"], m["variables"], m["ganancia"], m["margen"], m["retiros"],
            m["entro"], m["salio"]] for m in f["res"]["filas"]])
-    hoja("Próximos 30 días", ["Semana", "Ventas", "Cobros", "Entra", "Proveedores", "Compras al contado", "Gastos", "Sale", "Queda (acumulado)"],
+    hoja("Próximas 4 semanas", ["Semana", "Ventas", "Cobros", "Ingresos", "Proveedores", "Compras al contado", "Gastos", "Pagos", "Saldo"],
          [[x["etiqueta"], x["ventas"], x["cobros"], x["entra"], x["proveedores"], x["compras"], x["gastos"], x["sale"], x["acumulado"]]
           for x in f["prox"]["semanas"]])
     v = f["valor"]
-    hoja("Valor hoy", ["Concepto", "S/"], [["Efectivo en las cajas", v["efectivo"]], ["Mercadería (a costo)", v["mercaderia"]],
+    hoja("Lo que tienes y lo que debes", ["Concepto", "S/"], [["Efectivo en las cajas", v["efectivo"]], ["Mercadería (a costo)", v["mercaderia"]],
                                            ["Te deben", v["por_cobrar"]], ["Debes a proveedores", -v["por_pagar"]],
-                                           ["Valor del negocio", v["valor"]]])
+                                           ["Capital", v["valor"]]])
 
 
 def _hojas_tiempo(d, hoja):

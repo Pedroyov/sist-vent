@@ -412,3 +412,74 @@ def marcar_agotados_demo():
         marcar_agotado(p)
     for o in Opcion.objects.filter(nombre="Yuca frita"):
         marcar_agotado(o)
+
+
+# --- Datos de ejemplo de las funciones (demo con el plan Total del rubro) ---------------------------------------
+
+INSUMOS = {
+    Rubro.RESTAURANTE: [("Pollo (kilo)", "KG", "11.50"), ("Arroz (kilo)", "KG", "3.60"), ("Papa amarilla (kilo)", "KG", "4.20"),
+                        ("Carne de res (kilo)", "KG", "32.00"), ("Aceite vegetal (litro)", "LT", "8.50"), ("Gas (balón 10 kg)", "UND", "48.00")],
+    Rubro.PANADERIA: [("Harina (kilo)", "KG", "3.20"), ("Azúcar (kilo)", "KG", "3.10"), ("Manteca (kilo)", "KG", "9.50"),
+                      ("Levadura (kilo)", "KG", "22.00"), ("Huevos (kilo)", "KG", "8.50"), ("Gas (balón 10 kg)", "UND", "48.00")],
+}
+RECETAS = {  # producto: (rinde, [(insumo, cantidad)])
+    Rubro.RESTAURANTE: {
+        "Lomo saltado": (1, [("Carne de res (kilo)", "0.2"), ("Papa amarilla (kilo)", "0.25"), ("Arroz (kilo)", "0.15"),
+                             ("Aceite vegetal (litro)", "0.05"), ("Gas (balón 10 kg)", "1/200")]),
+        "Ají de gallina": (1, [("Pollo (kilo)", "0.18"), ("Papa amarilla (kilo)", "0.2"), ("Arroz (kilo)", "0.15"), ("Gas (balón 10 kg)", "1/250")]),
+        "Papa a la huancaína": (1, [("Papa amarilla (kilo)", "0.3"), ("Gas (balón 10 kg)", "1/300")]),
+    },
+    Rubro.PANADERIA: {
+        "Pan francés": (100, [("Harina (kilo)", "2.5"), ("Levadura (kilo)", "0.05"), ("Manteca (kilo)", "0.1"), ("Gas (balón 10 kg)", "1/20")]),
+        "Pan de yema": (80, [("Harina (kilo)", "2"), ("Azúcar (kilo)", "0.3"), ("Huevos (kilo)", "0.5"), ("Manteca (kilo)", "0.2"),
+                             ("Gas (balón 10 kg)", "1/20")]),
+        "Alfajor": (50, [("Harina (kilo)", "1"), ("Manteca (kilo)", "0.4"), ("Azúcar (kilo)", "0.3"), ("Gas (balón 10 kg)", "1/30")]),
+    },
+}
+BALANZA = {Rubro.TIENDA: [("Queso fresco", "123"), ("Jamonada", "124")], Rubro.PANADERIA: [("Torta personalizada (por kilo)", "201")]}
+TEMPORADAS = {Rubro.ROPA: [("Verano 2027", True), ("Invierno 2026", False)], Rubro.LIBRERIA: [("Escolar 2027", True), ("Navidad 2026", False)]}
+
+
+def cargar_funciones(rubro, usuario):
+    """Insumos y recetas (restaurante y panadería), producción del día (panadería), códigos de balanza (tienda) y
+    temporadas (ropa y librería), para que la demo muestre cada función del plan Total con algo adentro."""
+    from .models import Temporada
+    from .recetas import agregar, aplicar_costo, cambiar_rinde
+
+    insumos = {}
+    for nombre, unidad, costo in INSUMOS.get(rubro, []):
+        cat, _ = Categoria.objects.get_or_create(nombre="Insumos", defaults={"orden": 900})
+        p, nuevo = Producto.objects.get_or_create(nombre=nombre, defaults={
+            "categoria": cat, "precio": Decimal("0"), "costo": Decimal(costo), "unidad": unidad, "es_insumo": True, "maneja_stock": True,
+            "stock_minimo": Decimal("2"), "en_carta": False})
+        v = asegurar_variante_unica(p)
+        if nuevo:
+            mover_stock(v, Decimal("40") if unidad != "UND" else Decimal("3"), MovimientoStock.Tipo.INICIAL, usuario, "Datos de ejemplo",
+                        costo_unitario=Decimal(costo))
+        insumos[nombre] = p
+    for nombre, (rinde, lineas) in RECETAS.get(rubro, {}).items():
+        p = Producto.objects.filter(nombre=nombre).first()
+        if not p or p.receta.exists():
+            continue
+        cambiar_rinde(p, rinde)
+        p.refresh_from_db()
+        for insumo, cantidad in lineas:
+            if insumo in insumos:
+                agregar(p, insumos[insumo], cantidad)
+        aplicar_costo(p)
+    if rubro == Rubro.PANADERIA:
+        from .models import Produccion
+        from .produccion import registrar
+
+        if not Produccion.objects.exists():
+            lineas = [(asegurar_variante_unica(Producto.objects.get(nombre=n)), Decimal(c)) for n, c in (("Pan francés", "300"), ("Pan de yema", "160"))
+                      if Producto.objects.filter(nombre=n).exists()]
+            if lineas:
+                registrar(lineas, usuario, "Primera hornada")
+    for nombre, plu in BALANZA.get(rubro, []):
+        Producto.objects.filter(nombre=nombre, codigo_balanza="").update(codigo_balanza=plu)
+    temporadas = [Temporada.objects.get_or_create(nombre=n, defaults={"activa": activa})[0] for n, activa in TEMPORADAS.get(rubro, [])]
+    if temporadas:
+        for i, p in enumerate(Producto.objects.filter(temporada__isnull=True, tipo="P").order_by("pk")):
+            if i % 3 != 2:  # algunos quedan sin temporada (los de todo el año)
+                Producto.objects.filter(pk=p.pk).update(temporada=temporadas[i % 3 % len(temporadas)])

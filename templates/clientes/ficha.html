@@ -13,7 +13,7 @@
       <div class="card-body">
         <label class="form-label" for="alergias">Alergias</label>
         <textarea name="alergias" id="alergias" rows="2" maxlength="500" class="form-control mb-3 {% if f.alergias %}border-danger{% endif %}" placeholder="Ej.: penicilina, látex">{{ f.alergias }}</textarea>
-        <label class="form-label" for="antecedentes">Antecedentes y cuidados</label>
+        <label class="form-label" for="antecedentes">Antecedentes</label>
         <textarea name="antecedentes" id="antecedentes" rows="4" maxlength="1500" class="form-control" placeholder="Ej.: piel sensible, hipertensión">{{ f.antecedentes }}</textarea>
       </div>
       <div class="card-footer d-flex align-items-center">
@@ -25,7 +25,7 @@
   <div class="col-lg-7">
     <form method="post" class="card mb-3">{% csrf_token %}
       <div class="card-body">
-        <label class="form-label" for="texto">Nota de hoy</label>
+        <label class="form-label" for="texto">Nueva nota</label>
         <textarea name="texto" id="texto" rows="3" maxlength="2000" class="form-control" required placeholder="Lo que se hizo o se vio en la atención"></textarea>
       </div>
       <div class="card-footer text-end"><button class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Agregar nota</button></div>

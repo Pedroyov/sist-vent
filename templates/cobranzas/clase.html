@@ -22,7 +22,7 @@
   <form method="post" class="list-group-item d-flex align-items-center gap-2">{% csrf_token %}
     <input type="hidden" name="accion" value="separar"><input type="hidden" name="inscripcion" value="{{ i.pk }}"><input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
     <span class="flex-grow-1 text-break">{{ i.quien }}<span class="small d-block text-{% if i.e.color == 'warning' %}warning-emphasis{% else %}{{ i.e.color }}{% endif %}">{{ i.e.titulo }}</span></span>
-    <button class="btn btn-sm btn-success">Separar lugar</button>
+    <button class="btn btn-sm btn-success">Separar cupo</button>
   </form>
   {% endfor %}
 </div></div>

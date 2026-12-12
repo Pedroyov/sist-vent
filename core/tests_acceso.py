@@ -19,3 +19,14 @@ class AccesoTests(TestCase):
         self.assertTrue(U.objects.get(username="admin").check_password("mi-clave-secreta-9"))
         self.assertFalse(U.objects.get(username="admin").check_password("demo1234"))
         self.assertTrue(U.objects.get(username="gerente").check_password("demo1234"))
+        # la demo trae el plan Total de su negocio, con datos de sus funciones
+        from core.models import Ajustes
+        from core.planes import incluye
+        from productos.models import Producto
+
+        a = Ajustes.cargar()
+        modulos, funciones = incluye(a.rubro, "TOT")
+        self.assertEqual(a.plan, "TOT")
+        self.assertFalse([m for m in modulos if m in a.modulos_inactivos])
+        self.assertFalse([f for f in funciones if f in a.funciones_inactivas])
+        self.assertEqual(Producto.objects.get(nombre="Queso fresco").codigo_balanza, "123")

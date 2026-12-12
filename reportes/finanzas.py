@@ -1,4 +1,4 @@
-"""Finanzas del dueño: la ganancia mes a mes (12 meses), el dinero que entró y salió, lo que viene en los próximos 30
+"""Finanzas: la ganancia mes a mes (12 meses), el dinero que entró y salió, lo que viene en los próximos 30
 días, cuánto vale el negocio hoy y los puntos críticos.
 
 No guarda nada: usa lo que ya calculan `reportes.servicios.resumen` (vendido y ganancia bruta), `caja.servicios.gastos`
@@ -209,34 +209,34 @@ def puntos_criticos(res, prox, valor, hoy=None):
         proyectado = actual["vendido"] / hoy.day * dias_mes
         completo = _cifras_mes_anio_pasado(hoy)
         if completo and proyectado < completo * Decimal("0.9"):
-            avisos.append(("warning", f"Este mes vas camino a vender S/ {proyectado:,.0f}, menos que en {LARGOS[hoy.month - 1]} "
-                                      f"del año pasado (S/ {completo:,.0f})."))
+            avisos.append(("warning", f"A este ritmo cerrarás el mes con S/ {proyectado:,.0f}. En {LARGOS[hoy.month - 1]} "
+                                      f"del año pasado vendiste S/ {completo:,.0f}."))
     if cerrados and cerrados[-1]["vendido"] and cerrados[-1]["ganancia"] < 0:
         f = cerrados[-1]
-        avisos.append(("danger", f"En {f['etiqueta']} perdiste S/ {-f['ganancia']:,.2f}: los gastos fueron más que lo que dejó la venta."))
+        avisos.append(("danger", f"{LARGOS[f['desde'].month - 1].capitalize()} cerró con una pérdida de S/ {-f['ganancia']:,.2f}."))
     ultimos = cerrados[-3:]
     gano, saco = sum((f["ganancia"] for f in ultimos), CERO), sum((f["retiros"] for f in ultimos), CERO)
     if ultimos and saco > max(gano, CERO):
-        resultado = f"ganó S/ {gano:,.2f}" if gano >= 0 else f"perdió S/ {-gano:,.2f}"
-        avisos.append(("danger", f"En los últimos {len(ultimos)} meses sacaste S/ {saco:,.2f} y el negocio {resultado}: "
-                                 "estás sacando más de lo que gana."))
+        resultado = f"S/ {gano:,.2f} de ganancia" if gano >= 0 else f"una pérdida de S/ {-gano:,.2f}"
+        avisos.append(("danger", f"Retiraste más de lo que ganó el negocio: S/ {saco:,.2f} en retiros contra {resultado} "
+                                 f"en los últimos {len(ultimos)} meses."))
     margenes = [f["margen"] for f in ultimos if f["margen"] is not None]
     if len(margenes) == 3 and margenes[0] > margenes[1] > margenes[2]:
-        avisos.append(("warning", f"El margen baja hace 3 meses: {margenes[0]} % → {margenes[1]} % → {margenes[2]} %. Revisa precios y costos."))
+        avisos.append(("warning", f"El margen bajó 3 meses seguidos: {margenes[0]} % → {margenes[1]} % → {margenes[2]} %."))
     if len(cerrados) >= 4:
         fijos_prom = sum((f["fijos"] for f in cerrados[-4:-1]), CERO) / 3
         if fijos_prom and cerrados[-1]["fijos"] > fijos_prom * Decimal("1.15"):
-            avisos.append(("warning", f"Los gastos fijos de {cerrados[-1]['etiqueta']} (S/ {cerrados[-1]['fijos']:,.2f}) subieron más de "
+            avisos.append(("warning", f"Los gastos fijos de {LARGOS[cerrados[-1]['desde'].month - 1]} (S/ {cerrados[-1]['fijos']:,.2f}) subieron más de "
                                       "15 % frente a los meses anteriores."))
     for s in prox["semanas"]:
         if s["acumulado"] < 0:
-            avisos.append(("danger", f"Del {s['etiqueta']} te faltarían S/ {-s['acumulado']:,.2f}: sale más de lo que entra."))
+            avisos.append(("danger", f"Semana del {s['etiqueta']}: podrías quedarte corto por S/ {-s['acumulado']:,.2f}."))
             break
     d = prox["detalle"]
     if d["vencido_cobrar"] > 0:
-        avisos.append(("warning", f"Te deben S/ {d['vencido_cobrar']:,.2f} ya vencido (fiado y cuotas): cóbralo."))
+        avisos.append(("warning", f"Tienes S/ {d['vencido_cobrar']:,.2f} por cobrar vencido."))
     if d["vencido_pagar"] > 0:
-        avisos.append(("danger", f"Tienes S/ {d['vencido_pagar']:,.2f} vencido con proveedores."))
+        avisos.append(("danger", f"Tienes S/ {d['vencido_pagar']:,.2f} por pagar vencido a proveedores."))
     return avisos
 
 

@@ -87,6 +87,7 @@ class ProductoForm(SinPisar, forms.ModelForm):
             del self.fields["temporada"]
         if ajustes.usa_balanza or self.instance.codigo_balanza:
             self.fields["codigo_balanza"].help_text = ""
+            self.fields["codigo_balanza"].label = "Código de balanza (PLU)"
             self.fields["codigo_balanza"].widget.attrs.update({"inputmode": "numeric", "placeholder": "Ej.: 123"})
         else:
             del self.fields["codigo_balanza"]
