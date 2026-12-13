@@ -42,21 +42,26 @@
 <td>Cajero, cocina</td>
 </tr>
 <tr class="odd">
+<td>Producción</td>
+<td>Producción del día, Insumos y recetas (solo con esas funciones, 4.20 y 4.21)</td>
+<td>Panadería, cocina, administración</td>
+</tr>
+<tr class="even">
 <td>Gestión</td>
 <td>Ventas, Comprobantes (o Boletas por hacer), Clientes, <strong>Productos</strong> (Catálogo, Categorías, Opciones al pedir, Precios), <strong>Inventario</strong> (Toma de inventario, Movimientos de stock, Sin movimiento, Vencimientos, Almacenes), Reportes, Conciliar Yape y bancos</td>
 <td>Cajero, administración</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Compras y gastos</td>
 <td>Compras, Proveedores, Gastos, Pagos al personal: todo el dinero que sale</td>
 <td>Administración</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Configuración</td>
 <td>Datos del negocio, Facturación, Personal, Usuarios, Roles y permisos, Bitácora</td>
 <td>Administración</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Administración</td>
 <td>Módulos del sistema</td>
 <td>Solo el administrador principal</td>
@@ -893,6 +898,7 @@
 <li>Guarda. Entrégale su usuario y pídele que cambie la contraseña al entrar (2.2).</li>
 </ol>
 <p>Para quien deja de trabajar, <strong>Editar</strong> → desmarca <strong>Activo</strong>: ya no puede entrar, pero su historial se conserva. Los botones de arriba (Todos, Administración, Cajero…) filtran la lista por rol.</p>
+<p>La cuenta del <strong>soporte del sistema</strong> (el administrador principal) no aparece en la lista del negocio: solo la ve el propio soporte, con la etiqueta <strong>Soporte del sistema</strong>. Lo que haga queda igual en la bitácora (20.3).</p>
 <p>Cada usuario de <strong>Administración</strong> debe tener su <strong>correo</strong>: ahí le llegan el código del segundo paso y los avisos de ingreso desde un equipo nuevo (2.4).</p>
 <p>Quien se equivocó de contraseña 5 veces aparece con un candado rojo <strong>Bloqueado</strong>: pulsa <strong>Desbloquear</strong> para que pueda entrar sin esperar los 15 minutos. Queda en la bitácora.</p>
 <figure>
@@ -1444,18 +1450,22 @@
 </section>
 <section id="s-4-20" class="level2">
 <h2>4.20 Insumos y costo por receta</h2>
-<p>Para saber <strong>cuánto cuesta de verdad</strong> cada plato, pan o torta, y que el costo se actualice solo cuando sube un insumo. Se enciende en <strong>Datos del negocio → Funciones → Costo por receta</strong>; está en <strong>Inventario → Insumos y recetas</strong> (quien puede ver costos).</p>
+<p>Para saber <strong>cuánto cuesta de verdad</strong> cada plato, pan o torta, y que el costo se actualice solo cuando sube un insumo. Se enciende en <strong>Datos del negocio → Funciones → Costo por receta</strong>; está en el grupo <strong>Producción → Insumos y recetas</strong> del menú (quien puede ver costos).</p>
+<figure>
+<img src="/static/manual/capturas/208_menu_produccion.jpg" width="500" height="1520" loading="lazy" alt="" /><figcaption>El grupo Producción del menú.</figcaption>
+</figure>
 <p><strong>1. Los insumos.</strong> Pulsa <strong>Nuevo insumo</strong>: es un producto marcado <strong>Es insumo (no se vende)</strong>, con su unidad (kilo, unidad, litro) y su <strong>costo</strong>. Harina, azúcar, huevos, aceite, envases… y también el <strong>gas</strong> (por balón). Si controlan stock, las compras (18.2) y los ingresos actualizan su costo y su cantidad. Un insumo no sale en Vender, en la carta ni en los pedidos.</p>
 <p><strong>2. La receta.</strong> Toca un producto (o elige uno en <strong>Armar receta de…</strong>) y agrega cada insumo con <strong>cuánto lleva</strong>, en la unidad del insumo: 0.25 (kilo) o una fracción, por ejemplo <strong>1/250</strong> de balón de gas si un balón alcanza para 250 platos. En <strong>Rinde</strong> pon cuántas unidades salen de la receta (1 plato, 700 panes): el costo es <strong>por unidad</strong>.</p>
+<p><strong>3. Una receta por tamaño.</strong> Si el producto tiene variantes (torta chica, mediana, grande), arriba salen <strong>Todos los tamaños</strong> y cada tamaño. La receta de <strong>Todos los tamaños</strong> vale para los que no tienen la suya. Para que un tamaño tenga su receta propia, entra a él, elige de dónde <strong>Copiar</strong> (de todos los tamaños o de otro tamaño) y cambia las cantidades que sean distintas: la grande lleva 1 kilo de harina, la chica medio. Los tamaños con receta propia llevan un punto. <strong>Usar la receta de todos los tamaños</strong> borra la propia y vuelve a la general.</p>
 <figure>
-<img src="/static/manual/capturas/193_receta.jpg" width="760" height="1845" loading="lazy" alt="" /><figcaption>La receta del pan de yema: insumos, cuánto rinde, costo por unidad y margen.</figcaption>
+<img src="/static/manual/capturas/193_receta.jpg" width="760" height="2064" loading="lazy" alt="" /><figcaption>La receta propia de la torta grande, copiada y con sus cantidades.</figcaption>
 </figure>
 <ul>
-<li>El <strong>costo por unidad</strong> pasa a ser el costo del producto (en su ficha sale «Costo (de su receta)») y se usa en la ganancia de los reportes.</li>
+<li>El <strong>costo por unidad</strong> pasa a ser el costo del producto, o el del tamaño si tiene receta propia (en su ficha sale «Costo (de su receta)»), y se usa en la ganancia de los reportes.</li>
 <li><strong>Cuando sube un insumo</strong> (una compra más cara, o lo cambias en su ficha), el costo de todo lo que lo lleva se recalcula solo. Una receta puede llevar otra (masa → pan).</li>
 <li>La lista muestra el <strong>margen</strong> de cada producto, el más bajo primero. <strong>En rojo</strong> los que ganan menos del <strong>20 %</strong>, y en el Inicio sale el aviso: revisa su precio.</li>
 <li>Si a un insumo le falta el costo, la receta lo dice y no cambia el costo del producto.</li>
-<li>Vender <strong>no saca insumos</strong> del stock; eso lo hace la producción (4.21). Un producto con variantes (chica, mediana, grande) usa la misma receta para todas.</li>
+<li>Vender <strong>no saca insumos</strong> del stock; eso lo hace la producción (4.21), con la receta de cada tamaño.</li>
 </ul>
 <figure>
 <img src="/static/manual/capturas/192_recetas.jpg" width="760" height="2202" loading="lazy" alt="" /><figcaption>Insumos y recetas: el margen de cada producto y los insumos con su costo.</figcaption>
@@ -1463,10 +1473,10 @@
 </section>
 <section id="s-4-21" class="level2">
 <h2>4.21 Producción del día</h2>
-<p>Para panaderías, pastelerías y cocinas que producen y luego venden. Se enciende en <strong>Funciones → Producción del día</strong> y aparece en <strong>Hoy → Producción</strong> (quien registra stock).</p>
+<p>Para panaderías, pastelerías y cocinas que producen y luego venden. Se enciende en <strong>Funciones → Producción del día</strong> y aparece en <strong>Producción → Producción del día</strong> (quien registra stock).</p>
 <ol type="1">
 <li>Escribe <strong>cuánto se produjo</strong> de cada producto (o cuánto se va a producir). Arriba se puede filtrar por categoría.</li>
-<li><strong>Ver insumos</strong> dice cuánto se necesita de cada insumo según las recetas (4.20), cuánto hay y lo que cuestan. En rojo lo que no alcanza.</li>
+<li><strong>Ver insumos</strong> dice cuánto se necesita de cada insumo según las recetas (4.20; la de cada tamaño si tiene la suya), cuánto hay y lo que cuestan. En rojo lo que no alcanza.</li>
 <li><strong>Registrar</strong>: lo producido <strong>entra al stock</strong> (si lo controla) y los insumos que controlan stock <strong>salen</strong>. Queda con su <strong>costo</strong>. En Movimientos de stock sale como «Producción».</li>
 </ol>
 <figure>
@@ -1594,7 +1604,7 @@
 <p>Botones de arriba:</p>
 <ul>
 <li><strong>Vender</strong>: va a la pantalla de venta.</li>
-<li><strong>Sacar dinero</strong> (egreso): pago a proveedor, gasto del local, pago o adelanto a personal, retiro del dueño o depósito, devolución a un cliente.</li>
+<li><strong>Sacar dinero</strong> (egreso): compra de mercadería o insumos, gasto del negocio, pago o adelanto al personal, retiro del dueño o depósito al banco, devolución a un cliente.</li>
 <li><strong>Meter dinero</strong> (ingreso): sencillo o aporte de efectivo.</li>
 <li>Cada movimiento pide monto, tipo y una nota, y queda a tu nombre.</li>
 <li>El botón de impresora saca un <strong>corte parcial</strong> sin cerrar la caja.</li>
@@ -1691,11 +1701,47 @@
 <h2>6.7 Gastos</h2>
 <p><strong>Gestión → Gastos</strong> (quien supervisa las cajas) reúne todo lo que salió de dinero: lo que se sacó de las cajas y lo que se pagó <strong>fuera de caja</strong>.</p>
 <figure>
+<img src="/static/manual/capturas/83_gastos.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Gastos: los dos botones para registrar un gasto, y el total por tipo.</figcaption>
+</figure>
+<p>Hay <strong>dos formas</strong> en que sale el dinero, y las dos cuentan igual en la ganancia:</p>
+<div class="table-responsive"><table class="table table-sm table-bordered">
+<colgroup>
+<col />
+<col />
+<col />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Gasto de mi caja</th>
+<th>Gasto fuera de caja</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Qué es</td>
+<td>Lo que se saca del <strong>cajón</strong> con la caja abierta: pasaje, bolsas, un adelanto.</td>
+<td>Lo pagado con <strong>otro dinero</strong>: transferencia, Yape o plata de la casa (alquiler, sueldos, la compra de la semana).</td>
+</tr>
+<tr class="even">
+<td>Dónde</td>
+<td><strong>Gasto de mi caja</strong> (sale si tienes caja abierta) o <strong>Caja → Sacar dinero</strong>.</td>
+<td><strong>Gasto fuera de caja</strong>.</td>
+</tr>
+<tr class="odd">
+<td>¿Cuenta en el cuadre de la caja?</td>
+<td><strong>Sí</strong>: si no se anota, al cerrar falta dinero.</td>
+<td><strong>No</strong>: no toca ningún cajón.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>El motivo</strong> dice para qué fue. Lo que <strong>va dentro del producto</strong> (insumos, mercadería para vender) es <strong>Compra de mercadería o insumos</strong>: no es gasto, porque su costo ya se resta cuando se vende (4.20 y 18). Si además se anotara como gasto, se contaría dos veces. Lo que no va dentro (bolsas, limpieza, alquiler, movilidad) es <strong>Gasto del negocio</strong>, con su tipo fijo o variable.</p>
+<figure>
 <img src="/static/manual/capturas/166_gastos_por_tipo.jpg" width="760" height="2222" loading="lazy" alt="" /><figcaption>Gastos del periodo por tipo, separados en fijos y variables.</figcaption>
 </figure>
 <ul>
-<li><strong>Gasto fuera de caja:</strong> para lo que se pagó por transferencia, Yape o con dinero que no estaba en el cajón (alquiler, luz, sueldos). Se elige la fecha, el motivo, el <strong>tipo de gasto</strong>, el monto y el detalle. Sale en los reportes, pero <strong>no descuadra ninguna caja</strong>.</li>
-<li>Arriba se ve el total <strong>por tipo</strong>, separado en <strong>gastos fijos</strong>, <strong>gastos variables</strong> y <strong>sin tipo</strong>; lo pagado a proveedores va aparte, porque es mercadería. Toca uno para ver su detalle.</li>
+<li><strong>Gasto fuera de caja:</strong> se elige la fecha, el motivo, el <strong>tipo de gasto</strong>, el monto y el detalle.</li>
+<li>Arriba se ve el total <strong>por tipo</strong>, separado en <strong>gastos fijos</strong>, <strong>gastos variables</strong> y <strong>sin tipo</strong>; las compras de mercadería o insumos van aparte, porque no son gasto del periodo. Toca uno para ver su detalle.</li>
 <li>En el detalle, a un gasto sin tipo se le pone con <strong>Ponerle tipo…</strong> (o se le cambia). Solo lo clasifica: no cambia el dinero ni el cuadre de la caja, y queda en la bitácora.</li>
 <li>Un gasto fuera de caja mal registrado <strong>se anula</strong> con motivo; nunca se borra. Los egresos de una caja se ven en esa caja.</li>
 <li>Los <strong>retiros del dueño</strong> no son gastos: salen aparte.</li>
@@ -1744,7 +1790,7 @@
 <li><strong>Fijo:</strong> se paga igual vendas mucho o poco (alquiler, internet, contador, licencias, sueldos).</li>
 <li><strong>Variable:</strong> sube o baja según cuánto vendes o produces (gas, insumos, empaques, movilidad, comisiones de tarjeta o apps).</li>
 </ul>
-<p>Al <strong>Sacar dinero</strong> de la caja (o en Gasto fuera de caja), con el motivo <strong>Gasto del local</strong> u <strong>Otro</strong>, aparece <strong>Tipo de gasto</strong>. Si no se elige, queda «Sin tipo» y se le puede poner después desde Gastos (6.7).</p>
+<p>Al <strong>Sacar dinero</strong> de la caja (o en Gasto fuera de caja), con el motivo <strong>Gasto del negocio</strong> u <strong>Otro</strong>, aparece <strong>Tipo de gasto</strong>. Si no se elige, queda «Sin tipo» y se le puede poner después desde Gastos (6.7).</p>
 <figure>
 <img src="/static/manual/capturas/168_gasto_con_tipo.jpg" width="760" height="1608" loading="lazy" alt="" /><figcaption>Al registrar un gasto se elige su tipo.</figcaption>
 </figure>
@@ -1752,7 +1798,7 @@
 <figure>
 <img src="/static/manual/capturas/167_tipos_gasto.jpg" width="760" height="1910" loading="lazy" alt="" /><figcaption>Tipos de gasto: fijos y variables.</figcaption>
 </figure>
-<p>Sin tener que elegirlo: los <strong>pagos al personal</strong> cuentan como gasto fijo; las <strong>devoluciones a clientes</strong> y las <strong>compras sin producto</strong> (insumos, fletes, 18) como variables. Lo pagado a proveedores por mercadería no es gasto del periodo: su costo sale cuando se vende (es el <strong>costo de lo vendido</strong>).</p>
+<p>Sin tener que elegirlo: los <strong>pagos al personal</strong> cuentan como gasto fijo; las <strong>devoluciones a clientes</strong> y las <strong>compras sin producto</strong> (insumos, fletes, 18) como variables. Lo pagado por mercadería o insumos no es gasto del periodo: su costo sale cuando se vende (es el <strong>costo de los productos vendidos</strong>).</p>
 </section>
 </section>
 <section id="s-7" class="level1">
@@ -2576,7 +2622,7 @@
 </tr>
 <tr class="odd">
 <td>Gastos y ganancia</td>
-<td>La <strong>Ganancia real</strong> paso a paso: vendido − <strong>costo de lo vendido</strong> = ganancia de las ventas − <strong>gastos variables</strong> − <strong>gastos fijos</strong> = lo que queda. Abajo, los gastos por tipo, separados en fijos y variables (6.10), y el <strong>punto de equilibrio</strong></td>
+<td>La <strong>Ganancia real</strong> paso a paso: vendido − <strong>costo de los productos vendidos</strong> (con sus insumos) = ganancia de las ventas − <strong>gastos variables</strong> − <strong>gastos fijos</strong> = lo que queda. Abajo, los gastos por tipo, separados en fijos y variables (6.10), y el <strong>punto de equilibrio</strong></td>
 </tr>
 <tr class="even">
 <td>Compras</td>
@@ -2818,7 +2864,7 @@
 <h2>14.5 Punto de equilibrio</h2>
 <p>En <strong>Reportes → Gastos y ganancia</strong> (quien ve costos), cuando hay gastos fijos en el periodo: <strong>cuánto había que vender para no perder</strong>, en total y por día, y si se pasó o faltó.</p>
 <ul>
-<li>Se calcula así: de cada sol vendido se quita el costo de lo vendido y los gastos variables; lo que queda paga los <strong>gastos fijos</strong> (alquiler, luz, sueldos). Gastos fijos ÷ lo que queda de cada sol = lo que hay que vender.</li>
+<li>Se calcula así: de cada sol vendido se quita el costo de los productos vendidos y los gastos variables; lo que queda paga los <strong>gastos fijos</strong> (alquiler, luz, sueldos). Gastos fijos ÷ lo que queda de cada sol = lo que hay que vender.</li>
 <li>Conviene mirarlo con <strong>Este mes</strong> o <strong>Mes pasado</strong>. Para que sea exacto, los gastos deben tener su tipo (6.10) y los productos su costo (o su receta, 4.20).</li>
 </ul>
 <figure>

@@ -438,7 +438,7 @@ class TiposDeGastoTests(TestCase):
         self.assertContains(r, "Ponerle tipo")
         r = self.client.get(reverse("reportes:seccion", args=["ganancia"]))
         self.assertContains(r, "Gastos variables")
-        self.assertContains(r, "Costo de lo vendido")
+        self.assertContains(r, "Costo de los productos vendidos")
 
     def test_lista_de_tipos_y_formulario(self):
         from django.utils import timezone

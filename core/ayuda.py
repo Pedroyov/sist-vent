@@ -435,9 +435,10 @@ GUIA = {
         "El costo es por unidad, no el total de la línea."]),
     "caja:gastos": ([
         "Elige el periodo (hoy, este mes…) para ver todo lo que salió.",
-        "«Gasto fuera de caja» para lo pagado por transferencia, Yape o con dinero que no estaba en el cajón.",
-        "Elige el motivo correcto y escribe el detalle («Luz de octubre»)."], [
-        "Lo que sale del cajón durante el turno se registra en Caja, no aquí.",
+        "«Gasto de mi caja»: lo que sale del cajón abierto. Cuenta en el cuadre de esa caja.",
+        "«Gasto fuera de caja»: lo pagado por transferencia, Yape o con dinero de la casa (alquiler, sueldos, compras de la semana).",
+        "Lo que va dentro del producto (insumos, mercadería) es «Compra de mercadería o insumos», no gasto: su costo ya se resta al vender."], [
+        "Elige el motivo correcto y escribe el detalle («Luz de octubre»).",
         "Un gasto mal registrado se anula con motivo; no se borra."]),
     "clientes:detalle": ([
         "Arriba ves cuánto debe y qué está vencido (en rojo).",

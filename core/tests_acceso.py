@@ -30,3 +30,25 @@ class AccesoTests(TestCase):
         self.assertFalse([m for m in modulos if m in a.modulos_inactivos])
         self.assertFalse([f for f in funciones if f in a.funciones_inactivas])
         self.assertEqual(Producto.objects.get(nombre="Queso fresco").codigo_balanza, "123")
+
+
+class SoporteTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth.models import Group
+
+        U = get_user_model()
+        self.soporte = U.objects.create_superuser("pedro", "", "x-clave-123")
+        self.gerente = U.objects.create_user("gerente", password="x-clave-123", first_name="Gerente")
+        self.gerente.groups.add(Group.objects.get(name="Administración"))
+
+    def test_el_negocio_no_ve_la_cuenta_del_soporte(self):
+        self.client.force_login(self.gerente)
+        r = self.client.get(reverse("core:usuario_lista"))
+        self.assertNotContains(r, "pedro")
+        self.assertContains(r, "Gerente")
+        self.assertEqual(self.client.get(reverse("core:usuario_editar", args=[self.soporte.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("core:usuario_desbloquear", args=[self.soporte.pk])).status_code, 404)
+        self.client.force_login(self.soporte)
+        r = self.client.get(reverse("core:usuario_lista"))
+        self.assertContains(r, "Soporte del sistema")
+        self.assertContains(r, "Gerente")

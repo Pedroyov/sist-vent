@@ -247,6 +247,7 @@ def lista_gastos(request):
         "pagina": Paginator(qs, 50).get_page(request.GET.get("page")), "query": query, "motivo": motivo, "tipo": tipo,
         "motivos": [(c.value, c.label.split(" (")[0]) for c in C], "persona": persona, "filtro": filtro,
         "tipos": TipoGasto.objects.filter(activo=True), "con_tipo": [c.value for c in CON_TIPO],
+        "mi_caja": SesionCaja.abierta_de(request.user),  # para «Gasto de mi caja»: sale del cajón y cuenta en su cuadre
     })
 
 
@@ -295,9 +296,9 @@ def gasto_nuevo(request):
             return redirect(volver)
         except CajaError as e:
             form.add_error(None, str(e))
-    return render(request, "core/form.html", {"form": form, "titulo": "Gasto pagado fuera de caja", "cancelar": volver,
+    return render(request, "core/form.html", {"form": form, "titulo": "Gasto fuera de caja", "cancelar": volver,
                                               "breadcrumb": [("Gastos", reverse("caja:gastos"))],
-                                              "ayuda": "Para lo que se pagó por transferencia, Yape o con dinero que no estaba en el cajón (alquiler, sueldos). Sale en los reportes pero no descuadra ninguna caja."})
+                                              "ayuda": "Lo que no salió del cajón: pagado por transferencia, Yape o con dinero de la casa (alquiler, sueldos, compras de la semana). Cuenta en la ganancia, pero no cambia el cuadre de ninguna caja."})
 
 
 @permiso_requerido("caja.ver")

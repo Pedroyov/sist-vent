@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.db import models, transaction
 from django.db.models import Count
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -34,6 +35,8 @@ def usuario_lista(request):
 
     usuarios = (User.objects.prefetch_related("groups").order_by("-is_active", "first_name", "last_name")
                 .annotate(con_codigo=Exists(SegundoFactor.objects.filter(usuario=OuterRef("pk"), activo=True))))
+    if not request.user.is_superuser:  # la cuenta del soporte del sistema no se muestra al negocio
+        usuarios = usuarios.filter(is_superuser=False)
     rol = request.GET.get("rol", "")
     roles = roles_disponibles()
     if rol in roles:
@@ -53,7 +56,7 @@ def usuario_desbloquear(request, pk):
     from .bitacora import anotar
     from .forms import desbloquear
 
-    u = get_object_or_404(User, pk=pk)
+    u = get_object_or_404(User, pk=pk, **({} if request.user.is_superuser else {"is_superuser": False}))
     desbloquear(u.username)
     anotar("ingreso.desbloqueado", f"Se desbloqueó el ingreso de {u.get_full_name() or u.username}", objeto=u)
     messages.success(request, f"{u.get_full_name() or u.username} ya puede volver a entrar.")
@@ -63,9 +66,8 @@ def usuario_desbloquear(request, pk):
 @permiso_requerido("config.usuarios")
 def usuario_form(request, pk=None):
     usuario = get_object_or_404(User, pk=pk) if pk else None
-    if usuario and usuario.is_superuser and not request.user.is_superuser:
-        messages.error(request, "Solo un administrador puede editar a otro administrador.")
-        return redirect("core:usuario_lista")
+    if usuario and usuario.is_superuser and not request.user.is_superuser:  # cuenta del soporte: ni se ve ni se edita
+        raise Http404
     form = UsuarioForm(request.POST or None, instance=usuario)
     form.puede_dar_direccion = acceso_total(request.user)
     if request.method == "POST" and form.is_valid():

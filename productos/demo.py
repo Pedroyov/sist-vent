@@ -434,6 +434,8 @@ RECETAS = {  # producto: (rinde, [(insumo, cantidad)])
         "Pan de yema": (80, [("Harina (kilo)", "2"), ("Azúcar (kilo)", "0.3"), ("Huevos (kilo)", "0.5"), ("Manteca (kilo)", "0.2"),
                              ("Gas (balón 10 kg)", "1/20")]),
         "Alfajor": (50, [("Harina (kilo)", "1"), ("Manteca (kilo)", "0.4"), ("Azúcar (kilo)", "0.3"), ("Gas (balón 10 kg)", "1/30")]),
+        "Torta de chocolate": (1, [("Harina (kilo)", "0.5"), ("Azúcar (kilo)", "0.4"), ("Huevos (kilo)", "0.4"), ("Manteca (kilo)", "0.2"),
+                                   ("Gas (balón 10 kg)", "1/30")]),
     },
 }
 BALANZA = {Rubro.TIENDA: [("Queso fresco", "123"), ("Jamonada", "124")], Rubro.PANADERIA: [("Torta personalizada (por kilo)", "201")]}
@@ -467,6 +469,14 @@ def cargar_funciones(rubro, usuario):
             if insumo in insumos:
                 agregar(p, insumos[insumo], cantidad)
         aplicar_costo(p)
+        tamanos = list(p.variantes.filter(activa=True).order_by("orden", "id"))
+        if len(tamanos) > 1:  # receta propia de cada tamaño más grande: la general por 1.5, 2…
+            from .recetas import agregar as agregar_v, copiar
+
+            for n, v in enumerate(tamanos[1:], start=2):
+                copiar(p, None, v)
+                for i in list(p.receta.filter(variante=v)):
+                    agregar_v(p, i.insumo, str(i.cantidad * Decimal(n) / 2 + i.cantidad / 2), v)
     if rubro == Rubro.PANADERIA:
         from .models import Produccion
         from .produccion import registrar

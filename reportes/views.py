@@ -33,7 +33,7 @@ SECCIONES = [
     ("comparacion", "Comparación", "bi-arrow-left-right", "Frente al periodo anterior o al año pasado, qué subió y qué preparar"),
     ("tiempo", "Días y horas", "bi-calendar3", "Ventas por día o mes, horas punta y día de la semana"),
     ("productos", "Productos", "bi-trophy", "Lo más vendido, por categoría, lo que no se vende y los adicionales"),
-    ("ganancia", "Gastos y ganancia", "bi-piggy-bank", "Costo de lo vendido, gastos fijos y variables, y lo que queda"),
+    ("ganancia", "Gastos y ganancia", "bi-piggy-bank", "Costo de los productos vendidos, gastos fijos y variables, y lo que queda"),
     ("compras", "Compras", "bi-truck", "Por proveedor, registro de compras y lo que se debe"),
     ("personal", "Personal", "bi-person-vcard", "Quién cobró, vendió o atendió, comisiones y pagos"),
     ("mesas", "Mesas y delivery", "bi-grid-3x3-gap", "Por mesa, platos quitados y repartidores"),
@@ -313,7 +313,7 @@ def _hojas(d, hoja, quiere):
 
 def _hojas_finanzas(d, hoja):
     f = d["fin"]
-    hoja("Resumen por mes", ["Mes", "Vendido", "Mismo mes año pasado", "Costo de lo vendido", "Gastos fijos", "Gastos variables", "Ganancia",
+    hoja("Resumen por mes", ["Mes", "Vendido", "Mismo mes año pasado", "Costo de los productos vendidos", "Gastos fijos", "Gastos variables", "Ganancia",
                        "Margen %", "Retiros", "Entradas", "Salidas"],
          [[m["etiqueta"], m["vendido"], m["anio_pasado"], m["costo"], m["fijos"], m["variables"], m["ganancia"], m["margen"], m["retiros"],
            m["entro"], m["salio"]] for m in f["res"]["filas"]])
@@ -420,7 +420,7 @@ def _hojas_gastos(d, hoja):
     g = d["gastos"]
     filas = []
     if d["ver_costos"]:
-        filas += [["Vendido", "", "", d["r"]["total"]], ["− Costo de lo vendido", "Variable", "", g["costo_vendido"]]]
+        filas += [["Vendido", "", "", d["r"]["total"]], ["− Costo de los productos vendidos", "Con sus insumos", "", g["costo_vendido"]]]
     filas += [[f["etiqueta"], f["clase_txt"], f["n"], f["total"]] for f in g["filas"]]
     filas += [[], ["Gastos fijos", "", "", g["fijos"]], ["Gastos variables", "", "", g["variables"]]]
     if g["sin_tipo"]:

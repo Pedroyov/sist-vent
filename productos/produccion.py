@@ -6,7 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import CERO, MovimientoStock, Produccion, ProduccionItem, Producto, Variante
-from .recetas import calcular
+from .recetas import costo_de
 from .servicios import mover_stock
 
 T = MovimientoStock.Tipo
@@ -32,9 +32,11 @@ def insumos_para(lineas):
 
     necesita = {}
     total, sin_costo = CERO, False
+    from .recetas import receta_de
+
     for v, cant in lineas:
-        rinde = v.producto.rinde or Decimal("1")
-        for i in v.producto.receta.select_related("insumo"):
+        receta, rinde = receta_de(v)  # la propia del tamaño o la de todos los tamaños
+        for i in receta:
             n = necesita.setdefault(i.insumo_id, {"insumo": i.insumo, "cantidad": CERO})
             n["cantidad"] += i.cantidad * cant / rinde
     filas = []
@@ -86,7 +88,7 @@ def registrar(lineas, usuario, nota=""):
         ref = f"Producción {p.pk}"
         costo_total, con_costo = CERO, True
         for v, cant in lineas:
-            c = calcular(v.producto)["por_unidad"] if con_receta and v.producto.receta.exists() else None
+            c = costo_de(v) if con_receta and v.producto.receta.exists() else None
             costo_u = c if c is not None else v.costo_efectivo
             ProduccionItem.objects.create(produccion=p, variante=v, cantidad=cant, costo_unitario=costo_u)
             if costo_u is None:

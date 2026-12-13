@@ -12,8 +12,8 @@
           <select name="p" class="form-select form-select-sm" aria-label="Producto" style="max-width: 12rem"><option value="">Armar receta de…</option>{% for x in sin_receta %}<option value="{{ x.pk }}">{{ x.nombre }}</option>{% endfor %}</select>
           <button class="btn btn-sm btn-primary">Ir</button></form>{% endif %}</div>
       <ul class="list-group list-group-flush">{% for f in filas %}
-        <li class="list-group-item"><a href="{% url 'productos:receta' f.p.pk %}" class="d-flex align-items-center gap-2 text-body text-decoration-none">
-          <div style="min-width: 0"><div>{{ f.p.nombre }}</div><div class="small text-body-secondary">Precio {{ f.p.precio|soles }} · costo {% if f.faltan %}<span class="text-warning-emphasis">falta el costo de {{ f.faltan|join:", " }}</span>{% else %}{{ f.costo|soles }}{% endif %}</div></div>
+        <li class="list-group-item"><a href="{% url 'productos:receta' f.p.pk %}{% if f.v %}?v={{ f.v.pk }}{% endif %}" class="d-flex align-items-center gap-2 text-body text-decoration-none">
+          <div style="min-width: 0"><div>{{ f.nombre }}</div><div class="small text-body-secondary">Precio {{ f.precio|soles }} · costo {% if f.faltan %}<span class="text-warning-emphasis">falta el costo de {{ f.faltan|join:", " }}</span>{% else %}{{ f.costo|soles }}{% endif %}</div></div>
           <span class="ms-auto fw-semibold text-nowrap {% if f.margen is not None and f.margen < limite %}text-danger{% endif %}">{% if f.margen is not None %}{{ f.margen }}%{% else %}—{% endif %}</span>
         </a></li>{% empty %}<li class="list-group-item small text-body-secondary">Todavía ningún producto tiene receta.</li>{% endfor %}</ul>
     </div>

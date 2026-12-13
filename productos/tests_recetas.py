@@ -161,3 +161,66 @@ class EquilibrioTests(TestCase):
         self.assertEqual((pe["pe"], pe["por_dia"], pe["falta"], pe["por_sol"]), (D("12000.00"), D("400.00"), D("2000.00"), D("0.50")))
         self.assertFalse(punto_equilibrio(D("100"), D("90"), D("20"), D("50"), date(2026, 11, 1), date(2026, 11, 1))["alcanza"])
         self.assertIsNone(punto_equilibrio(D("100"), D("10"), D("0"), D("0"), date(2026, 11, 1), date(2026, 11, 1)))
+
+
+class RecetaPorVarianteTests(Base):
+    def setUp(self):
+        super().setUp()
+        from .models import Variante
+
+        self.torta = Producto.objects.create(nombre="Torta de chocolate", precio=D("30"), unidad="UND", maneja_stock=True)
+        self.chica = Variante.objects.create(producto=self.torta, nombre="Chica", precio=D("30"), orden=1)
+        self.grande = Variante.objects.create(producto=self.torta, nombre="Grande", precio=D("60"), orden=2)
+        rec.agregar(self.torta, self.harina, "1")        # la de todos los tamaños: S/ 3.00
+        rec.agregar(self.torta, self.gas, "1/24")        # + S/ 2.00
+
+    def test_copiar_cambiar_y_volver(self):
+        self.torta.refresh_from_db()
+        self.assertEqual(self.torta.costo, D("5.00"))
+        self.assertEqual(rec.costo_de(self.grande), D("5.00"))  # sin receta propia usa la general
+        rec.copiar(self.torta, None, self.grande)
+        rec.agregar(self.torta, self.harina, "2", self.grande)  # la grande lleva el doble de harina
+        self.grande.refresh_from_db()
+        self.assertEqual((self.grande.costo, rec.costo_de(self.grande), rec.costo_de(self.chica)), (D("8.00"), D("8.00"), D("5.00")))
+        self.assertEqual(RecetaItem.objects.filter(variante=self.grande).count(), 2)
+        # si sube la harina, sube el costo de las dos recetas
+        mover_stock(self.harina.variantes.first(), 50, T.INGRESO, costo_unitario=D("5.00"))
+        self.grande.refresh_from_db()
+        self.torta.refresh_from_db()
+        self.assertEqual((self.torta.costo, self.grande.costo), (D("6.00"), D("10.00")))  # harina a 4.00 promedio
+        filas = {f["nombre"]: f for f in rec.con_receta()}
+        self.assertIn("Torta de chocolate (Grande)", filas)
+        rec.volver_a_general(self.grande)
+        self.grande.refresh_from_db()
+        self.assertEqual((self.grande.costo, rec.costo_de(self.grande)), (None, D("6.00")))
+
+    def test_produccion_usa_la_receta_del_tamano(self):
+        rec.copiar(self.torta, None, self.grande)
+        rec.agregar(self.torta, self.harina, "2", self.grande)
+        filas, _, _ = prod.insumos_para([(self.chica, D("2")), (self.grande, D("3"))])
+        harina = next(f for f in filas if f["insumo"] == self.harina)
+        self.assertEqual(harina["cantidad"], D("8.000"))  # 2 chicas × 1 kg + 3 grandes × 2 kg
+
+    def test_pantalla(self):
+        url = reverse("productos:receta", args=[self.torta.pk])
+        r = self.client.get(url, {"v": self.grande.pk})
+        self.assertContains(r, "Todos los tamaños")
+        self.assertContains(r, ">Copiar<")
+        self.client.post(url, {"accion": "copiar", "v": self.grande.pk, "origen": "general"})
+        self.client.post(url, {"accion": "agregar", "v": self.grande.pk, "insumo": self.harina.pk, "cantidad": "2"})
+        self.assertEqual(RecetaItem.objects.get(variante=self.grande, insumo=self.harina).cantidad, D("2"))
+        self.assertEqual(RecetaItem.objects.get(variante__isnull=True, producto=self.torta, insumo=self.harina).cantidad, D("1"))
+        self.client.post(url, {"accion": "general", "v": self.grande.pk})
+        self.assertFalse(RecetaItem.objects.filter(variante=self.grande).exists())
+
+
+class MenuProduccionTests(Base):
+    def test_grupo_produccion_en_el_menu(self):
+        r = self.client.get(reverse("productos:lista"))
+        self.assertContains(r, '<li class="nav-header">PRODUCCIÓN</li>', html=False)
+        self.assertContains(r, "Producción del día")
+        a = Ajustes.cargar()
+        a.funciones_inactivas = ["recetas", "produccion"]
+        a.save()
+        r = self.client.get(reverse("productos:lista"))
+        self.assertNotContains(r, '<li class="nav-header">PRODUCCIÓN</li>', html=False)

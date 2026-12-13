@@ -432,6 +432,13 @@ Las demás apps del negocio (ventas, caja, clientes, etc.) se crean como apps nu
 - **Guías por tipo de negocio:** `C:\proyectos\docs\guias` (8 guías en .md y .docx, con capturas de `docs\capturas`): qué hace el sistema, qué trae cada plan, qué se necesita, primer día, día a día, cada semana y mes. Si cambia algo que una guía menciona, actualizarla.
 - **Pruebas en PostgreSQL:** el grupo `core` ya no entra en 175 s: correr `core.tests` aparte del resto de `core.tests_*`.
 
+## Receta por tamaño, grupo Producción, cuenta del soporte y gastos claros (lote 7, 13/12)
+
+- **Receta por variante:** `RecetaItem.variante` (FK opcional) y `Variante.rinde` (migración `productos/0024`). Sin variante = la receta de **todos los tamaños**. Restricciones `receta_insumo_unico_general` y `receta_insumo_unico_variante`. En `productos/recetas.py`: `receta_de(v)` devuelve los ítems y el rinde de la variante o, si no tiene la suya, los generales; `costo_de(v)`; `copiar(producto, origen|None, destino)` reemplaza los ítems y el rinde del destino; `volver_a_general(v)`; `aplicar_costo` escribe `Producto.costo` o `Variante.costo`; `recalcular_usando` recorre pares (producto, variante). `produccion.insumos_para` y `registrar` usan la receta de cada variante. La pantalla de receta lleva pestañas por tamaño (`?v=`).
+- **Menú:** grupo **PRODUCCIÓN** en `templates/partials/sidebar.html` (Producción del día, Insumos y recetas) solo si está encendida la función `produccion` o `recetas`. No es un módulo nuevo: sigue dentro de Productos.
+- **Cuenta del soporte:** el superusuario no aparece en Usuarios para el negocio; editarlo o desbloquearlo da 404 (`core/views_config.py`). Para el soporte sale con la etiqueta «Soporte del sistema».
+- **Gastos:** motivos de caja con nombres claros (migración `caja/0012`, solo `choices`); en Gastos, «Gasto de mi caja» (si hay caja abierta) y «Gasto fuera de caja». Las compras de mercadería o insumos no son gasto del periodo: su costo sale en **Costo de los productos vendidos**.
+
 ## Rubros
 
 `core.models.Rubro` guarda el tipo de negocio (tienda, restaurante, ropa, librería/útiles, peluquería, academia/gimnasio, panadería/pastelería, taller/servicio técnico/lavandería, otro). Se elige en Datos del negocio y sirve para ajustar textos y opciones por rubro (mesas en restaurante, tallas y colores en ropa, servicios y citas en peluquería) sin hacer un sistema distinto para cada uno.

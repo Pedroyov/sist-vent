@@ -137,11 +137,11 @@ class MovimientoCaja(models.Model):
         EGRESO = "EGR", "Egreso"
 
     class Categoria(models.TextChoices):
-        PROVEEDOR = "PRO", "Pago a proveedor"
-        GASTO = "GAS", "Gasto del local (alquiler, luz, limpieza, movilidad…)"
-        PERSONAL = "PER", "Pago o adelanto a personal"
-        RETIRO = "RET", "Retiro del dueño / depósito al banco"
-        DEVOLUCION = "DEV", "Devolución a cliente"
+        PROVEEDOR = "PRO", "Compra de mercadería o insumos (pago a proveedor)"
+        GASTO = "GAS", "Gasto del negocio (alquiler, luz, bolsas, limpieza, movilidad…)"
+        PERSONAL = "PER", "Pago o adelanto al personal"
+        RETIRO = "RET", "Retiro del dueño o depósito al banco"
+        DEVOLUCION = "DEV", "Devolución a un cliente"
         SENCILLO = "SEN", "Sencillo o aporte de efectivo"
         OTRO = "OTR", "Otro"
 
@@ -178,7 +178,7 @@ class MovimientoCaja(models.Model):
 
     @property
     def motivo(self):
-        """El motivo sin la explicación entre paréntesis: «Gasto del local»."""
+        """El motivo sin la explicación entre paréntesis: «Gasto del negocio»."""
         return self.get_categoria_display().split(" (")[0]
 
     @property

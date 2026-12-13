@@ -367,6 +367,8 @@ class Variante(models.Model):
     stock = models.DecimalField(max_digits=12, decimal_places=3, default=CERO, editable=False)
     activa = models.BooleanField(default=True)
     orden = models.PositiveSmallIntegerField(default=0)
+    rinde = models.DecimalField("su receta rinde", max_digits=10, decimal_places=3, null=True, blank=True,
+                                help_text="Solo si tiene receta propia. Vacío = 1.")
 
     class Meta:
         verbose_name = "variante"
@@ -672,6 +674,8 @@ class RecetaItem(models.Model):
     """Un insumo de la receta de un producto y cuánto lleva, en la unidad del insumo (0.25 kg, 1/250 de balón de gas)."""
 
     producto = models.ForeignKey(Producto, on_delete=models.CASCADE, related_name="receta")
+    variante = models.ForeignKey(Variante, on_delete=models.CASCADE, null=True, blank=True, related_name="receta",
+                                 help_text="Vacío = la receta de todos los tamaños. Con variante = la receta propia de ese tamaño.")
     insumo = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="usado_en")
     cantidad = models.DecimalField(max_digits=12, decimal_places=6, validators=[MinValueValidator(Decimal("0.000001"))])
     orden = models.PositiveSmallIntegerField(default=0)
@@ -680,7 +684,10 @@ class RecetaItem(models.Model):
         verbose_name = "insumo de la receta"
         verbose_name_plural = "receta"
         ordering = ["producto", "orden", "id"]
-        constraints = [models.UniqueConstraint(fields=["producto", "insumo"], name="receta_insumo_unico")]
+        constraints = [
+            models.UniqueConstraint(fields=["producto", "insumo"], condition=Q(variante__isnull=True), name="receta_insumo_unico_general"),
+            models.UniqueConstraint(fields=["variante", "insumo"], condition=Q(variante__isnull=False), name="receta_insumo_unico_variante"),
+        ]
 
     def __str__(self):
         return f"{self.insumo.nombre}: {self.cantidad}"

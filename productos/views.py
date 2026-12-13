@@ -336,6 +336,7 @@ def detalle(request, pk):
         elif not producto.es_servicio:
             receta = calcular(producto)
             receta["margen"] = margen(producto.precio, receta["por_unidad"]) if not receta["faltan"] else None
+            receta["propias"] = list(producto.variantes.filter(receta__isnull=False).distinct().values_list("nombre", flat=True))
     return render(request, "productos/detalle.html", {
         "receta": receta, "usado_en": usado_en,
         "ultima_compra": ultima, "historial": historial, "historial_tipo": "producto", "historial_id": producto.pk, "lotes": lotes,

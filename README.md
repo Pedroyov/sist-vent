@@ -157,7 +157,7 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Fichas sin pisar** – Si dos personas editan el mismo producto, cliente o proveedor, la segunda ve qué cambió antes de guardar
 - [x] **Menú ordenado y pantallas** – Productos e Inventario por separado, Precios con pestañas y precios de adicionales en bloque; botones fijos abajo en el celular; la promo se ve en la mesa; «Atendió» al cobrar un servicio sin cita
 - [x] **Pago por entrega e ingresos por hora** – Repartidores con sueldo, pago por entrega o ambos en Pagos al personal; gimnasios con los ingresos de socios por hora
-- [x] **Costo por receta y producción** – Funciones apagadas: insumos y receta de cada producto (el gas por plato con fracciones), costo que se recalcula solo cuando sube un insumo y aviso de margen bajo; producción del día que suma lo producido y saca los insumos
+- [x] **Costo por receta y producción** – Funciones apagadas: insumos y receta de cada producto (el gas por plato con fracciones), costo que se recalcula solo cuando sube un insumo y aviso de margen bajo; producción del día que suma lo producido y saca los insumos; receta propia por tamaño (copiar de otro tamaño) y grupo Producción en el menú
 - [x] **Punto de equilibrio** – En Gastos y ganancia: cuánto vender en el periodo y por día para cubrir los gastos fijos
 - [x] **Recordar citas** – Las citas de mañana con su botón de WhatsApp y el mensaje listo (sin API de pago); queda marcada como recordada
 - [x] **Demos completas y guías por negocio** – Cada demo trae el plan Total de su negocio con datos de cada función; 8 guías para empezar en docs/guias

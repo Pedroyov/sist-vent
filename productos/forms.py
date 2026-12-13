@@ -69,7 +69,7 @@ class ProductoForm(SinPisar, forms.ModelForm):
         else:
             del self.fields["ubicaciones"]
         ajustes = Ajustes.cargar()
-        if ajustes.usa_recetas and self.instance.pk and self.instance.receta.exists() and "costo" in self.fields:
+        if ajustes.usa_recetas and self.instance.pk and self.instance.receta.filter(variante__isnull=True).exists() and "costo" in self.fields:
             self.fields["costo"].disabled = True  # sale de su receta
             self.fields["costo"].label = "Costo (de su receta)"
         if ajustes.usa_recetas or ajustes.usa_produccion or self.instance.es_insumo:
@@ -170,6 +170,12 @@ class VarianteForm(forms.ModelForm):
         self.fields["nombre"].required = True
         if not ver_costos:
             del self.fields["costo"]
+        elif self.instance.pk and self.instance.receta.exists():  # con receta propia, su costo sale de la receta
+            from core.models import Ajustes
+
+            if Ajustes.cargar().usa_recetas:
+                self.fields["costo"].disabled = True
+                self.fields["costo"].label = "Costo (de su receta)"
 
     def clean_nombre(self):
         nombre = " ".join(self.cleaned_data["nombre"].split())

@@ -391,7 +391,7 @@ class Tablero:
             if b:
                 self.pendientes.append(_pend(f"{_plural(len(b), 'producto')} con margen bajo", reverse("productos:recetas"), "bi-graph-down",
                                              "warning", f"Ganan menos del {MARGEN_BAJO:.0f} % por su receta: "
-                                             + ", ".join(f["p"].nombre for f in b[:4]) + (" y más" if len(b) > 4 else "") + "."))
+                                             + ", ".join(f["nombre"] for f in b[:4]) + (" y más" if len(b) > 4 else "") + "."))
         if Ajustes.cargar().usa_lotes:
             from productos.servicios import por_vencer
 
