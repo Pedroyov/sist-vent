@@ -278,6 +278,8 @@ def _hoja_resumen(d, hoja):
     if d.get("gastos"):
         g = d["gastos"]
         filas += [["Gastos (sin proveedores)", g["operativos"]], ["Pagos a proveedores", g["proveedores"]], ["Retiros del dueño", g["retiros"]]]
+        if g["bienes"]:
+            filas.append(["Compra de equipos y muebles (no es gasto)", g["bienes"]])
         if d["ver_costos"]:
             filas.append(["Ganancia real", g["ganancia_real"]])
     filas += [[f"Cobrado con {m['metodo']}", m["total"]] for m in r["metodos"]]
@@ -322,8 +324,9 @@ def _hojas_finanzas(d, hoja):
           for x in f["prox"]["semanas"]])
     v = f["valor"]
     hoja("Lo que tienes y lo que debes", ["Concepto", "S/"], [["Efectivo en las cajas", v["efectivo"]], ["Mercadería (a costo)", v["mercaderia"]],
-                                           ["Te deben", v["por_cobrar"]], ["Debes a proveedores", -v["por_pagar"]],
-                                           ["Capital", v["valor"]]])
+                                           ["Te deben", v["por_cobrar"]]] +
+         ([["Equipos y muebles (valen hoy)", v["bienes"]]] if v["con_bienes"] else []) +
+         [["Debes a proveedores", -v["por_pagar"]], ["Capital", v["valor"]]])
 
 
 def _hojas_tiempo(d, hoja):
@@ -432,6 +435,8 @@ def _hojas_gastos(d, hoja):
             filas += [[], ["Punto de equilibrio (vender para cubrir los fijos)", "", "", pe["pe"]], ["Por día", "", "", pe["por_dia"]]]
     if g["proveedores"]:
         filas.append(["Pagos a proveedores (mercadería, no se restan)", "", "", g["proveedores"]])
+    if g["bienes"]:
+        filas.append(["Compra de equipos y muebles (no se restan: suman al capital)", "", "", g["bienes"]])
     hoja("Gastos", ["Concepto", "Fijo o variable", "Veces", "Total"], filas)
     hoja("Gastos (detalle)", ["Fecha", "Motivo", "Tipo de gasto", "Fijo o variable", "Detalle", "Persona", "Monto", "De dónde", "Registró"],
          [[timezone.localtime(m.fecha).strftime("%d/%m/%Y %H:%M"), m.motivo, m.tipo_gasto.nombre if m.tipo_gasto else "", m.clase_texto,

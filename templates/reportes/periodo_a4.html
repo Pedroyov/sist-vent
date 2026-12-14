@@ -28,6 +28,7 @@
     {% if gastos.sin_tipo %}<tr><td>Gastos sin tipo</td><td class="r">− {{ gastos.sin_tipo|soles }}</td></tr>{% endif %}
     {% if ver_costos %}<tr><td><strong>Ganancia real</strong></td><td class="r"><strong>{{ gastos.ganancia_real|soles }}</strong></td></tr>{% endif %}
     {% if gastos.proveedores %}<tr><td>Pagos a proveedores (mercadería)</td><td class="r">{{ gastos.proveedores|soles }}</td></tr>{% endif %}
+    {% if gastos.bienes %}<tr><td>Compra de equipos y muebles (no es gasto)</td><td class="r">{{ gastos.bienes|soles }}</td></tr>{% endif %}
     {% if gastos.retiros %}<tr><td>Retiros del dueño</td><td class="r">{{ gastos.retiros|soles }}</td></tr>{% endif %}
     {% endif %}
   </tbody>

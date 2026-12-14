@@ -53,7 +53,7 @@
 </tr>
 <tr class="odd">
 <td>Compras y gastos</td>
-<td>Compras, Proveedores, Gastos, Pagos al personal: todo el dinero que sale</td>
+<td>Compras, Proveedores, Gastos, Bienes del negocio, Pagos al personal: todo el dinero que sale</td>
 <td>Administración</td>
 </tr>
 <tr class="even">
@@ -847,8 +847,9 @@
 <li><strong>Garantía de las órdenes:</strong> cada orden de servicio lleva sus días de garantía; si el equipo vuelve, se abre una orden de garantía sin cobrar. Ver 19.8.</li>
 <li><strong>Venta por peso con balanza:</strong> en Vender se lee la etiqueta que imprime la balanza y entra el producto con su peso. Ver 4.22.</li>
 <li><strong>Temporadas:</strong> cada producto con su temporada o colección, para filtrar, liquidar y ver cuánto se vendió de cada una. Ver 4.23.</li>
+<li><strong>Bienes del negocio:</strong> máquinas, equipos y muebles con lo que valen hoy (suman al capital) y cada cuánto toca su mantenimiento. Ver 6.11.</li>
 </ul>
-<p>Las dieciocho últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
+<p>Las diecinueve últimas vienen <strong>apagadas</strong> en todos los negocios: solo se encienden si se necesitan. Si el negocio tiene un plan (3.4), lo que el plan no trae se ve con un candado: <strong>Disponible en el plan…</strong></p>
 <figure>
 <img src="/static/manual/capturas/143_funciones_plan.jpg" width="760" height="955" loading="lazy" alt="" /><figcaption>Con plan, lo que no incluye se ve con candado y no se puede marcar.</figcaption>
 </figure>
@@ -1735,6 +1736,7 @@
 </tr>
 </tbody>
 </table></div>
+<p>Una <strong>máquina, equipo o mueble</strong> (una trotadora, un horno, una refrigeradora) tampoco es gasto: es algo que el negocio tiene. Con la función Bienes del negocio se registra ahí (6.11); en Gastos sale aparte, como «Equipos y muebles».</p>
 <p><strong>El motivo</strong> dice para qué fue. Lo que <strong>va dentro del producto</strong> (insumos, mercadería para vender) es <strong>Compra de mercadería o insumos</strong>: no es gasto, porque su costo ya se resta cuando se vende (4.20 y 18). Si además se anotara como gasto, se contaría dos veces. Lo que no va dentro (bolsas, limpieza, alquiler, movilidad) es <strong>Gasto del negocio</strong>, con su tipo fijo o variable.</p>
 <figure>
 <img src="/static/manual/capturas/166_gastos_por_tipo.jpg" width="760" height="2222" loading="lazy" alt="" /><figcaption>Gastos del periodo por tipo, separados en fijos y variables.</figcaption>
@@ -1799,6 +1801,56 @@
 <img src="/static/manual/capturas/167_tipos_gasto.jpg" width="760" height="1910" loading="lazy" alt="" /><figcaption>Tipos de gasto: fijos y variables.</figcaption>
 </figure>
 <p>Sin tener que elegirlo: los <strong>pagos al personal</strong> cuentan como gasto fijo; las <strong>devoluciones a clientes</strong> y las <strong>compras sin producto</strong> (insumos, fletes, 18) como variables. Lo pagado por mercadería o insumos no es gasto del periodo: su costo sale cuando se vende (es el <strong>costo de los productos vendidos</strong>).</p>
+</section>
+<section id="s-6-11" class="level2">
+<h2>6.11 Bienes del negocio (máquinas, equipos y muebles)</h2>
+<p>Con la función <strong>Bienes del negocio</strong> encendida (3.5), <strong>Compras y gastos → Bienes del negocio</strong> (quien supervisa las cajas) tiene lo que el negocio usa y no vende: las trotadoras de un gimnasio, el horno de la panadería, la cocina del restaurante, los sillones de la peluquería, las herramientas del taller.</p>
+<figure>
+<img src="/static/manual/capturas/209_bienes.jpg" width="760" height="1670" loading="lazy" alt="" /><figcaption>Bienes del negocio: lo que valen hoy y los que necesitan mantenimiento.</figcaption>
+</figure>
+<p><strong>Registrar un bien.</strong> Pulsa <strong>Nuevo bien</strong> y escribe el nombre, cuándo se compró, cuánto costó y cuántos años dura. Luego elige <strong>cómo se pagó</strong>:</p>
+<div class="table-responsive"><table class="table table-sm table-bordered">
+<colgroup>
+<col />
+<col />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Cómo se pagó</th>
+<th>Qué pasa con el dinero</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>De mi caja</strong></td>
+<td>Sale de tu caja abierta y cuenta en su cuadre.</td>
+</tr>
+<tr class="even">
+<td><strong>Fuera de caja</strong></td>
+<td>Transferencia, Yape o dinero de la casa: no toca ningún cajón.</td>
+</tr>
+<tr class="odd">
+<td><strong>Ya lo tenía</strong></td>
+<td>Para lo que compraste antes de usar el sistema: no mueve dinero, solo se anota su valor.</td>
+</tr>
+</tbody>
+</table></div>
+<figure>
+<img src="/static/manual/capturas/210_bien_nuevo.jpg" width="760" height="2475" loading="lazy" alt="" /><figcaption>Nuevo bien: lo que costó, cómo se pagó y cada cuánto se revisa.</figcaption>
+</figure>
+<p><strong>La compra no es gasto.</strong> El dinero sí salió (se ve en «Entradas y salidas de dinero» de Finanzas y en Gastos, aparte), pero no resta en la ganancia del mes: si una trotadora de S/ 6,000 se contara como gasto, ese mes saldría con una pérdida que no es real. No la registres como gasto ni como compra de mercadería.</p>
+<p><strong>Lo que vale hoy.</strong> Pierde valor en partes iguales cada mes hasta los años que dura: una trotadora de S/ 6,000 que dura 5 años pierde S/ 100 al mes; a los 2 años vale S/ 3,600. Lo que valen hoy todos los bienes suma al <strong>Capital</strong> en Reportes → Finanzas (14.6).</p>
+<p><strong>Mantenimiento.</strong> En <strong>Revisar cada (meses)</strong> pon cada cuánto le toca (vacío si no necesita). Cuando toca, sale el aviso en el Inicio («Toca mantenimiento: Trotadora 2») y arriba de la lista. Si ya tuvo mantenimiento antes, pon cuándo fue el último en <strong>Última revisión</strong>.</p>
+<figure>
+<img src="/static/manual/capturas/211_bien.jpg" width="760" height="2337" loading="lazy" alt="" /><figcaption>Un bien: lo que vale, su mantenimiento y lo gastado en él.</figcaption>
+</figure>
+<ul>
+<li>En el bien, <strong>Registrar mantenimiento</strong>: la fecha, el detalle, cuánto costó y cómo se pagó. El mantenimiento <strong>sí es gasto</strong>: queda en Gastos como «Mantenimiento y reparaciones» (variable), ligado a ese equipo. Sin monto (lo revisaron ustedes mismos) solo anota la revisión.</li>
+<li>También se puede registrar desde <strong>Caja → Sacar dinero</strong> o <strong>Gasto fuera de caja</strong>: con el motivo «Gasto del negocio», elige <strong>¿De qué equipo?</strong>. Cuenta igual como su revisión.</li>
+<li>Abajo ves todo lo que has gastado en mantener ese equipo: si se malogra mucho, conviene cambiarlo.</li>
+</ul>
+<p><strong>Dar de baja</strong> cuando se vende, se malogra o se pierde: deja de sumar al capital y de pedir mantenimiento, pero su historia queda (botón <strong>Dados de baja</strong> en la lista). Si lo vendiste y el dinero entró a tu caja, marca <strong>El dinero entró a mi caja</strong>: entra como ingreso de esa caja.</p>
+<p><strong>Anular</strong> solo si se registró por error. Si se pagó fuera de caja, ese pago también se anula. Lo que salió de una caja queda en su cierre: si el dinero no salió, regístralo con <strong>Meter dinero</strong>. Un bien que ya tiene mantenimientos no se anula: se da de baja.</p>
 </section>
 </section>
 <section id="s-7" class="level1">
@@ -2882,7 +2934,7 @@
 </figure>
 <ul>
 <li><strong>Para revisar</strong>: lo que conviene mirar ya. Por ejemplo, que a este ritmo venderás menos que el mismo mes del año pasado, que un mes cerró con pérdida, que en los últimos 3 meses <strong>retiraste más de lo que ganó el negocio</strong>, que el margen bajó 3 meses seguidos, que los gastos fijos subieron, que una semana podrías quedarte corto de dinero, o que hay deudas vencidas por cobrar o por pagar. En rojo lo más grave.</li>
-<li><strong>Lo que tienes y lo que debes</strong>: el efectivo en las cajas, la mercadería a su costo y lo que te deben, menos lo que debes a proveedores. El resultado es el <strong>Capital</strong>. No incluye cuentas bancarias.</li>
+<li><strong>Lo que tienes y lo que debes</strong>: el efectivo en las cajas, la mercadería a su costo, lo que te deben y, con Bienes del negocio (6.11), lo que valen hoy tus equipos y muebles, menos lo que debes a proveedores. El resultado es el <strong>Capital</strong>. No incluye cuentas bancarias.</li>
 <li><strong>Ventas y ganancia por mes</strong>: lo vendido de cada mes junto al <strong>mismo mes del año pasado</strong>, y la línea de la <strong>ganancia</strong> (lo vendido menos su costo y los gastos fijos y variables).</li>
 <li><strong>Entradas y salidas de dinero</strong>: lo que de verdad entró a las cajas y al banco (ventas, cobros de fiado y cuotas, adelantos) y lo que salió (gastos y pagos), mes a mes, con la línea de los <strong>retiros</strong> del dueño.</li>
 </ul>

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load sis %}
+
+{% block title %}Bienes del negocio{% endblock %}
+{% block page_title %}Bienes del negocio{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Bienes del negocio</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-3 no-print">
+  <div class="btn-group btn-group-sm" role="group">
+    <a href="?" class="btn btn-outline-secondary {% if not ver_bajas %}active{% endif %}">En uso</a>
+    <a href="?ver=bajas" class="btn btn-outline-secondary {% if ver_bajas %}active{% endif %}">Dados de baja</a>
+  </div>
+  {% include "partials/exportar.html" %}
+  <a href="{% url 'caja:bien_nuevo' %}" class="btn btn-primary ms-sm-auto"><i class="bi bi-plus-lg me-1"></i>Nuevo bien</a>
+</div>
+
+{% if not ver_bajas and filas %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-4"><div class="card mb-0"><div class="card-body py-2">
+    <div class="small text-body-secondary">Valen hoy</div><div class="fs-5 fw-semibold">{{ valor|soles }}</div></div></div></div>
+  <div class="col-6 col-md-4"><div class="card mb-0"><div class="card-body py-2">
+    <div class="small text-body-secondary">Costaron</div><div class="fs-5">{{ costo|soles }}</div></div></div></div>
+  {% if tocan %}<div class="col-12 col-md-4"><div class="card mb-0 border-warning"><div class="card-body py-2">
+    <div class="small text-body-secondary">Toca mantenimiento</div><div class="fs-5 text-warning-emphasis">{{ tocan }}</div></div></div></div>{% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  {% if filas %}
+  <ul class="list-group list-group-flush">
+    {% for b in filas %}
+    <li class="list-group-item">
+      <a href="{% url 'caja:bien' b.pk %}" class="d-flex align-items-center gap-2 text-reset text-decoration-none">
+        <span class="flex-grow-1">{{ b.nombre }}{% if b.detalle %} <span class="small text-body-secondary">· {{ b.detalle }}</span>{% endif %}
+          <div class="small text-body-secondary">
+            {% if ver_bajas %}{{ b.get_baja_motivo_display }} · {{ b.baja_en|date:"d/m/Y" }}
+            {% else %}Costó {{ b.costo|soles }} en {{ b.fecha_compra|date:"m/Y" }}
+              {% if b.toca %} · <span class="text-warning-emphasis fw-semibold">toca mantenimiento</span>
+              {% elif b.proxima %} · revisar el {{ b.proxima|date:"d/m/Y" }}{% endif %}{% endif %}
+          </div></span>
+        {% if not ver_bajas %}<span class="fw-semibold text-nowrap">{{ b.valor_hoy|soles }}</span>{% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<div class="card-body small text-body-secondary">{% if ver_bajas %}Ningún bien dado de baja.{% else %}Todavía no hay bienes registrados.{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

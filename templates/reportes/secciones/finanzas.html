@@ -18,6 +18,7 @@
         <li class="list-group-item d-flex"><span>Efectivo en las cajas</span><span class="ms-auto">{{ v.efectivo|soles }}</span></li>
         <li class="list-group-item d-flex"><span>Mercadería (a costo)</span><span class="ms-auto">{{ v.mercaderia|soles }}</span></li>
         <li class="list-group-item d-flex"><span>Te deben</span><span class="ms-auto">{{ v.por_cobrar|soles }}</span></li>
+        {% if v.con_bienes %}<li class="list-group-item d-flex"><span>Equipos y muebles (valen hoy)</span><span class="ms-auto">{{ v.bienes|soles }}</span></li>{% endif %}
         <li class="list-group-item d-flex"><span>Debes a proveedores</span><span class="ms-auto text-danger">− {{ v.por_pagar|soles }}</span></li>
         <li class="list-group-item d-flex fw-bold fs-6"><span>Capital</span><span class="ms-auto">{{ v.valor|soles }}</span></li>
       </ul>

@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 11 de diciembre de 2026 (receta por tamaño, grupo Producción en el menú, gastos más claros, cuenta del soporte)",
+"fecha": "Actualizado: 13 de diciembre de 2026 (bienes del negocio y su mantenimiento)",
 "indice": [
 {
 "id": "s-1",
@@ -295,6 +295,11 @@
 "id": "s-6-10",
 "nivel": 2,
 "texto": "6.10 Gastos fijos y variables (tipos de gasto)"
+},
+{
+"id": "s-6-11",
+"nivel": 2,
+"texto": "6.11 Bienes del negocio (máquinas, equipos y muebles)"
 },
 {
 "id": "s-7",

@@ -185,6 +185,13 @@ AYUDA = {
     "caja:tipos_gasto": ("Tipos de gasto", "La lista de tipos de gasto del negocio, cada uno fijo o variable.", [
         "Fijo: se paga igual vendas mucho o poco (alquiler, internet). Variable: sube o baja con lo que vendes (gas, insumos).",
         "Agrega los tuyos o cambia uno de fijo a variable; lo que ya no uses, desmárcalo (no se borra)."], "6.10"),
+    "caja:bienes": ("Bienes del negocio", "Las máquinas, equipos y muebles del negocio, con lo que valen hoy y su mantenimiento.", [
+        "Lo que valen hoy suma al capital en Reportes → Finanzas.",
+        "Comprar un equipo no es gasto; su mantenimiento sí.",
+        "Arriba salen los que ya necesitan mantenimiento."], "6.11"),
+    "caja:bien": ("Bien del negocio", "Lo que costó, lo que vale hoy y su mantenimiento.", [
+        "Registra cada mantenimiento: si costó, queda como gasto de «Mantenimiento y reparaciones».",
+        "Dar de baja cuando se vende o ya no sirve; Anular solo si se registró por error."], "6.11"),
     "caja:puntos": ("Cajas y series", "Cada caja física (Caja 1, Barra) con sus propias series de boletas y facturas.", [
         "Útil si cobras en más de un lugar o tienes otro local con su serie."], "6.5"),
     # --- Mesas, cocina y delivery ---
@@ -440,6 +447,17 @@ GUIA = {
         "Lo que va dentro del producto (insumos, mercadería) es «Compra de mercadería o insumos», no gasto: su costo ya se resta al vender."], [
         "Elige el motivo correcto y escribe el detalle («Luz de octubre»).",
         "Un gasto mal registrado se anula con motivo; no se borra."]),
+    "caja:bienes": ([
+        "«Nuevo bien»: nombre, cuándo se compró, cuánto costó y cuántos años dura.",
+        "Di cómo se pagó: de tu caja, fuera de caja o «Ya lo tenía» si lo compraste antes de usar el sistema.",
+        "Si necesita mantenimiento, pon cada cuántos meses: el Inicio avisa cuando toque."], [
+        "No lo registres como gasto ni como compra de mercadería: así no resta en la ganancia del mes.",
+        "Pierde valor en partes iguales cada mes hasta los años que dura."]),
+    "caja:bien": ([
+        "Registrar mantenimiento: la fecha, cuánto costó y cómo se pagó. Sin monto solo anota la revisión.",
+        "Dar de baja: si lo vendiste, se malogró o se perdió. Deja de sumar al capital."], [
+        "Un gasto en Caja o en Gastos también puede ligarse al equipo («¿De qué equipo?»).",
+        "Abajo ves todo lo que has gastado en su mantenimiento."]),
     "clientes:detalle": ([
         "Arriba ves cuánto debe y qué está vencido (en rojo).",
         "Registrar pago: escribe cuánto paga y cómo; se aplica a lo más antiguo primero.",

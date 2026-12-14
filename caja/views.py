@@ -112,7 +112,7 @@ def nuevo_movimiento(request, pk, tipo):
         d = form.cleaned_data
         try:
             movimiento(s, tipo, d["monto"], d["concepto"], request.user, d["categoria"], persona=d.get("persona"),
-                       tipo_gasto=d.get("tipo_gasto"))
+                       tipo_gasto=d.get("tipo_gasto"), bien=d.get("bien"))
             messages.success(request, f"{MovimientoCaja.Tipo(tipo).label} de S/ {d['monto']:.2f} registrado.")
         except CajaError as e:
             messages.error(request, str(e))
@@ -214,7 +214,7 @@ def lista_gastos(request):
     desde, hasta, atajo = periodo(request, defecto="mes")
     C = MovimientoCaja.Categoria
     qs = (MovimientoCaja.objects.filter(tipo=MovimientoCaja.Tipo.EGRESO, **dias("fecha", desde, hasta))
-          .select_related("sesion", "usuario", "persona", "anulado_por", "tipo_gasto"))
+          .select_related("sesion", "usuario", "persona", "anulado_por", "tipo_gasto", "bien"))
     motivo = request.GET.get("motivo", "")
     if motivo in C.values:
         qs = qs.filter(categoria=motivo)
@@ -232,10 +232,11 @@ def lista_gastos(request):
 
         filas = [[timezone.localtime(m.fecha).strftime("%d/%m/%Y %H:%M"), m.concepto, m.get_categoria_display(),
                   m.tipo_gasto.nombre if m.tipo_gasto_id else "", m.clase_texto,
-                  m.persona.nombre if m.persona_id else "", "De una caja" if m.sesion_id else "Fuera de caja", nombre(m.usuario),
+                  m.persona.nombre if m.persona_id else "", m.bien.nombre if m.bien_id else "",
+                  "De una caja" if m.sesion_id else "Fuera de caja", nombre(m.usuario),
                   m.monto, "Anulado: " + m.motivo_anulacion if m.anulado else ""] for m in qs.order_by("fecha")[:20000]]
-        return descargar("gastos", [("Gastos", ["Fecha", "Detalle", "Motivo", "Tipo de gasto", "Fijo o variable", "Persona", "De dónde salió",
-                                                "Registró", "Monto", "Anulado"], filas)])
+        return descargar("gastos", [("Gastos", ["Fecha", "Detalle", "Motivo", "Tipo de gasto", "Fijo o variable", "Persona", "Equipo",
+                                                "De dónde salió", "Registró", "Monto", "Anulado"], filas)])
     query = request.GET.copy()
     query.pop("page", None)
     filtro = {k: v for k, v in query.items() if k in ("p", "desde", "hasta")}
@@ -291,7 +292,7 @@ def gasto_nuevo(request):
         d = form.cleaned_data
         try:
             gasto_fuera_de_caja(d["monto"], d["concepto"], request.user, d["categoria"], d["dia"], d.get("persona"),
-                                tipo_gasto=d.get("tipo_gasto"))
+                                tipo_gasto=d.get("tipo_gasto"), bien=d.get("bien"))
             messages.success(request, f"Gasto de S/ {d['monto']:.2f} registrado (fuera de caja).")
             return redirect(volver)
         except CajaError as e:

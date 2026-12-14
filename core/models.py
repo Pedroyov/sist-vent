@@ -30,7 +30,8 @@ def modulos_inactivos_iniciales():
 def funciones_inactivas_iniciales():
     """Una instalación nueva empieza como tienda: solo variantes (ver core/rubros.py)."""
     return ["combos", "servicios", "agotados", "menu", "atendio", "comisiones", "pagos", "precios", "promociones", "monedero", "ingreso",
-            "lotes", "en_linea", "ubicaciones", "pedido_caja", "recetas", "produccion", "ficha", "clases", "garantias", "balanza", "temporadas"]
+            "lotes", "en_linea", "ubicaciones", "pedido_caja", "recetas", "produccion", "ficha", "clases", "garantias", "balanza", "temporadas",
+            "bienes"]
 
 
 class Ajustes(models.Model):
@@ -229,6 +230,10 @@ class Ajustes(models.Model):
     @property
     def usa_temporadas(self):
         return self.usa("temporadas")
+
+    @property
+    def usa_bienes(self):
+        return self.usa("bienes")
 
     @property
     def usa_en_linea(self):

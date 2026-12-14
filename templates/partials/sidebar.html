@@ -129,7 +129,7 @@
         {% endif %}
         {% if P.caja_usar or P.caja_ver %}
         <li class="nav-item">
-          <a href="{% if P.caja_usar %}{% url 'caja:mi_caja' %}{% else %}{% url 'caja:historial' %}{% endif %}" class="nav-link {% if ns == 'caja' and 'gasto' not in url %}active{% endif %}">
+          <a href="{% if P.caja_usar %}{% url 'caja:mi_caja' %}{% else %}{% url 'caja:historial' %}{% endif %}" class="nav-link {% if ns == 'caja' and 'gasto' not in url and 'bien' not in url %}active{% endif %}">
             <i class="nav-icon bi bi-safe2"></i>
             <p>Caja</p>
           </a>
@@ -329,6 +329,14 @@
           <a href="{% url 'caja:gastos' %}" class="nav-link {% if ns == 'caja' and 'gasto' in url %}active{% endif %}">
             <i class="nav-icon bi bi-wallet2"></i>
             <p>Gastos</p>
+          </a>
+        </li>
+        {% endif %}
+        {% if P.caja_ver and NEGOCIO.usa_bienes %}
+        <li class="nav-item">
+          <a href="{% url 'caja:bienes' %}" class="nav-link {% if ns == 'caja' and 'bien' in url %}active{% endif %}">
+            <i class="nav-icon bi bi-tools"></i>
+            <p>Bienes del negocio</p>
           </a>
         </li>
         {% endif %}

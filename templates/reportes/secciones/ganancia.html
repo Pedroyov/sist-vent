@@ -16,6 +16,7 @@
     <div class="card-footer small text-body-secondary">
       {% if r.sin_costo %}<span class="text-warning-emphasis">Hay productos vendidos sin costo: su costo cuenta como cero.</span><br>{% endif %}
       {% if g.proveedores %}Lo pagado a proveedores ({{ g.proveedores|soles }}) no se resta aquí: es mercadería y su costo sale cuando se vende.<br>{% endif %}
+      {% if g.bienes %}La compra de equipos y muebles ({{ g.bienes|soles }}) no se resta: es algo que el negocio tiene.<br>{% endif %}
       {% if g.retiros %}Retiros del dueño: {{ g.retiros|soles }} (no son gasto).{% endif %}
     </div>
   </div></div>

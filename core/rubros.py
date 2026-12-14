@@ -46,6 +46,8 @@ FUNCIONES = [
      "en Vender se lee con el lector y entra el producto con su peso. Para bodegas, minimarkets y panaderías."),
     ("temporadas", "Temporadas", "Cada producto puede tener su temporada o colección (Verano 2027, Escolar): se filtra, "
      "se liquida con el cambio de precios en bloque y el reporte dice cuánto se vendió y cuánto queda de cada una."),
+    ("bienes", "Bienes del negocio", "Máquinas, equipos y muebles con lo que valen hoy (suman al capital) y cada cuánto toca su "
+               "mantenimiento, con aviso en el Inicio. Su compra no es gasto; el mantenimiento sí."),
     ("lotes", "Lotes y vencimiento", "En los productos que se vencen (abarrotes, lácteos, medicinas), cada ingreso guarda su lote y "
               "fecha de vencimiento; al vender sale primero lo que vence antes y el sistema avisa lo que está por vencer."),
 ]
@@ -155,6 +157,10 @@ def en_uso(funcion):
         from productos.models import Producto
 
         return Producto.objects.filter(temporada__isnull=False).exists()
+    if funcion == "bienes":
+        from caja.models import Bien
+
+        return Bien.objects.filter(anulado=False, baja_en__isnull=True).exists()
     if funcion == "pedido_caja":
         from ventas.models import PedidoCaja
 

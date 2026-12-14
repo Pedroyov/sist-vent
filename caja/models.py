@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
@@ -143,6 +143,7 @@ class MovimientoCaja(models.Model):
         RETIRO = "RET", "Retiro del dueño o depósito al banco"
         DEVOLUCION = "DEV", "Devolución a un cliente"
         SENCILLO = "SEN", "Sencillo o aporte de efectivo"
+        BIEN = "BIE", "Equipo, máquina o mueble (bien del negocio)"
         OTRO = "OTR", "Otro"
 
     # Sin caja = «fuera de caja»: un gasto pagado por transferencia, Yape o con dinero que no estaba en el cajón (alquiler, sueldo).
@@ -166,6 +167,8 @@ class MovimientoCaja(models.Model):
                                 verbose_name="a quién", help_text="Pagos y adelantos al personal (función «Pagos al personal»).")
     tipo_gasto = models.ForeignKey(TipoGasto, on_delete=models.PROTECT, null=True, blank=True, related_name="gastos",
                                    verbose_name="tipo de gasto")
+    bien = models.ForeignKey("caja.Bien", on_delete=models.PROTECT, null=True, blank=True, related_name="movimientos",
+                             verbose_name="¿de qué equipo?", help_text="Su compra o venta, o un gasto de mantenimiento (función «Bienes del negocio»).")
 
     class Meta:
         verbose_name = "movimiento de caja"
@@ -195,7 +198,7 @@ class MovimientoCaja(models.Model):
 
     @property
     def clase_texto(self):
-        return TipoGasto.Clase(self.clase).label if self.clase else ("" if self.categoria == self.Categoria.PROVEEDOR else "Sin tipo")
+        return TipoGasto.Clase(self.clase).label if self.clase else ("" if self.categoria in NO_SON_GASTO_DEL_PERIODO else "Sin tipo")
 
     @property
     def fuera_de_caja(self):
@@ -209,3 +212,50 @@ class MovimientoCaja(models.Model):
     @property
     def signo(self):
         return 1 if self.tipo == self.Tipo.INGRESO else -1
+
+
+# Salen del dinero, pero no son gasto del periodo: la mercadería se resta cuando se vende; un equipo es algo que el negocio tiene.
+NO_SON_GASTO_DEL_PERIODO = (MovimientoCaja.Categoria.PROVEEDOR, MovimientoCaja.Categoria.BIEN)
+
+
+class Bien(models.Model):
+    """Lo que el negocio tiene y usa, no vende: máquinas, equipos, muebles. Pierde valor con los años (en partes iguales por mes)
+    y suma al capital. Su compra no es gasto; su mantenimiento sí (un gasto ligado al bien). Única puerta: caja/bienes.py."""
+
+    class Baja(models.TextChoices):
+        VENDIDO = "VEN", "Lo vendí"
+        MALOGRADO = "MAL", "Se malogró y ya no sirve"
+        PERDIDO = "PER", "Se perdió o lo robaron"
+        OTRO = "OTR", "Otro"
+
+    nombre = models.CharField(max_length=80, help_text="Ej.: «Trotadora 2», «Horno rotativo», «Sillón de corte».")
+    detalle = models.CharField("marca, modelo o serie", max_length=120, blank=True)
+    fecha_compra = models.DateField("se compró el")
+    costo = models.DecimalField("costó", max_digits=12, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))])
+    vida_anios = models.PositiveSmallIntegerField("cuántos años dura", default=5,
+                                                  validators=[MinValueValidator(1), MaxValueValidator(30)])
+    mantener_cada = models.PositiveSmallIntegerField("revisar cada (meses)", null=True, blank=True,
+                                                     validators=[MinValueValidator(1), MaxValueValidator(60)])
+    revisado_en = models.DateField("última revisión", null=True, blank=True)
+    baja_en = models.DateField(null=True, blank=True)
+    baja_motivo = models.CharField(max_length=3, choices=Baja.choices, blank=True)
+    baja_detalle = models.CharField(max_length=150, blank=True)
+    baja_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    anulado = models.BooleanField(default=False)
+    anulado_en = models.DateTimeField(null=True, blank=True)
+    anulado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    motivo_anulacion = models.CharField(max_length=200, blank=True)
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "bien del negocio"
+        verbose_name_plural = "bienes del negocio"
+        ordering = ["nombre", "id"]
+
+    def __str__(self):
+        return self.nombre
+
+    @property
+    def activo(self):
+        return not self.anulado and self.baja_en is None

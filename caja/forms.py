@@ -64,7 +64,7 @@ class MovimientoForm(forms.ModelForm):
 
     class Meta:
         model = MovimientoCaja
-        fields = ["categoria", "tipo_gasto", "persona", "monto", "concepto"]
+        fields = ["categoria", "tipo_gasto", "bien", "persona", "monto", "concepto"]
         widgets = {"monto": forms.NumberInput(attrs={**DINERO, "autofocus": True})}
 
     def __init__(self, *args, tipo=MovimientoCaja.Tipo.EGRESO, **kwargs):
@@ -89,6 +89,18 @@ class MovimientoForm(forms.ModelForm):
             t.widget.attrs["data-mostrar-si"] = "categoria:GAS,OTR"
         else:
             del self.fields["tipo_gasto"]
+        if tipo == MovimientoCaja.Tipo.EGRESO and Ajustes.cargar().usa_bienes:  # un gasto de mantenimiento: de qué equipo
+            from .bienes import activos
+
+            b = self.fields["bien"]
+            b.queryset = activos()
+            b.label = "¿De qué equipo?"
+            b.empty_label = "—"
+            b.required = False
+            b.help_text = ""
+            b.widget.attrs["data-mostrar-si"] = "categoria:GAS,OTR"
+        else:
+            del self.fields["bien"]
         if tipo == MovimientoCaja.Tipo.EGRESO and Ajustes.cargar().usa_pagos:
             self.fields["persona"].queryset = Persona.objects.filter(activo=True)
             self.fields["persona"].empty_label = "—"
@@ -112,7 +124,7 @@ class GastoForm(MovimientoForm):
     dia = forms.DateField(label="Fecha", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
 
     class Meta(MovimientoForm.Meta):
-        fields = ["categoria", "tipo_gasto", "persona", "monto", "concepto"]
+        fields = ["categoria", "tipo_gasto", "bien", "persona", "monto", "concepto"]
 
     EGRESOS = [MovimientoCaja.Categoria.PROVEEDOR, MovimientoCaja.Categoria.GASTO, MovimientoCaja.Categoria.PERSONAL,
                MovimientoCaja.Categoria.DEVOLUCION, MovimientoCaja.Categoria.OTRO]
@@ -150,3 +162,79 @@ class TipoGastoForm(forms.ModelForm):
 
     def clean_nombre(self):
         return " ".join(self.cleaned_data["nombre"].split())
+
+
+class BienForm(forms.ModelForm):
+    """Un bien del negocio. Al crearlo se dice cómo se pagó; después, lo que costó y la fecha solo cambian si no movió dinero."""
+
+    pago = forms.ChoiceField(label="¿Cómo se pagó?", widget=forms.RadioSelect)
+
+    class Meta:
+        from .models import Bien
+
+        model = Bien
+        fields = ["nombre", "detalle", "fecha_compra", "costo", "pago", "vida_anios", "mantener_cada", "revisado_en"]
+        widgets = {"fecha_compra": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+                   "revisado_en": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+                   "costo": forms.NumberInput(attrs=DINERO)}
+
+    def __init__(self, *args, usuario=None, con_pago=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .bienes import DE_MI_CAJA, FUERA, YA_LO_TENIA
+
+        self.fields["mantener_cada"].help_text = "Vacío si no necesita mantenimiento."
+        self.fields["revisado_en"].help_text = "Si ya tuvo mantenimiento, cuándo fue el último."
+        self.fields["vida_anios"].help_text = "Para saber cuánto vale hoy: pierde valor en partes iguales cada mes."
+        if self.instance.pk:
+            del self.fields["pago"]
+            if con_pago:  # ya movió dinero: el monto y la fecha quedan como se pagaron
+                del self.fields["costo"]
+                del self.fields["fecha_compra"]
+            return
+        opciones = [(FUERA, "Fuera de caja (transferencia, Yape, dinero de la casa)"), (YA_LO_TENIA, "Ya lo tenía (no mueve dinero)")]
+        if usuario is not None and SesionCaja.abierta_de(usuario):
+            opciones.insert(0, (DE_MI_CAJA, "De mi caja"))
+        self.fields["pago"].choices = opciones
+
+    def clean_nombre(self):
+        return " ".join(self.cleaned_data["nombre"].split())
+
+
+class MantenimientoForm(forms.Form):
+    fecha = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    detalle = forms.CharField(max_length=100, required=False, widget=forms.TextInput(attrs={"placeholder": "Cambio de faja, limpieza…"}))
+    monto = forms.DecimalField(label="Costó", min_value=Decimal("0"), decimal_places=2, required=False, widget=forms.NumberInput(attrs=DINERO),
+                               help_text="Vacío si no costó nada.")
+    pago = forms.ChoiceField(label="¿Cómo se pagó?", widget=forms.RadioSelect, required=False)
+
+    def __init__(self, *args, usuario=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .bienes import DE_MI_CAJA, FUERA
+
+        opciones = [(FUERA, "Fuera de caja")]
+        if usuario is not None and SesionCaja.abierta_de(usuario):
+            opciones.insert(0, (DE_MI_CAJA, "De mi caja"))
+        self.fields["pago"].choices = opciones
+        self.fields["pago"].initial = opciones[0][0]
+
+    def clean(self):
+        d = super().clean()
+        if d.get("monto") and not d.get("pago"):
+            self.add_error("pago", "Indica cómo se pagó.")
+        return d
+
+
+class BajaForm(forms.Form):
+    from .models import Bien as _Bien
+
+    motivo = forms.ChoiceField(label="¿Por qué?", choices=_Bien.Baja.choices, widget=forms.RadioSelect)
+    venta = forms.DecimalField(label="¿En cuánto?", min_value=Decimal("0.01"), decimal_places=2, required=False,
+                               widget=forms.NumberInput(attrs={**DINERO, "data-mostrar-si": "motivo:VEN"}))
+    a_mi_caja = forms.BooleanField(label="El dinero entró a mi caja", required=False,
+                                   widget=forms.CheckboxInput(attrs={"data-mostrar-si": "motivo:VEN"}))
+    detalle = forms.CharField(max_length=120, required=False)
+
+    def __init__(self, *args, usuario=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if usuario is None or not SesionCaja.abierta_de(usuario):
+            del self.fields["a_mi_caja"]

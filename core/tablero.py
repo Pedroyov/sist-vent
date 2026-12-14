@@ -74,7 +74,23 @@ class Tablero:
             self._impresion()
         if puede(self.user, "ventas.conciliar"):
             self._conciliacion()
+        if puede(self.user, "caja.ver"):
+            self._bienes()
         return self
+
+    def _bienes(self):
+        """Máquinas y equipos a los que ya les toca mantenimiento (función «Bienes del negocio»)."""
+        from core.models import Ajustes
+
+        if not Ajustes.cargar().usa_bienes:
+            return
+        from caja.bienes import por_revisar
+
+        lista = por_revisar(self.hoy)
+        if lista:
+            texto = f"Toca mantenimiento: {lista[0].nombre}" + (f" y {_plural(len(lista) - 1, 'más', 'más')}" if len(lista) > 1 else "")
+            url = reverse("caja:bien", args=[lista[0].pk]) if len(lista) == 1 else reverse("caja:bienes")
+            self.pendientes.append(_pend(texto, url, "bi-tools", "warning"))
 
     def _por_hacer(self):
         """Sin el módulo de facturación: boletas o facturas que pidieron los clientes y aún no se hacen aparte."""

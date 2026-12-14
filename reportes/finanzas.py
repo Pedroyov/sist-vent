@@ -160,8 +160,8 @@ def proximos(hoy=None, semanas=4):
 
 
 def valor_hoy():
-    """Lo que tiene el negocio menos lo que debe: efectivo en las cajas, mercadería a costo y lo que le deben, menos lo
-    que se debe a proveedores. No sabe lo que hay en el banco."""
+    """Lo que tiene el negocio menos lo que debe: efectivo en las cajas, mercadería a costo, lo que le deben y sus equipos
+    (función «Bienes del negocio», lo que valen hoy), menos lo que se debe a proveedores. No sabe lo que hay en el banco."""
     from caja.models import SesionCaja
     from caja.servicios import calcular
     from clientes.servicios import total_por_cobrar
@@ -191,9 +191,18 @@ def valor_hoy():
     except LookupError:
         pass
     proveedores = sum((c.saldo for c in compras_con_saldo()), CERO)
-    tiene = _c(efectivo) + _c(mercaderia) + _c(fiado) + _c(cuotas)
+    from core.models import Ajustes
+
+    con_bienes = Ajustes.cargar().usa_bienes
+    if con_bienes:
+        from caja.bienes import total as total_bienes
+
+        bienes = total_bienes(hoy)
+    else:
+        bienes = CERO
+    tiene = _c(efectivo) + _c(mercaderia) + _c(fiado) + _c(cuotas) + _c(bienes)
     return {"efectivo": _c(efectivo), "mercaderia": _c(mercaderia), "por_cobrar": _c(fiado + cuotas), "por_pagar": _c(proveedores),
-            "tiene": tiene, "valor": tiene - _c(proveedores)}
+            "bienes": _c(bienes), "con_bienes": con_bienes, "tiene": tiene, "valor": tiene - _c(proveedores)}
 
 
 def puntos_criticos(res, prox, valor, hoy=None):

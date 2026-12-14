@@ -439,6 +439,14 @@ Las demás apps del negocio (ventas, caja, clientes, etc.) se crean como apps nu
 - **Cuenta del soporte:** el superusuario no aparece en Usuarios para el negocio; editarlo o desbloquearlo da 404 (`core/views_config.py`). Para el soporte sale con la etiqueta «Soporte del sistema».
 - **Gastos:** motivos de caja con nombres claros (migración `caja/0012`, solo `choices`); en Gastos, «Gasto de mi caja» (si hay caja abierta) y «Gasto fuera de caja». Las compras de mercadería o insumos no son gasto del periodo: su costo sale en **Costo de los productos vendidos**.
 
+## Bienes del negocio (lote 8, 13/12)
+
+- **Función `bienes`** (apagada; Total en todos los rubros, Medio en Academia). `caja.Bien` (nombre, detalle, fecha_compra, costo, vida_anios, mantener_cada, revisado_en, baja y anulación) y `MovimientoCaja.bien` (FK opcional). Migraciones `caja/0013_bienes` y `core/0035_bienes` (la apaga en instalaciones existentes). **Única puerta: `caja/bienes.py`**: `registrar` (cómo se pagó: de mi caja / fuera de caja / ya lo tenía), `valor` (lineal por mes hasta `vida_anios`), `total` (para el capital), `proxima_revision`, `por_revisar`, `mantenimiento`, `revisado`, `dar_de_baja` (si se vendió y entró a la caja: ingreso), `anular`.
+- **Motivo de caja `BIE`** («Equipo, máquina o mueble»): su compra sale del dinero (flujo, cuadre de caja) pero **no es gasto del periodo**: `caja.models.NO_SON_GASTO_DEL_PERIODO = (PROVEEDOR, BIEN)`; `caja.servicios.gastos` devuelve `bienes` y `operativos = total − proveedores − bienes`. No se elige en los formularios de caja: solo lo crea `caja.bienes`. `anular_gasto` no anula una compra de bien suelta.
+- **Mantenimiento = gasto** (motivo Gasto, tipo «Mantenimiento y reparaciones») con `bien`; `movimiento()` y `gasto_fuera_de_caja()` aceptan `bien=` (solo en GAS, OTR y BIE) y un gasto ligado cuenta como `revisado_en`. En Sacar dinero / Gasto fuera de caja sale «¿De qué equipo?» con la función encendida.
+- **Capital:** `reportes.finanzas.valor_hoy` suma `bienes` (solo con la función encendida). Aviso en el Inicio (`core.tablero._bienes`): «Toca mantenimiento». Menú: Compras y gastos → Bienes del negocio (`caja.ver`). Pantallas `caja/views_bienes.py`. Demo: `caja.demo.cargar_bienes`.
+- `static/js/app.js`: `data-mostrar-si` también sigue a un grupo de opciones (radio).
+
 ## Rubros
 
 `core.models.Rubro` guarda el tipo de negocio (tienda, restaurante, ropa, librería/útiles, peluquería, academia/gimnasio, panadería/pastelería, taller/servicio técnico/lavandería, otro). Se elige en Datos del negocio y sirve para ajustar textos y opciones por rubro (mesas en restaurante, tallas y colores en ropa, servicios y citas en peluquería) sin hacer un sistema distinto para cada uno.

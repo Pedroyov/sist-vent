@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load sis crispy_forms_tags %}
+
+{% block title %}{{ b.nombre }}{% endblock %}
+{% block page_title %}{{ b.nombre }}{% if b.anulado %} <span class="badge text-bg-secondary fs-6">Anulado</span>{% elif b.baja_en %} <span class="badge text-bg-secondary fs-6">Dado de baja</span>{% endif %}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'caja:bienes' %}">Bienes del negocio</a></li><li class="breadcrumb-item active">{{ b.nombre }}</li>{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <ul class="list-group list-group-flush">
+        {% if b.detalle %}<li class="list-group-item d-flex"><span class="text-body-secondary">Marca, modelo o serie</span><span class="ms-auto">{{ b.detalle }}</span></li>{% endif %}
+        <li class="list-group-item d-flex"><span class="text-body-secondary">Costó</span><span class="ms-auto">{{ b.costo|soles }} · {{ b.fecha_compra|date:"d/m/Y" }}</span></li>
+        <li class="list-group-item d-flex"><span class="text-body-secondary">Cómo se pagó</span><span class="ms-auto text-end">
+          {% if compra %}{% if compra.sesion %}<a href="{% url 'caja:sesion' compra.sesion_id %}">Caja {{ compra.sesion.numero }}</a>{% else %}Fuera de caja{% endif %}{% if compra.anulado %} (anulado){% endif %}
+          {% else %}Ya lo tenía{% endif %}</span></li>
+        <li class="list-group-item d-flex"><span class="text-body-secondary">Dura</span><span class="ms-auto">{{ b.vida_anios }} año{{ b.vida_anios|pluralize }} · pierde {{ por_mes|soles }} al mes</span></li>
+        <li class="list-group-item d-flex fw-bold"><span>Vale hoy</span><span class="ms-auto">{{ b.valor_hoy|soles }}</span></li>
+        {% if b.baja_en %}<li class="list-group-item small">Dado de baja el {{ b.baja_en|date:"d/m/Y" }} por {{ b.baja_por|nombre }}: {{ b.get_baja_motivo_display }}{% if b.baja_detalle %}. {{ b.baja_detalle }}{% endif %}{% if venta %} (entró a la <a href="{% url 'caja:sesion' venta.sesion_id %}">caja {{ venta.sesion.numero }}</a>){% endif %}</li>{% endif %}
+        {% if b.anulado %}<li class="list-group-item small">Anulado por {{ b.anulado_por|nombre }} el {{ b.anulado_en|date:"d/m/Y H:i" }}: {{ b.motivo_anulacion }}</li>{% endif %}
+      </ul>
+      {% if b.activo %}
+      <div class="card-footer d-flex flex-wrap gap-2">
+        <a href="{% url 'caja:bien_editar' b.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil me-1"></i>Editar</a>
+        <a href="{% url 'caja:bien_baja' b.pk %}" class="btn btn-sm btn-outline-secondary">Dar de baja</a>
+        <form method="post" action="{% url 'caja:bien_anular' b.pk %}" class="ms-auto" onsubmit="var x = prompt('¿Por qué se anula? (se registró por error)'); if (!x) return false; this.motivo.value = x;">{% csrf_token %}
+          <input type="hidden" name="motivo"><button class="btn btn-sm btn-link text-danger">Anular</button></form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header d-flex align-items-center flex-wrap gap-2"><h3 class="card-title mb-0"><i class="bi bi-tools me-1"></i> Mantenimiento</h3>
+        <span class="ms-auto small {% if b.toca %}text-warning-emphasis fw-semibold{% else %}text-body-secondary{% endif %}">
+          {% if b.mantener_cada %}Cada {{ b.mantener_cada }} mes{{ b.mantener_cada|pluralize:"es" }}{% if b.proxima %} · {% if b.toca %}toca desde el{% else %}próximo{% endif %} {{ b.proxima|date:"d/m/Y" }}{% endif %}
+          {% else %}Sin fecha fija{% endif %}</span></div>
+      {% if b.activo %}
+      <form method="post" action="{% url 'caja:bien_mantenimiento' b.pk %}" class="card-body border-bottom">{% csrf_token %}
+        <div class="row g-2">
+          <div class="col-6 col-md-4">{{ form.fecha|as_crispy_field }}</div>
+          <div class="col-6 col-md-3">{{ form.monto|as_crispy_field }}</div>
+          <div class="col-12 col-md-5">{{ form.detalle|as_crispy_field }}</div>
+          <div class="col-12">{{ form.pago|as_crispy_field }}</div>
+        </div>
+        <button class="btn btn-primary btn-sm"><i class="bi bi-check-lg me-1"></i>Registrar mantenimiento</button>
+      </form>
+      {% endif %}
+      {% if mantenimientos %}
+      <ul class="list-group list-group-flush">
+        {% for m in mantenimientos %}
+        <li class="list-group-item d-flex gap-2">
+          <span class="flex-grow-1">{% if m.anulado %}<s class="text-body-secondary">{{ m.concepto }}</s>{% else %}{{ m.concepto }}{% endif %}
+            <div class="small text-body-secondary">{{ m.fecha|date:"d/m/Y" }} · {% if m.sesion %}Caja {{ m.sesion.numero }}{% else %}fuera de caja{% endif %} · {{ m.usuario|nombre }}</div></span>
+          <span class="fw-semibold text-nowrap">{{ m.monto|soles }}</span>
+        </li>
+        {% endfor %}
+        <li class="list-group-item d-flex fw-bold"><span>Gastado en mantenimiento</span><span class="ms-auto">{{ gastado|soles }}</span></li>
+      </ul>
+      {% elif not b.activo %}<div class="card-body small text-body-secondary">Sin mantenimientos.</div>{% endif %}
+      {% if b.revisado_en %}<div class="card-footer small text-body-secondary">Última revisión: {{ b.revisado_en|date:"d/m/Y" }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

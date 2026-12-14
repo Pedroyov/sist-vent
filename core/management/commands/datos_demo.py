@@ -154,6 +154,9 @@ class Command(BaseCommand):
         from productos.demo import cargar_funciones
 
         cargar_funciones(rubro, User.objects.get(username="admin"))
+        from caja.demo import cargar_bienes
+
+        cargar_bienes(rubro, User.objects.get(username="admin"))
         if rubro == Rubro.PELUQUERIA:
             from clientes.demo import cargar_fichas
 

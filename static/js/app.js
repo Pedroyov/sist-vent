@@ -215,7 +215,8 @@ document.addEventListener("htmx:beforeSwap", function (e) {
     if (!otro) return;
     var bloque = el.closest(".mb-3") || el.parentNode;
     function ver() { bloque.classList.toggle("d-none", valores.indexOf(otro.value) < 0); }
-    otro.addEventListener("change", ver);
+    if (otro.addEventListener) otro.addEventListener("change", ver);
+    else Array.prototype.forEach.call(otro, function (r) { r.addEventListener("change", ver); });  // opciones (radio)
     ver();
   }
   function todos() { document.querySelectorAll("[data-mostrar-si]").forEach(iniciar); }
