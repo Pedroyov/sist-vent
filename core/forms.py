@@ -315,6 +315,13 @@ class DatosNegocioForm(forms.ModelForm):
         self.fields["balanza_prefijo"].label = "Prefijo de la etiqueta"
         self.fields["balanza_trae"].label = "La etiqueta indica"
         self.fields["balanza_trae"].choices = [("P", "Peso"), ("I", "Precio")]
+        from ventas.conciliacion import COBRAN_COMISION
+
+        for m in COBRAN_COMISION:  # el % que se queda el banco o el POS (se resta como gasto variable)
+            nombre = f"comision_{m}"
+            self.fields[nombre] = forms.DecimalField(label=MetodoPago(m).label, required=False, min_value=0, max_value=20, decimal_places=2,
+                                                     initial=self.instance.comision(m) or None,
+                                                     widget=forms.NumberInput(attrs={"step": "0.01", "inputmode": "decimal", "placeholder": "0", "class": "form-control"}))
         self.fields["metodos"].choices = [(k, v) for k, v in MetodoPago.choices if k not in (MetodoPago.EFECTIVO, MetodoPago.SALDO, MetodoPago.ADELANTO)]
         self.fields["metodos"].initial = [m for m in self.instance.metodos_aceptados if m != MetodoPago.EFECTIVO]
         if not self.instance.tiene_modulo("mesas"):
@@ -322,12 +329,31 @@ class DatosNegocioForm(forms.ModelForm):
             if not self.instance.tiene_modulo("delivery") and self.instance.nivel_pedido == 1:
                 del self.fields["nivel_pedido"]  # sin mesas ni delivery los pedidos son simples
 
+    # Al dibujar (no en __init__: armar las casillas antes de tiempo valida el formulario a medias)
+    @property
+    def comisiones(self):
+        from ventas.conciliacion import COBRAN_COMISION
+
+        return [self[f"comision_{m}"] for m in COBRAN_COMISION]
+
+    @property
+    def grupos_funciones(self):
+        """Las funciones agrupadas para que se encuentren rápido."""
+        from .rubros import GRUPOS_FUNCIONES
+
+        casillas = {w.data["value"]: w for w in self["funciones"]}
+        return [(t, [casillas[c] for c in cods if c in casillas]) for t, cods in GRUPOS_FUNCIONES]
+
     def save(self, commit=True):
         from ventas.models import MetodoPago
 
         from .rubros import CODIGOS_FUNCIONES
 
         self.instance.metodos_pago = [MetodoPago.EFECTIVO] + list(self.cleaned_data.get("metodos") or [])
+        from ventas.conciliacion import COBRAN_COMISION
+
+        self.instance.comisiones_cobro = {m: str(self.cleaned_data[f"comision_{m}"]) for m in COBRAN_COMISION
+                                          if f"comision_{m}" in self.cleaned_data and self.cleaned_data[f"comision_{m}"]}
         if "funciones" in self.fields:
             elegidas = set(self.cleaned_data.get("funciones") or [])
             for c in self.bloqueadas:  # lo que el plan no incluye se queda como estaba

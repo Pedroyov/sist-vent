@@ -83,3 +83,18 @@ def cargar_fichas():
                         (10, "Peeling suave. Buena tolerancia. Volver en 3 semanas.")):
         n = anotar_atencion(c, quien, texto)
         NotaClinica.objects.filter(pk=n.pk).update(fecha=timezone.now() - timedelta(days=dias))
+
+
+def cargar_cumpleanos():
+    """Cumpleaños para algunos clientes: uno hoy, otros en los próximos días."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from .models import Cliente
+
+    hoy = timezone.localdate()
+    for i, c in enumerate(Cliente.objects.filter(activo=True).exclude(telefono="").order_by("id")[:6]):
+        d = hoy + timedelta(days=[0, 2, 5, 12, 25, 40][i])
+        c.cumple_dia, c.cumple_mes = d.day, d.month
+        c.save(update_fields=["cumple_dia", "cumple_mes"])

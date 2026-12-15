@@ -1,5 +1,5 @@
 """Clientes, fiado y pagos de deudas."""
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
@@ -605,3 +605,50 @@ def attrs_sugerir(de, nombre="#id_nombre", tel="#id_telefono", dire=""):
     if dire:
         a["data-dir"] = dire
     return a
+
+
+# --- Cumpleaños (para saludar por WhatsApp) -----------------------------------------------------------------------
+
+def leer_cumpleanos(texto):
+    """«15/3», «15/03» o «15-03» → (15, 3); vacío → None. ValueError si no es una fecha válida."""
+    texto = (texto or "").strip().replace("-", "/").replace(".", "/")
+    if not texto:
+        return None
+    try:
+        dia, mes = (int(x) for x in texto.split("/")[:2])
+        date(2000, mes, dia)  # 2000 es bisiesto: acepta el 29/02
+    except (ValueError, TypeError):
+        raise ValueError("Escríbelo como día/mes, por ejemplo 15/03.")
+    return dia, mes
+
+
+def _fecha_cumple(c, anio):
+    from calendar import isleap
+
+    dia = 28 if (c.cumple_mes, c.cumple_dia) == (2, 29) and not isleap(anio) else c.cumple_dia
+    return date(anio, c.cumple_mes, dia)
+
+
+def cumpleanos(desde=None, dias=0):
+    """Clientes activos que cumplen entre `desde` (hoy) y `dias` después: [{cliente, fecha, hoy, saludado}], por fecha."""
+    desde = desde or timezone.localdate()
+    hasta = desde + timedelta(days=dias)
+    filas = []
+    for c in Cliente.objects.filter(activo=True, cumple_dia__isnull=False, cumple_mes__isnull=False):
+        for anio in {desde.year, hasta.year}:
+            f = _fecha_cumple(c, anio)
+            if desde <= f <= hasta:
+                filas.append({"cliente": c, "fecha": f, "hoy": f == desde, "saludado": c.saludado_anio == f.year})
+    return sorted(filas, key=lambda x: (x["fecha"], x["cliente"].nombre.lower()))
+
+
+def mensaje_cumple(cliente):
+    from core.models import Ajustes
+
+    nombre = cliente.nombre.split()[0].capitalize() if cliente.nombre else ""
+    return f"¡Feliz cumpleaños{', ' + nombre if nombre else ''}! Te saluda todo el equipo de {Ajustes.cargar().nombre_mostrar}. Te esperamos para celebrarlo."
+
+
+def marcar_saludado(cliente, anio=None):
+    cliente.saludado_anio = anio or timezone.localdate().year
+    cliente.save(update_fields=["saludado_anio"])

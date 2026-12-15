@@ -1,5 +1,5 @@
 {
-"fecha": "Actualizado: 13 de diciembre de 2026 (bienes del negocio y su mantenimiento)",
+"fecha": "Actualizado: 14 de diciembre de 2026 (cumpleaños, devolución a proveedor, comisión del POS y funciones agrupadas)",
 "indice": [
 {
 "id": "s-1",
@@ -497,6 +497,11 @@
 "texto": "12.9 Ficha clínica (spa, consultorio, estética)"
 },
 {
+"id": "s-12-10",
+"nivel": 2,
+"texto": "12.10 Cumpleaños"
+},
+{
 "id": "s-13",
 "nivel": 1,
 "texto": "13. Boletas y facturas electrónicas"
@@ -780,6 +785,11 @@
 "id": "s-18-4",
 "nivel": 2,
 "texto": "18.4 Reponer"
+},
+{
+"id": "s-18-5",
+"nivel": 2,
+"texto": "18.5 Devolver mercadería al proveedor"
 },
 {
 "id": "s-19",

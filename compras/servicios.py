@@ -3,7 +3,7 @@ from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, DecimalField, Q, Sum, Value
+from django.db.models import Count, DecimalField, F, Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
@@ -33,16 +33,23 @@ def _igv_pct():
 
 
 def con_pagado(qs):
-    """Agrega `_pagado` (pagos no anulados) a cada compra, sin una consulta por fila."""
-    return qs.annotate(_pagado=Coalesce(Sum("pagos__monto", filter=Q(pagos__anulado=False)), Value(CERO),
-                                        output_field=DecimalField(max_digits=12, decimal_places=2)))
+    """Agrega `_pagado` (pagos no anulados), `_descontado` (devoluciones descontadas de la deuda) y `_cubierto` (la suma de
+    los dos: lo que ya no se debe) a cada compra, sin una consulta por fila."""
+    from django.db.models import OuterRef, Subquery
+
+    from .models import DevolucionCompra
+
+    dinero = DecimalField(max_digits=12, decimal_places=2)
+    descontado = (DevolucionCompra.objects.filter(compra=OuterRef("pk"), anulada=False, como=DevolucionCompra.Como.DESCONTAR)
+                  .values("compra").annotate(t=Sum("total")).values("t")[:1])
+    return (qs.annotate(_pagado=Coalesce(Sum("pagos__monto", filter=Q(pagos__anulado=False, pagos__tipo="EGR")), Value(CERO), output_field=dinero),
+                        _descontado=Coalesce(Subquery(descontado, output_field=dinero), Value(CERO), output_field=dinero))
+            .annotate(_cubierto=F("_pagado") + F("_descontado")))
 
 
 def con_saldo():
     """Compras vigentes que todavía deben algo, las que vencen primero adelante."""
-    from django.db.models import F
-
-    return (con_pagado(Compra.objects.filter(anulada=False)).filter(total__gt=F("_pagado"))
+    return (con_pagado(Compra.objects.filter(anulada=False)).filter(total__gt=F("_cubierto"))
             .select_related("proveedor").order_by(F("vence").asc(nulls_last=True), "fecha", "id"))
 
 
@@ -249,6 +256,8 @@ def anular_compra(compra, usuario, motivo):
             raise CompraError("Esa compra ya estaba anulada.")
         if c.pagos.filter(anulado=False, sesion__isnull=True).exists():
             raise CompraError("Tiene pagos fuera de caja: anúlalos primero en Gastos.")
+        if c.devoluciones.filter(anulada=False).exists():
+            raise CompraError("Tiene devoluciones al proveedor: anúlalas primero.")
         for i in c.items.select_related("variante__producto").filter(variante__isnull=False):
             mover_stock(i.variante, -i.cantidad, MovimientoStock.Tipo.ANULACION_COMPRA, usuario, nota=f"Anulación: {motivo}"[:200],
                         referencia=c.referencia)
@@ -295,8 +304,15 @@ def ultima_de_producto(producto):
 
 def por_proveedor(desde, hasta):
     """Lo comprado en el periodo por proveedor (sin anuladas), de mayor a menor."""
-    filas = (Compra.objects.filter(anulada=False, fecha__gte=desde, fecha__lte=hasta).values("proveedor")
-             .annotate(total=Sum("total"), n=Count("id")).order_by("-total"))
+    filas = list(Compra.objects.filter(anulada=False, fecha__gte=desde, fecha__lte=hasta).values("proveedor")
+                 .annotate(total=Sum("total"), n=Count("id")).order_by("-total"))
+    from .models import DevolucionCompra
+
+    devuelto = dict(DevolucionCompra.objects.filter(anulada=False, compra__anulada=False, compra__fecha__gte=desde, compra__fecha__lte=hasta)
+                    .values_list("compra__proveedor").annotate(t=Sum("total")))
+    for f in filas:  # lo devuelto al proveedor no se compró
+        f["total"] -= devuelto.get(f["proveedor"], CERO)
+    filas.sort(key=lambda f: -f["total"])
     nombres = {p.pk: p for p in Proveedor.objects.filter(pk__in=[f["proveedor"] for f in filas])}
     deudas = {d["proveedor"].pk: d for d in deudas_por_proveedor()}
     salida = [{"proveedor": nombres[f["proveedor"]], "total": f["total"], "n": f["n"],

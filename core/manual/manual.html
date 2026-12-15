@@ -533,15 +533,9 @@
 <p>En <strong>Cobro</strong>:</p>
 <ul>
 <li><strong>Métodos de pago que acepta:</strong> el efectivo siempre está. Toca los demás (Yape, Plin, tarjeta, transferencia, fiado) para marcarlos o desmarcarlos. Lo desmarcado deja de aparecer en la ventana de cobro y el sistema lo rechaza aunque alguien lo intente.</li>
-<li><strong>Pedir propina al cobrar:</strong> muestra el botón Propina en la ventana de cobro.</li>
-<li><strong>Permitir descuentos al cobrar:</strong> si lo desmarcas, nadie ve el botón Descuento.</li>
-<li><strong>Permitir cortesías en mesas:</strong> “el postre va por la casa” (9.2).</li>
-<li><strong>Permitir vender sin caja abierta:</strong> déjalo <strong>desmarcado</strong> (recomendado): así cada venta queda en la caja de quien cobra y el cierre cuadra.</li>
-<li><strong>Pedir el N° de operación en Yape y Plin:</strong> si lo marcas, un cobro con Yape o Plin no se confirma sin el número de operación. Ayuda a conciliar con el banco (6.9) y a detectar capturas falsas; en hora punta frena un poco la caja. Viene desmarcado: el número se puede escribir igual, pero no es obligatorio.</li>
-<li><strong>Días para devolver:</strong> hasta cuántos días después de la venta se aceptan devoluciones de productos (7.5). Viene en 30.</li>
-<li><strong>Días para pagar el fiado</strong> (con el módulo Clientes): cada fiado vence a los días indicados (12.2). Viene en 15; con 0 el fiado no vence.</li>
-<li><strong>Cierre ciego para cajeros:</strong> viene marcado. El cajero cuenta el efectivo sin ver cuánto debería haber, y el sistema calcula la diferencia al cerrar (6.3). Desmárcalo si quien cobra es el dueño o alguien de total confianza: verá «Faltan S/ …» mientras cuenta. Administración siempre lo ve.</li>
+<li><strong>Comisión que cobra el banco o el POS (%):</strong> lo que se queda Niubiz, Izipay o el banco de cada cobro con tarjeta (o Yape, Plin, transferencia si te cobran). Si cobras S/ 100 con tarjeta y te depositan S/ 96.50, pon 3.5. Se resta como <strong>gasto variable</strong> en la ganancia («Comisión de tarjeta, Yape o POS»), sale en el Dinero del día y en Conciliar dice cuánto te depositan. Vacío si no cobra. Se calcula con el % de hoy.</li>
 </ul>
+<p><img src="/static/manual/capturas/219_cobro_comision.jpg" width="700" height="3722" loading="lazy" alt="Cobro: los métodos que acepta y la comisión del POS." /> - <strong>Pedir propina al cobrar:</strong> muestra el botón Propina en la ventana de cobro. - <strong>Permitir descuentos al cobrar:</strong> si lo desmarcas, nadie ve el botón Descuento. - <strong>Permitir cortesías en mesas:</strong> “el postre va por la casa” (9.2). - <strong>Permitir vender sin caja abierta:</strong> déjalo <strong>desmarcado</strong> (recomendado): así cada venta queda en la caja de quien cobra y el cierre cuadra. - <strong>Pedir el N° de operación en Yape y Plin:</strong> si lo marcas, un cobro con Yape o Plin no se confirma sin el número de operación. Ayuda a conciliar con el banco (6.9) y a detectar capturas falsas; en hora punta frena un poco la caja. Viene desmarcado: el número se puede escribir igual, pero no es obligatorio. - <strong>Días para devolver:</strong> hasta cuántos días después de la venta se aceptan devoluciones de productos (7.5). Viene en 30. - <strong>Días para pagar el fiado</strong> (con el módulo Clientes): cada fiado vence a los días indicados (12.2). Viene en 15; con 0 el fiado no vence. - <strong>Cierre ciego para cajeros:</strong> viene marcado. El cajero cuenta el efectivo sin ver cuánto debería haber, y el sistema calcula la diferencia al cerrar (6.3). Desmárcalo si quien cobra es el dueño o alguien de total confianza: verá «Faltan S/ …» mientras cuenta. Administración siempre lo ve.</p>
 <figure>
 <img src="/static/manual/capturas/79_negocio_cobro_caja.jpg" width="700" height="1782" loading="lazy" alt="" /><figcaption>Opciones de cobro y de caja en Datos del negocio.</figcaption>
 </figure>
@@ -820,9 +814,9 @@
 </tbody>
 </table></div>
 <figure>
-<img src="/static/manual/capturas/06_funciones.jpg" width="760" height="567" loading="lazy" alt="" /><figcaption>Tarjeta Funciones en Datos del negocio.</figcaption>
+<img src="/static/manual/capturas/220_funciones.jpg" width="700" height="6650" loading="lazy" alt="" /><figcaption>Tarjeta Funciones en Datos del negocio, agrupada.</figcaption>
 </figure>
-<p>En <strong>Datos del negocio → Funciones</strong> se marca o desmarca cada una. Esta tarjeta la ve <strong>solo el administrador principal</strong> (el soporte técnico): el dueño o la gerente piden la función que necesitan y él la enciende.</p>
+<p>En <strong>Datos del negocio → Funciones</strong> se marca o desmarca cada una; están agrupadas: Productos, Cocina y producción, Precios y clientes, Vender y personal, Citas, clases y órdenes, y Dinero. Esta tarjeta la ve <strong>solo el administrador principal</strong> (el soporte técnico): el dueño o la gerente piden la función que necesitan y él la enciende.</p>
 <ul>
 <li><strong>Variantes:</strong> tallas, colores o tamaños con su propio precio y stock.</li>
 <li><strong>Combos y packs:</strong> un producto que agrupa a otros.</li>
@@ -1782,6 +1776,7 @@
 <li>Si después de conciliar se anula una venta de ese día, el sistema avisa que ese día cambió y hay que volver a revisarlo.</li>
 <li>En el <strong>Inicio</strong> aparece «Yape sin conciliar desde el …» cuando pasan más de 2 días sin conciliar un método que tuvo cobros.</li>
 <li>El <strong>N° de operación</strong> se escribe al cobrar (7.2). Con él es fácil encontrar cada cobro en la app del banco.</li>
+<li>Si pusiste la <strong>comisión</strong> de ese método (3.1), el día dice cuánto te depositan sin la comisión: compáralo con lo que llegó.</li>
 </ul>
 <p>Lo más práctico es hacerlo cada mañana, con la app del banco abierta: toma un par de minutos.</p>
 </section>
@@ -2494,6 +2489,18 @@
 <li><strong>PDF</strong>: la ficha completa en hoja A4, para imprimirla o enviarla.</li>
 </ul>
 </section>
+<section id="s-12-10" class="level2">
+<h2>12.10 Cumpleaños</h2>
+<p>En la ficha del cliente (12.3) se anota su <strong>Cumpleaños</strong> como día/mes (15/03); el año no hace falta. <strong>Clientes → Cumpleaños</strong> muestra quiénes cumplen hoy, esta semana o en los próximos 30 días.</p>
+<figure>
+<img src="/static/manual/capturas/215_cumpleanos.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Cumpleaños: quiénes cumplen y el botón para saludar.</figcaption>
+</figure>
+<ul>
+<li><strong>Saludar</strong> abre WhatsApp con el saludo listo («¡Feliz cumpleaños, Ana! Te saluda todo el equipo de…») y queda marcado como <strong>Saludado</strong> ese año.</li>
+<li>El mismo día, el <strong>Inicio</strong> avisa «Hoy cumple Ana».</li>
+<li>Es la forma más barata de que un cliente vuelva: puedes ofrecerle algo en el mensaje antes de enviarlo.</li>
+</ul>
+</section>
 </section>
 <section id="s-13" class="level1">
 <h1>13. Boletas y facturas electrónicas</h1>
@@ -2674,7 +2681,7 @@
 </tr>
 <tr class="odd">
 <td>Gastos y ganancia</td>
-<td>La <strong>Ganancia real</strong> paso a paso: vendido − <strong>costo de los productos vendidos</strong> (con sus insumos) = ganancia de las ventas − <strong>gastos variables</strong> − <strong>gastos fijos</strong> = lo que queda. Abajo, los gastos por tipo, separados en fijos y variables (6.10), y el <strong>punto de equilibrio</strong></td>
+<td>La <strong>Ganancia real</strong> paso a paso: vendido − <strong>costo de los productos vendidos</strong> (con sus insumos) = ganancia de las ventas − <strong>gastos variables</strong> (incluida la comisión del POS, 3.1) − <strong>gastos fijos</strong> = lo que queda. Abajo, los gastos por tipo, separados en fijos y variables (6.10), y el <strong>punto de equilibrio</strong></td>
 </tr>
 <tr class="even">
 <td>Compras</td>
@@ -3734,6 +3741,49 @@
 <figure>
 <img src="/static/manual/capturas/91_reponer.jpg" width="760" height="1645" loading="lazy" alt="" /><figcaption>Reponer: lo que hay que comprar, agrupado por proveedor.</figcaption>
 </figure>
+</section>
+<section id="s-18-5" class="level2">
+<h2>18.5 Devolver mercadería al proveedor</h2>
+<p>Cuando algo llega vencido, fallado o de más, en la compra pulsa <strong>Devolver</strong> (en «Devoluciones al proveedor»; quien registra compras).</p>
+<figure>
+<img src="/static/manual/capturas/217_devolver.jpg" width="760" height="1925" loading="lazy" alt="" /><figcaption>Devolver: cuánto de cada producto, por qué y qué pasa con lo devuelto.</figcaption>
+</figure>
+<ol type="1">
+<li>Escribe <strong>cuánto devuelves</strong> de cada producto (no más de lo que compraste y aún no devolviste). Las líneas libres (fletes, insumos sin producto) no se devuelven.</li>
+<li>Elige <strong>por qué</strong>: vencido, fallado, llegó de más u otro.</li>
+<li>Elige <strong>qué pasa con lo devuelto</strong>:</li>
+</ol>
+<div class="table-responsive"><table class="table table-sm table-bordered">
+<colgroup>
+<col />
+<col />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Opción</th>
+<th>Qué pasa</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Que lo descuente de lo que le debo</td>
+<td>Baja lo que falta pagar de esa compra (si le debes al menos eso).</td>
+</tr>
+<tr class="even">
+<td>Me devolvió el dinero a mi caja</td>
+<td>Entra como ingreso en tu caja abierta y cuenta en su cuadre.</td>
+</tr>
+<tr class="odd">
+<td>Me devolvió el dinero fuera de caja</td>
+<td>Transferencia o Yape: no toca ninguna caja.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Lo devuelto <strong>sale del stock</strong> (en el kardex, «Devolución a proveedor»; del lote de esa compra si lleva lotes) al costo de la compra. En Reportes → Compras ya no cuenta como comprado.</p>
+<figure>
+<img src="/static/manual/capturas/216_compra_devolucion.jpg" width="760" height="3202" loading="lazy" alt="" /><figcaption>La compra con su devolución descontada de lo que falta pagar.</figcaption>
+</figure>
+<p><strong>Anular</strong> una devolución (quien anula compras) devuelve el stock y, si se había descontado, vuelve a deberse. El dinero que entró a una caja queda en su cierre: si hay que devolverlo, usa Sacar dinero. Una compra con devoluciones no se anula hasta anularlas.</p>
 </section>
 </section>
 <section id="s-19" class="level1">

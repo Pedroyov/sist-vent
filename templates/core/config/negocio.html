@@ -66,6 +66,9 @@
               {% for c in form.metodos %}{{ c.tag }}<label class="btn btn-sm btn-outline-success" for="{{ c.id_for_label }}">{{ c.choice_label }}</label>{% endfor %}
             </div>
             <div class="form-text">{{ form.metodos.help_text }}{% if P.mod_clientes %} «Fiado» además necesita el permiso de fiar.{% endif %}</div></div>
+          <div class="mb-3"><label class="form-label">Comisión que cobra el banco o el POS (%)</label>
+            <div class="row g-2">{% for f in form.comisiones %}<div class="col-6 col-sm-3"><div class="input-group input-group-sm"><span class="input-group-text">{{ f.label }}</span>{{ f }}</div></div>{% endfor %}</div>
+            <div class="form-text">Se resta como gasto en la ganancia. Vacío si no cobra.</div></div>
           {{ form.exigir_operacion|as_crispy_field }}
           {{ form.dias_devolucion|as_crispy_field }}
           {% if P.mod_clientes %}{{ form.dias_fiado|as_crispy_field }}{% endif %}
@@ -85,7 +88,9 @@
         <div class="card-body">
           <p class="small text-body-secondary">{{ form.funciones.help_text }} Al cambiar el tipo de negocio se marcan las que suele usar.</p>
           {% if c.plan %}<p class="small mb-3"><i class="bi bi-award me-1 text-primary"></i>Plan <strong>{{ c.get_plan_display }}</strong>{% if c.usuarios_max %} · hasta {{ c.usuarios_max }} usuarios{% endif %}</p>{% endif %}
-          {% for c in form.funciones %}{% with bloq=form.bloqueadas|clave:c.data.value %}
+          {% for titulo, casillas in form.grupos_funciones %}
+          <h4 class="small text-uppercase text-body-secondary fw-semibold mt-3 mb-2">{{ titulo }}</h4>
+          {% for c in casillas %}{% with bloq=form.bloqueadas|clave:c.data.value %}
           <div class="form-check mb-2{% if bloq %} opacity-75{% endif %}">
             {% if bloq %}<input type="checkbox" class="form-check-input" id="{{ c.id_for_label }}" {% if c.data.selected %}checked{% endif %} disabled>
             {% else %}{{ c.tag }}{% endif %}
@@ -94,6 +99,7 @@
               <span class="d-block small text-body-secondary">{% for k, t in form.explicacion_funciones.items %}{% if k == c.data.value %}{{ t }}{% endif %}{% endfor %}</span></label>
           </div>
           {% endwith %}{% endfor %}
+          {% endfor %}
         </div>
       </div>
       {% endif %}

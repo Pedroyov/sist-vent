@@ -32,6 +32,9 @@ class Cliente(models.Model):
     lista = models.ForeignKey("productos.ListaPrecios", on_delete=models.PROTECT, null=True, blank=True, related_name="clientes",
                               verbose_name="lista de precios", help_text="Vacío = precio normal.")
     nota = models.CharField(max_length=200, blank=True)
+    cumple_dia = models.PositiveSmallIntegerField(null=True, blank=True)
+    cumple_mes = models.PositiveSmallIntegerField(null=True, blank=True)
+    saludado_anio = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Año en que ya se le saludó por su cumpleaños.")
     activo = models.BooleanField(default=True)
     creado = models.DateTimeField(auto_now_add=True)
 
@@ -41,6 +44,11 @@ class Cliente(models.Model):
         ordering = ["nombre"]
         constraints = [models.UniqueConstraint(fields=["tipo_documento", "numero_documento"], condition=~Q(numero_documento=""),
                                                name="documento_cliente_unico")]
+
+    @property
+    def cumpleanos(self):
+        """«dd/mm» o vacío."""
+        return f"{self.cumple_dia:02d}/{self.cumple_mes:02d}" if self.cumple_dia and self.cumple_mes else ""
 
     def __str__(self):
         return self.nombre

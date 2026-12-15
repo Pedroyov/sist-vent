@@ -79,6 +79,28 @@ def cobros(desde, hasta, metodos):
     return dict(r)
 
 
+COBRAN_COMISION = (MetodoPago.TARJETA, MetodoPago.YAPE, MetodoPago.PLIN, MetodoPago.TRANSFERENCIA)
+
+
+def comisiones(desde, hasta):
+    """Lo que se queda el banco o el POS de lo cobrado en el periodo, con el % de Datos del negocio → Cobro (al % de hoy).
+    {"total", "n", "por_metodo": {método: {"cobrado", "pct", "comision"}}}. Es gasto variable (caja.servicios.gastos)."""
+    from core.models import Ajustes
+
+    a = Ajustes.cargar()
+    metodos = [m for m in COBRAN_COMISION if a.comision(m) > 0]
+    if not metodos:
+        return {"total": CERO, "n": 0, "por_metodo": {}}
+    por = {}
+    for (_, m), x in cobros(desde, hasta, metodos).items():
+        d = por.setdefault(m, {"cobrado": CERO, "n": 0, "pct": a.comision(m)})
+        d["cobrado"] += x["total"]
+        d["n"] += x["n"]
+    for d in por.values():
+        d["comision"] = (d["cobrado"] * d["pct"] / 100).quantize(CENTIMO)
+    return {"total": sum((d["comision"] for d in por.values()), CERO), "n": sum(d["n"] for d in por.values()), "por_metodo": por}
+
+
 def resumen(desde, hasta):
     """Un día por fila (del más reciente al más antiguo), con cada método: lo del sistema y su conciliación si la hay.
     Solo días con movimiento o ya conciliados."""

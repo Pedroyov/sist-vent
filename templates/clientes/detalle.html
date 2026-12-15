@@ -46,6 +46,7 @@
       <ul class="list-group list-group-flush small">
         <li class="list-group-item d-flex"><span class="text-body-secondary">Documento</span><span class="ms-auto">{{ c.documento|default:"Sin documento" }}</span></li>
         {% if c.telefono %}<li class="list-group-item d-flex"><span class="text-body-secondary">Celular</span><span class="ms-auto">{{ c.telefono }}</span></li>{% endif %}
+        {% if c.cumpleanos %}<li class="list-group-item d-flex"><span class="text-body-secondary">Cumpleaños</span><span class="ms-auto">{{ c.cumpleanos }}</span></li>{% endif %}
         {% if c.email %}<li class="list-group-item d-flex"><span class="text-body-secondary">Correo</span><span class="ms-auto">{{ c.email }}</span></li>{% endif %}
         {% if c.direccion %}<li class="list-group-item"><span class="text-body-secondary">Dirección</span><div>{{ c.direccion }}</div></li>{% endif %}
         {% if c.nota %}<li class="list-group-item"><span class="text-body-secondary">Nota</span><div>{{ c.nota }}</div></li>{% endif %}

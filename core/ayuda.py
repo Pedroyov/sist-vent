@@ -232,6 +232,9 @@ AYUDA = {
     "clientes:no_vuelven": ("No volvieron", "Clientes que venían (2 veces o más) y hace tiempo no vienen: compras, citas, ingresos, pedidos o reservas.", [
         "Elige desde hace cuánto: 30, 60, 90 días o 6 meses.",
         "«Invitar» abre WhatsApp con un saludo listo (y el enlace para reservar, si lo usas)."], "12.7"),
+    "clientes:cumpleanos": ("Cumpleaños", "Clientes que cumplen años hoy, esta semana o en los próximos 30 días.", [
+        "«Saludar» abre WhatsApp con el saludo listo y lo marca como saludado este año.",
+        "El cumpleaños se anota en la ficha del cliente (día/mes). El Inicio avisa el mismo día."], "12.10"),
     "clientes:nuevo": ("Nuevo cliente", "Registra un cliente (para fiar, facturar o recordarlo).", [
         "Con RUC, el sistema valida el número.",
         "Límite y días para pagar si se le fía."], "12.1"),

@@ -157,6 +157,14 @@ class Command(BaseCommand):
         from caja.demo import cargar_bienes
 
         cargar_bienes(rubro, User.objects.get(username="admin"))
+        from clientes.demo import cargar_cumpleanos
+        from compras.demo import cargar_devolucion
+
+        cargar_cumpleanos()
+        cargar_devolucion(User.objects.get(username="admin"))
+        a.refresh_from_db()
+        a.comisiones_cobro = {"TAR": "3.5"}  # lo que cobra el POS: se ve como gasto en la ganancia
+        a.save(update_fields=["comisiones_cobro"])
         if rubro == Rubro.PELUQUERIA:
             from clientes.demo import cargar_fichas
 

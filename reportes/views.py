@@ -527,14 +527,14 @@ def dinero(request):
         ws = wb.active
         ws.title = "Dinero del día"
         ws.append(["Día", "Efectivo", *d["metodos"], "Otros ingresos", "Total entró", "Salió de cajas", "Salió fuera de caja",
-                   "Total salió", "Neto", "Retirado (dueño)", "Quedó en cajones", "Diferencia de caja", "Diferencia con el banco",
+                   "Comisión del banco o POS", "Total salió", "Neto", "Retirado (dueño)", "Quedó en cajones", "Diferencia de caja", "Diferencia con el banco",
                    "Fiado vendido (no es dinero)"])
         for c in ws[1]:
             c.font = Font(bold=True)
 
         def fila(etiqueta, f, metodos, quedo):
             return [etiqueta, f["efectivo"], *[m["total"] for m in metodos], f["ingresos"], f["entro"], f["salio_cajas"], f["salio_fuera"],
-                    f["salio"], f["neto"], f["retirado"], quedo, f["dif_caja"], f["dif_conciliacion"], f["fiado"]]
+                    f["comision"], f["salio"], f["neto"], f["retirado"], quedo, f["dif_caja"], f["dif_conciliacion"], f["fiado"]]
 
         for f in reversed(d["filas"]):
             ws.append([float(x) if hasattr(x, "quantize") else x for x in fila(f["dia"].strftime("%d/%m/%Y"), f, f["metodos"], f["quedo"])])

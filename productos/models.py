@@ -520,6 +520,7 @@ class MovimientoStock(models.Model):
         VENTA = "VEN", "Venta"
         DEVOLUCION = "DEV", "Devolución"
         ANULACION_COMPRA = "ANC", "Anulación de compra"
+        DEVOLUCION_PROVEEDOR = "DPR", "Devolución a proveedor"
 
     variante = models.ForeignKey(Variante, on_delete=models.PROTECT, related_name="movimientos")
     fecha = models.DateTimeField(default=timezone.now)

@@ -540,10 +540,15 @@ def conciliar_dia(request, fecha, metodo):
     ops = operaciones(dia, metodo)
     sistema = totales(dia, dia).get((dia, metodo), {}).get("total", 0)
     no_llego = sum((o["monto"] for o in ops if o["no_llego"]), 0)
+    from decimal import Decimal
+
+    from core.models import Ajustes
+
+    pct = Ajustes.cargar().comision(metodo)
     return render(request, "ventas/conciliar_dia.html", {
         "dia": dia, "metodo": metodo, "nombre": MetodoPago(metodo).label, "c": c, "ops": ops, "sistema": sistema,
         "no_llego": no_llego, "sin_explicar": (c.diferencia + no_llego) if c else None,
-        "cambio": bool(c and c.sistema != sistema),
+        "cambio": bool(c and c.sistema != sistema), "pct": pct, "deposita": Decimal(sistema) - (Decimal(sistema) * pct / 100).quantize(Decimal("0.01")),
     })
 
 

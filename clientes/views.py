@@ -66,11 +66,11 @@ def _excel(clientes):
     wb = Workbook()
     ws = wb.active
     ws.title = "Clientes"
-    ws.append(["Documento", "Número", "Nombre", "Celular", "Correo", "Dirección", "Límite de fiado", "Debe"])
+    ws.append(["Documento", "Número", "Nombre", "Celular", "Cumpleaños", "Correo", "Dirección", "Límite de fiado", "Debe"])
     for c in ws[1]:
         c.font = Font(bold=True)
     for c in clientes[:20000]:
-        ws.append([c.get_tipo_documento_display(), c.numero_documento, c.nombre, c.telefono, c.email, c.direccion,
+        ws.append([c.get_tipo_documento_display(), c.numero_documento, c.nombre, c.telefono, c.cumpleanos, c.email, c.direccion,
                    float(c.limite_credito), float(c.saldo_calc)])
     resp = HttpResponse(a_bytes(wb), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     resp["Content-Disposition"] = content_disposition_header(True, f"clientes_{timezone.localdate():%Y%m%d}.xlsx")
@@ -322,6 +322,36 @@ def no_vuelven(request):
     for f in filas:
         f["wa"] = enlace_whatsapp(f["cliente"].telefono, mensaje_volver(f["cliente"], enlace))
     return render(request, "clientes/no_vuelven.html", {"filas": filas, "dias": dias, "plazos": PLAZOS_NO_VUELVEN})
+
+
+CUMPLE_PLAZOS = (("hoy", "Hoy", 0), ("semana", "Esta semana", 6), ("mes", "Próximos 30 días", 29))
+
+
+@permiso_requerido("clientes.ver")
+def cumpleanos(request):
+    """Quiénes cumplen años: para saludarlos por WhatsApp (queda marcado como saludado ese año)."""
+    from .servicios import cumpleanos as quienes, mensaje_cumple
+
+    ver = request.GET.get("ver") if request.GET.get("ver") in {k for k, _, _ in CUMPLE_PLAZOS} else "semana"
+    filas = quienes(dias=dict((k, d) for k, _, d in CUMPLE_PLAZOS)[ver])
+    for f in filas:
+        f["wa"] = bool(enlace_whatsapp(f["cliente"].telefono, mensaje_cumple(f["cliente"])))
+    return render(request, "clientes/cumpleanos.html", {"filas": filas, "ver": ver, "plazos": CUMPLE_PLAZOS,
+                                                        "sin_fecha": not Cliente.objects.filter(cumple_dia__isnull=False).exists()})
+
+
+@permiso_requerido("clientes.ver")
+def saludar(request, pk):
+    """Abre el WhatsApp con el saludo y lo marca como saludado este año."""
+    from .servicios import marcar_saludado, mensaje_cumple
+
+    c = get_object_or_404(Cliente, pk=pk)
+    url = enlace_whatsapp(c.telefono, mensaje_cumple(c))
+    if not url:
+        messages.error(request, "Ese cliente no tiene celular.")
+        return redirect("clientes:cumpleanos")
+    marcar_saludado(c)
+    return redirect(url)
 
 
 # --- Ficha clínica (función «ficha») ---------------------------------------------------------

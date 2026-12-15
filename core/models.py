@@ -102,6 +102,8 @@ class Ajustes(models.Model):
         "pedir propina al cobrar", default=False, help_text="Muestra un campo de propina al cobrar (útil en restaurantes).")
     metodos_pago = models.JSONField("métodos de pago que acepta", default=list, blank=True,
                                     help_text="Vacío = todos. El efectivo siempre está.")
+    comisiones_cobro = models.JSONField("comisión del banco o del POS por método (%)", default=dict, blank=True,
+                                        help_text='Ej.: {"TAR": "3.5"}. Se resta como gasto variable (ventas.conciliacion.comisiones).')
     monedero_porcentaje = models.DecimalField(
         "% de monedero", max_digits=4, decimal_places=2, default=Decimal("2"),
         help_text="De cada compra pagada por un cliente registrado, este % vuelve como saldo a favor (función Monedero).")
@@ -230,6 +232,13 @@ class Ajustes(models.Model):
     @property
     def usa_temporadas(self):
         return self.usa("temporadas")
+
+    def comision(self, metodo):
+        """El % que cobra el banco o el POS por ese método (0 si no se indicó)."""
+        try:
+            return Decimal(str((self.comisiones_cobro or {}).get(metodo) or 0))
+        except Exception:
+            return Decimal("0")
 
     @property
     def usa_bienes(self):

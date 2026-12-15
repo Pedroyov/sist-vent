@@ -60,6 +60,7 @@ class Tablero:
             self._cobranzas()
         if puede(self.user, "clientes.ver"):
             self._clientes()
+            self._cumpleanos()
         if puede(self.user, "productos.ver"):
             self._productos()
         if puede(self.user, "productos.agotar", "mesas.atender", "mesas.cocina"):
@@ -371,6 +372,15 @@ class Tablero:
                 monto = sum(a["monto"] for a in atrasos.values())
                 self.pendientes.append(_pend(f"{_plural(len(atrasos), 'cliente')} con fiado vencido", reverse("clientes:lista") + "?ver=vencido",
                                              "bi-journal-x", "danger", f"{soles(monto)} vencido. Recuérdales desde su ficha."))
+
+    def _cumpleanos(self):
+        """Clientes que cumplen años hoy y aún no se les saludó."""
+        from clientes.servicios import cumpleanos
+
+        hoy = [f["cliente"] for f in cumpleanos(self.hoy) if not f["saludado"]]
+        if hoy:
+            texto = f"Hoy cumple {hoy[0].nombre}" + (f" y {_plural(len(hoy) - 1, 'más', 'más')}" if len(hoy) > 1 else "")
+            self.pendientes.append(_pend(texto, reverse("clientes:cumpleanos") + "?ver=hoy", "bi-cake2", "success", "Salúdalo por WhatsApp."))
 
     def _porciones(self):
         """Platos con porciones de hoy que se están acabando («quedan 3»)."""

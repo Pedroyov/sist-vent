@@ -30,6 +30,7 @@
     {% if total.ingresos %}<li class="list-group-item d-flex"><span>Otros ingresos y aportes a caja</span><span class="ms-auto">{{ total.ingresos|soles }}</span></li>{% endif %}
     <li class="list-group-item d-flex"><span>Salió de las cajas</span><span class="ms-auto text-danger">{{ total.salio_cajas|soles }}</span></li>
     <li class="list-group-item d-flex"><span>Salió fuera de caja <span class="text-body-secondary">(transferencias, Yape, dinero del dueño)</span></span><span class="ms-auto text-danger">{{ total.salio_fuera|soles }}</span></li>
+    {% if total.comision %}<li class="list-group-item d-flex"><span>Comisión del banco o del POS</span><span class="ms-auto text-danger">{{ total.comision|soles }}</span></li>{% endif %}
     {% if total.dif_caja %}<li class="list-group-item d-flex"><span>Diferencias de caja</span><span class="ms-auto {% if total.dif_caja < 0 %}text-danger{% endif %}">{{ total.dif_caja|soles }}</span></li>{% endif %}
     {% if total.dif_conciliacion %}<li class="list-group-item d-flex"><span>Diferencias con el banco</span><span class="ms-auto {% if total.dif_conciliacion < 0 %}text-danger{% endif %}">{{ total.dif_conciliacion|soles }}</span></li>{% endif %}
     {% if total.fiado %}<li class="list-group-item d-flex text-body-secondary"><span>Vendido al fiado (todavía no es dinero)</span><span class="ms-auto">{{ total.fiado|soles }}</span></li>{% endif %}
@@ -53,6 +54,7 @@
     {% if f.ingresos %}<li class="list-group-item d-flex"><span>Otros ingresos y aportes</span><span class="ms-auto">{{ f.ingresos|soles }}</span></li>{% endif %}
     {% if f.salio_cajas %}<li class="list-group-item d-flex"><span>Salió de las cajas</span><span class="ms-auto text-danger">−{{ f.salio_cajas|soles }}</span></li>{% endif %}
     {% if f.salio_fuera %}<li class="list-group-item d-flex"><span>Salió fuera de caja</span><span class="ms-auto text-danger">−{{ f.salio_fuera|soles }}</span></li>{% endif %}
+    {% if f.comision %}<li class="list-group-item d-flex"><span>Comisión del banco o del POS</span><span class="ms-auto text-danger">−{{ f.comision|soles }}</span></li>{% endif %}
     <li class="list-group-item d-flex fw-semibold"><span>Neto del día</span><span class="ms-auto">{{ f.neto|soles }}</span></li>
     {% if f.retirado %}<li class="list-group-item d-flex"><span>Se llevó el dueño</span><span class="ms-auto">{{ f.retirado|soles }}</span></li>{% endif %}
     {% if f.quedo is not None %}<li class="list-group-item d-flex"><span>Quedó en los cajones al cerrar</span><span class="ms-auto">{{ f.quedo|soles }}</span></li>{% endif %}

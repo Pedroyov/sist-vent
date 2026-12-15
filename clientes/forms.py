@@ -9,7 +9,8 @@ from .models import Cliente
 class ClienteForm(SinPisar, forms.ModelForm):
     class Meta:
         model = Cliente
-        fields = ["tipo_documento", "numero_documento", "nombre", "telefono", "email", "direccion", "limite_credito", "dias_credito", "lista", "nota", "activo"]
+        fields = ["tipo_documento", "numero_documento", "nombre", "telefono", "cumpleanos", "email", "direccion", "limite_credito", "dias_credito",
+                  "lista", "nota", "activo"]
         widgets = {
             "numero_documento": forms.TextInput(attrs={"inputmode": "numeric", "autofocus": True}),
             "telefono": forms.TextInput(attrs={"inputmode": "tel", "placeholder": "987654321"}),
@@ -17,9 +18,13 @@ class ClienteForm(SinPisar, forms.ModelForm):
             "dias_credito": forms.NumberInput(attrs={"step": "1", "min": "0", "inputmode": "numeric"}),
         }
 
+    cumpleanos = forms.CharField(label="Cumpleaños", required=False, max_length=5,
+                                 widget=forms.TextInput(attrs={"placeholder": "dd/mm", "inputmode": "numeric"}))
+
     def __init__(self, *args, puede_limite=True, puede_precio=True, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["numero_documento"].required = False
+        self.fields["cumpleanos"].initial = self.instance.cumpleanos
         from productos.models import ListaPrecios
         from productos.precios import activa
 
@@ -41,6 +46,21 @@ class ClienteForm(SinPisar, forms.ModelForm):
 
             general = Ajustes.cargar().dias_fiado
             self.fields["dias_credito"].widget.attrs["placeholder"] = f"{general} (el general)" if general else "Sin plazo (el general)"
+
+    def clean_cumpleanos(self):
+        from .servicios import leer_cumpleanos
+
+        try:
+            return leer_cumpleanos(self.cleaned_data.get("cumpleanos"))
+        except ValueError as e:
+            raise forms.ValidationError(str(e))
+
+    def save(self, commit=True):
+        dia, mes = self.cleaned_data.get("cumpleanos") or (None, None)
+        if (dia, mes) != (self.instance.cumple_dia, self.instance.cumple_mes):
+            self.instance.saludado_anio = None
+        self.instance.cumple_dia, self.instance.cumple_mes = dia, mes
+        return super().save(commit)
 
     def clean(self):
         datos = super().clean()

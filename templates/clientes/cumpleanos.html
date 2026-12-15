@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Cumpleaños{% endblock %}
+{% block page_title %}Cumpleaños{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'clientes:lista' %}">Clientes</a></li><li class="breadcrumb-item active">Cumpleaños</li>{% endblock %}
+{% block content %}
+<div class="btn-group btn-group-sm mb-3" role="group">
+  {% for k, t, d in plazos %}<a href="?ver={{ k }}" class="btn {% if k == ver %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ t }}</a>{% endfor %}
+</div>
+<div class="card">
+  {% if filas %}
+  <ul class="list-group list-group-flush">
+    {% for f in filas %}
+    <li class="list-group-item d-flex align-items-center gap-2">
+      <div class="flex-grow-1 min-w-0">
+        <a href="{% url 'clientes:detalle' f.cliente.pk %}" class="fw-semibold text-decoration-none">{{ f.cliente.nombre }}</a>
+        <div class="small text-body-secondary">{% if f.hoy %}<span class="text-success fw-semibold">Hoy</span>{% else %}{{ f.fecha|date:"l d/m"|capfirst }}{% endif %}</div>
+      </div>
+      {% if f.saludado %}<span class="small text-success text-nowrap"><i class="bi bi-check2 me-1"></i>Saludado</span>
+      {% elif f.wa %}<a href="{% url 'clientes:saludar' f.cliente.pk %}" target="_blank" rel="noopener" class="btn btn-success btn-sm text-nowrap"><i class="bi bi-whatsapp me-1"></i>Saludar</a>
+      {% else %}<span class="small text-body-tertiary text-nowrap">Sin celular</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card-body text-center text-body-secondary py-5"><i class="bi bi-cake2 display-6"></i>
+    <p class="mt-2 mb-0">{% if sin_fecha %}Anota el cumpleaños en la ficha de cada cliente para verlo aquí.{% else %}Nadie cumple años en esos días.{% endif %}</p></div>
+  {% endif %}
+</div>
+{% endblock %}

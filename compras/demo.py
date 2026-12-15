@@ -122,3 +122,21 @@ def _compras_restaurante(admin, provs, variantes, hoy):
             pagar(c, (c.total / 2).quantize(Decimal("0.10")), admin, "fuera", dia + timedelta(days=7))
         n += 1
     return n
+
+
+def cargar_devolucion(admin):
+    """Una devolución de mercadería vencida, descontada de una compra que se debe (o reembolsada fuera de caja)."""
+    from .devoluciones import devolver, se_puede
+    from .models import Compra, DevolucionCompra
+
+    for c in Compra.objects.filter(anulada=False).order_by("-fecha"):
+        filas = se_puede(c)
+        if not filas:
+            continue
+        item, maximo = max(filas, key=lambda f: f[0].costo_unitario)  # lo más caro: que se note
+        cant = min(maximo, 2)
+        como = DevolucionCompra.Como.DESCONTAR if c.saldo >= cant * item.costo_unitario else DevolucionCompra.Como.FUERA
+        try:
+            return devolver(c, admin, {item.pk: cant}, DevolucionCompra.Motivo.VENCIDO, como, "Llegó con fecha corta")
+        except Exception:
+            continue

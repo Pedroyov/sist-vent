@@ -50,6 +50,8 @@
             {% if m.sesion %}<a href="{% url 'caja:sesion' m.sesion_id %}">Caja {{ m.sesion.numero }}</a>{% else %}fuera de caja{% endif %} · {{ m.usuario|nombre }}</span>
           <span class="ms-auto fw-semibold text-nowrap">{{ m.monto|soles }}</span></li>
         {% empty %}<li class="list-group-item small text-body-secondary">Sin pagos todavía.</li>{% endfor %}
+        {% for d in devoluciones %}{% if not d.anulada and d.como == "DES" %}<li class="list-group-item d-flex gap-2 small">
+          <span>{{ d.fecha|date:"d/m/Y" }} · descontado por devolución</span><span class="ms-auto fw-semibold text-nowrap">{{ d.total|soles }}</span></li>{% endif %}{% endfor %}
         <li class="list-group-item d-flex fw-bold"><span>Falta pagar{% if c.vence and c.saldo %} <span class="fw-normal small {% if c.vencida %}text-danger{% else %}text-body-secondary{% endif %}">· vence {{ c.vence|date:"d/m/Y" }}</span>{% endif %}</span><span class="ms-auto {% if c.saldo %}text-danger{% else %}text-success{% endif %}">{{ c.saldo|soles }}</span></li>
       </ul>
       {% if form %}
@@ -61,6 +63,23 @@
       </form>
       {% endif %}
     </div>
+    {% if devoluciones or puede_devolver %}
+    <div class="card mb-3">
+      <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0"><i class="bi bi-box-arrow-left me-1"></i> Devoluciones al proveedor</h3>
+        {% if puede_devolver %}<a href="{% url 'compras:devolver' c.pk %}" class="btn btn-sm btn-outline-primary ms-auto">Devolver</a>{% endif %}</div>
+      {% if devoluciones %}<ul class="list-group list-group-flush">
+        {% for d in devoluciones %}<li class="list-group-item small {% if d.anulada %}text-body-secondary{% endif %}">
+          <div class="d-flex gap-2"><span>{% if d.anulada %}<s>{{ d.fecha|date:"d/m/Y" }}</s> anulada{% else %}{{ d.fecha|date:"d/m/Y" }}{% endif %} · {{ d.get_motivo_display }}{% if d.detalle %} · {{ d.detalle }}{% endif %}</span>
+            <span class="ms-auto fw-semibold text-nowrap">{{ d.total|soles }}</span></div>
+          <div class="text-body-secondary">{% for di in d.items.all %}{{ di.cantidad|cantidad }} × {{ di.item.descripcion }}{% if not forloop.last %}, {% endif %}{% endfor %} ·
+            {% if d.como == "CAJ" %}entró a la <a href="{% url 'caja:sesion' d.movimiento.sesion_id %}">caja {{ d.movimiento.sesion.numero }}</a>{% elif d.como == "FUE" %}devolvió el dinero fuera de caja{% else %}descontado de la deuda{% endif %} · {{ d.usuario|nombre }}</div>
+          {% if d.anulada %}<div>Anulada por {{ d.anulada_por|nombre }}: {{ d.motivo_anulacion }}</div>
+          {% elif P.compras_anular %}<form method="post" action="{% url 'compras:devolucion_anular' d.pk %}" class="mt-1" onsubmit="var x = prompt('¿Por qué se anula la devolución?'); if (!x) return false; this.motivo.value = x;">{% csrf_token %}
+            <input type="hidden" name="motivo"><button class="btn btn-link btn-sm p-0 text-danger">Anular</button></form>{% endif %}
+        </li>{% endfor %}
+      </ul>{% endif %}
+    </div>
+    {% endif %}
     {% if P.compras_anular and not c.anulada %}
     <form method="post" action="{% url 'compras:anular' c.pk %}" class="card card-body mb-3" onsubmit="return !!this.motivo.value.trim()">{% csrf_token %}
       <label class="form-label small" for="motivo">Anular la compra (saca del stock lo que sumó)</label>

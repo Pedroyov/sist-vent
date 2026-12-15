@@ -44,11 +44,11 @@ def lista(request):
     else:
         qs = qs.filter(anulada=False)
         if estado == "pagadas":
-            qs = qs.filter(total__lte=F("_pagado"))
+            qs = qs.filter(total__lte=F("_cubierto"))
         elif estado == "por_pagar":
-            qs = qs.filter(total__gt=F("_pagado"))
+            qs = qs.filter(total__gt=F("_cubierto"))
         elif estado == "vencidas":
-            qs = qs.filter(total__gt=F("_pagado"), vence__lt=hoy)
+            qs = qs.filter(total__gt=F("_cubierto"), vence__lt=hoy)
     if request.GET.get("excel"):
         from core.excel import descargar
 
@@ -161,10 +161,58 @@ def detalle(request, pk):
         form = PagoForm(puede_caja=caja is not None, initial={"monto": c.saldo, "origen": "caja" if caja else "fuera",
                                                               "dia": timezone.localdate()})
     revisar = s.precios_a_revisar(c) if puede(request.user, "productos.editar") and not c.anulada else []
+    from .devoluciones import se_puede
+
     return render(request, "compras/detalle.html", {
         "c": c, "items": c.items.select_related("variante__producto"), "form": form, "caja": caja, "revisar": revisar,
-        "pagos": c.pagos.select_related("sesion", "usuario", "anulado_por").order_by("fecha"),
+        "pagos": c.pagos.filter(tipo="EGR").select_related("sesion", "usuario", "anulado_por").order_by("fecha"),
+        "devoluciones": c.devoluciones.select_related("usuario", "anulada_por", "movimiento__sesion").prefetch_related("items__item"),
+        "puede_devolver": puede(request.user, "compras.registrar") and bool(se_puede(c)),
     })
+
+
+@permiso_requerido("compras.registrar")
+def devolver(request, pk):
+    """Devolver mercadería de esta compra al proveedor."""
+    from .devoluciones import devolver as registrar, se_puede
+    from .models import DevolucionCompra
+
+    c = get_object_or_404(Compra.objects.select_related("proveedor"), pk=pk)
+    filas = se_puede(c)
+    if not filas:
+        messages.error(request, "De esta compra no queda nada que devolver.")
+        return redirect("compras:detalle", pk=pk)
+    caja = _caja_abierta(request.user)
+    comos = [(k, v) for k, v in DevolucionCompra.Como.choices
+             if (k != DevolucionCompra.Como.DESCONTAR or c.saldo) and (k != DevolucionCompra.Como.CAJA or caja)]
+    datos = {"motivo": "", "como": comos[0][0], "detalle": ""}
+    if request.method == "POST":
+        datos = {k: request.POST.get(k, "") for k in datos}
+        try:
+            registrar(c, request.user, {i.pk: request.POST.get(f"cant_{i.pk}") for i, _ in filas}, datos["motivo"], datos["como"],
+                      datos["detalle"])
+            messages.success(request, "Devolución registrada: salió del stock.")
+            return redirect("compras:detalle", pk=pk)
+        except s.CompraError as e:
+            messages.error(request, str(e))
+    return render(request, "compras/devolver.html", {"c": c, "filas": filas, "motivos": DevolucionCompra.Motivo.choices,
+                                                     "comos": comos, "datos": datos, "post": request.POST})
+
+
+@permiso_requerido("compras.anular")
+@require_POST
+def devolucion_anular(request, pk):
+    from .devoluciones import anular as anular_dev
+    from .models import DevolucionCompra
+
+    d = get_object_or_404(DevolucionCompra, pk=pk)
+    try:
+        anular_dev(d, request.user, request.POST.get("motivo"))
+        messages.success(request, "Devolución anulada: el stock volvió." + (
+            " El dinero que entró a la caja queda en su cierre: si hay que devolverlo, usa «Sacar dinero»." if d.movimiento_id else ""))
+    except s.CompraError as e:
+        messages.error(request, str(e))
+    return redirect("compras:detalle", pk=d.compra_id)
 
 
 def _pagar(request, pagar_fn, volver):

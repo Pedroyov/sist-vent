@@ -53,6 +53,17 @@ FUNCIONES = [
 ]
 CODIGOS_FUNCIONES = [f[0] for f in FUNCIONES]
 
+# Cómo se muestran en Datos del negocio → Funciones (cada función en un solo grupo)
+GRUPOS_FUNCIONES = [
+    ("Productos", ["variantes", "combos", "servicios", "temporadas", "lotes", "ubicaciones", "balanza"]),
+    ("Cocina y producción", ["menu", "agotados", "recetas", "produccion"]),
+    ("Precios y clientes", ["precios", "promociones", "monedero", "ficha"]),
+    ("Vender y personal", ["atendio", "pedido_caja", "comisiones", "pagos"]),
+    ("Citas, clases y órdenes", ["en_linea", "ingreso", "clases", "garantias"]),
+    ("Dinero", ["bienes"]),
+]
+
+
 # encendido: módulos que vienen activos; opcional: se ofrecen; funciones: las avanzadas que vienen activas
 PERFILES = {
     Rubro.TIENDA: {"encendido": {"mostrador", "caja", "clientes", "reportes", "compras"}, "opcional": {"facturacion", "delivery", "pedidos", "cotizaciones"},

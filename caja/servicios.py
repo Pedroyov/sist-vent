@@ -201,6 +201,12 @@ def gastos(desde, hasta):
     if libres["n"]:
         filas.append({"clave": COMPRAS_SIN_PRODUCTO, "categoria": COMPRAS_SIN_PRODUCTO, "etiqueta": "Compras sin producto (insumos, fletes)",
                       "clase": K.VARIABLE, "filtro": "", **libres})
+    from ventas.conciliacion import comisiones
+
+    com = comisiones(desde, hasta)
+    if com["total"]:
+        filas.append({"clave": COMISIONES_COBRO, "categoria": COMISIONES_COBRO, "etiqueta": "Comisión de tarjeta, Yape o POS",
+                      "clase": K.VARIABLE, "filtro": "", "total": com["total"], "n": com["n"]})
     filas.sort(key=lambda f: -f["total"])
     for f in filas:
         f["clase_txt"] = K(f["clase"]).label if f["clase"] else ("" if f["categoria"] in NO_SON_GASTO_DEL_PERIODO else "Sin tipo")
@@ -218,7 +224,7 @@ def gastos(desde, hasta):
               ("", "Sin tipo", "Ponles tipo en Gastos para saber si son fijos o variables", sin_tipo)]
     retiros = sum(retiros_por_dia(desde, hasta).values(), CERO)
     return {"filas": filas, "total": total, "proveedores": proveedores, "bienes": bienes, "operativos": total - proveedores - bienes,
-            "retiros": retiros,
+            "retiros": retiros, "comisiones": com["total"],
             "fijos": fijos, "variables": variables, "sin_tipo": sin_tipo,
             "grupos": [{"clase": k, "titulo": t, "ayuda": a, "total": v, "filas": [f for f in filas if f["clase"] == k and f["categoria"] not in NO_SON_GASTO_DEL_PERIODO]}
                        for k, t, a, v in grupos if v],
@@ -243,6 +249,7 @@ def retiros_por_dia(desde, hasta):
 
 
 COMPRAS_SIN_PRODUCTO = "CSP"  # no es un motivo de caja: son las líneas libres de las compras registradas
+COMISIONES_COBRO = "COM"  # tampoco: lo que se queda el banco o el POS (ventas.conciliacion.comisiones); no sale de ninguna caja
 
 
 def compras_sin_producto(desde, hasta):

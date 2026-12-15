@@ -15,6 +15,7 @@
     <tr><td><strong>Entró</strong></td><td class="r"><strong>{{ total.entro|soles }}</strong></td></tr>
     <tr><td>Salió de las cajas</td><td class="r">− {{ total.salio_cajas|monto }}</td></tr>
     <tr><td>Salió fuera de caja</td><td class="r">− {{ total.salio_fuera|monto }}</td></tr>
+    {% if total.comision %}<tr><td>Comisión del banco o del POS</td><td class="r">− {{ total.comision|monto }}</td></tr>{% endif %}
   </tbody>
   <tfoot>
     <tr class="total"><td>Neto</td><td class="r">{{ total.neto|soles }}</td></tr>

@@ -89,12 +89,27 @@ class Compra(models.Model):
         if hasattr(self, "_pagado"):
             total = self._pagado or CERO
         else:
-            total = self.pagos.filter(anulado=False).aggregate(t=Sum("monto"))["t"] or CERO
+            total = self.pagos.filter(anulado=False, tipo="EGR").aggregate(t=Sum("monto"))["t"] or CERO
         return Decimal(total).quantize(Decimal("0.01"))  # SQLite devuelve las sumas con decimales de más
 
     @property
+    def descontado(self):
+        """Lo devuelto al proveedor que se descontó de lo que se le debe (compras.devoluciones)."""
+        if hasattr(self, "_descontado"):
+            total = self._descontado or CERO
+        else:
+            total = self.devoluciones.filter(anulada=False, como=DevolucionCompra.Como.DESCONTAR).aggregate(t=Sum("total"))["t"] or CERO
+        return Decimal(total).quantize(Decimal("0.01"))
+
+    @property
+    def devuelto(self):
+        """Todo lo devuelto al proveedor (descontado o reembolsado)."""
+        total = self.devoluciones.filter(anulada=False).aggregate(t=Sum("total"))["t"] or CERO
+        return Decimal(total).quantize(Decimal("0.01"))
+
+    @property
     def saldo(self):
-        return CERO if self.anulada else max(CERO, self.total - self.pagado)
+        return CERO if self.anulada else max(CERO, self.total - self.pagado - self.descontado)
 
     @property
     def vencida(self):
@@ -131,3 +146,53 @@ class CompraItem(models.Model):
     @property
     def libre(self):
         return self.variante_id is None
+
+
+class DevolucionCompra(models.Model):
+    """Mercadería que se devuelve al proveedor (vencida, fallada, de más). Sale del stock y lo devuelto se descuenta de lo
+    que se le debe o vuelve como dinero. Lógica: compras/devoluciones.py."""
+
+    class Motivo(models.TextChoices):
+        VENCIDO = "VEN", "Vencido o por vencer"
+        FALLADO = "FAL", "Fallado o dañado"
+        ERROR = "ERR", "Llegó de más o no era"
+        OTRO = "OTR", "Otro"
+
+    class Como(models.TextChoices):
+        DESCONTAR = "DES", "Que lo descuente de lo que le debo"
+        CAJA = "CAJ", "Me devolvió el dinero a mi caja"
+        FUERA = "FUE", "Me devolvió el dinero fuera de caja (transferencia, Yape)"
+
+    compra = models.ForeignKey(Compra, on_delete=models.PROTECT, related_name="devoluciones")
+    fecha = models.DateField(default=timezone.localdate)
+    motivo = models.CharField(max_length=3, choices=Motivo.choices)
+    detalle = models.CharField(max_length=150, blank=True)
+    como = models.CharField("lo devuelto", max_length=3, choices=Como.choices)
+    total = models.DecimalField(max_digits=12, decimal_places=2)
+    movimiento = models.ForeignKey("caja.MovimientoCaja", on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+                                   help_text="El dinero que entró a la caja.")
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    creado = models.DateTimeField(auto_now_add=True)
+    anulada = models.BooleanField(default=False)
+    anulada_en = models.DateTimeField(null=True, blank=True)
+    anulada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    motivo_anulacion = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        verbose_name = "devolución a proveedor"
+        verbose_name_plural = "devoluciones a proveedor"
+        ordering = ["-fecha", "-id"]
+
+    def __str__(self):
+        return f"Devolución de {self.compra.documento_str}"
+
+
+class DevolucionItem(models.Model):
+    devolucion = models.ForeignKey(DevolucionCompra, on_delete=models.CASCADE, related_name="items")
+    item = models.ForeignKey(CompraItem, on_delete=models.PROTECT, related_name="devoluciones")
+    cantidad = models.DecimalField(max_digits=12, decimal_places=3)
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        verbose_name = "línea devuelta"
+        verbose_name_plural = "líneas devueltas"
