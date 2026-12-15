@@ -11,14 +11,18 @@ class PersonaForm(forms.ModelForm):
 
     class Meta:
         model = Persona
-        fields = ["nombre", "telefono", "usuario", "color", "comision", "sueldo", "sueldo_cada", "pago_entrega", "atiende_citas", "reparte", "servicios",
+        fields = ["nombre", "telefono", "cumpleanos", "usuario", "color", "comision", "sueldo", "sueldo_cada", "pago_entrega", "atiende_citas", "reparte", "servicios",
                   "orden", "activo"]
         widgets = {"sueldo": forms.NumberInput(attrs={"step": "0.10", "min": "0", "inputmode": "decimal"}),
                    "pago_entrega": forms.NumberInput(attrs={"step": "0.10", "min": "0", "inputmode": "decimal", "placeholder": "0.00"}), "servicios": forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}), "color": forms.RadioSelect,
                    "telefono": forms.TextInput(attrs={"type": "tel", "inputmode": "tel"})}
 
+    cumpleanos = forms.CharField(label="Cumpleaños", required=False, max_length=5,
+                                 widget=forms.TextInput(attrs={"placeholder": "dd/mm", "inputmode": "numeric"}))
+
     def __init__(self, *args, modulos=(), comisiones=False, pagos=False, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["cumpleanos"].initial = self.instance.cumpleanos
         from productos.models import Producto
 
         usados = Persona.objects.exclude(pk=self.instance.pk).exclude(usuario=None).values_list("usuario_id", flat=True)
@@ -49,6 +53,18 @@ class PersonaForm(forms.ModelForm):
         else:
             self.fields["pago_entrega"].required = False
             self.fields["pago_entrega"].help_text = ""
+
+    def clean_cumpleanos(self):
+        from clientes.servicios import leer_cumpleanos
+
+        try:
+            return leer_cumpleanos(self.cleaned_data.get("cumpleanos"))
+        except ValueError as e:
+            raise forms.ValidationError(str(e))
+
+    def save(self, commit=True):
+        self.instance.cumple_dia, self.instance.cumple_mes = self.cleaned_data.get("cumpleanos") or (None, None)
+        return super().save(commit)
 
     def clean_sueldo(self):
         return self.cleaned_data.get("sueldo") or Decimal("0")

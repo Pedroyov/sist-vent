@@ -327,17 +327,28 @@ def no_vuelven(request):
 CUMPLE_PLAZOS = (("hoy", "Hoy", 0), ("semana", "Esta semana", 6), ("mes", "Próximos 30 días", 29))
 
 
-@permiso_requerido("clientes.ver")
+@permiso_requerido("clientes.ver", "personal.editar")
 def cumpleanos(request):
     """Quiénes cumplen años: para saludarlos por WhatsApp (queda marcado como saludado ese año)."""
     from .servicios import cumpleanos as quienes, mensaje_cumple
 
+    from core.permisos import puede
+
     ver = request.GET.get("ver") if request.GET.get("ver") in {k for k, _, _ in CUMPLE_PLAZOS} else "semana"
-    filas = quienes(dias=dict((k, d) for k, _, d in CUMPLE_PLAZOS)[ver])
-    for f in filas:
-        f["wa"] = bool(enlace_whatsapp(f["cliente"].telefono, mensaje_cumple(f["cliente"])))
-    return render(request, "clientes/cumpleanos.html", {"filas": filas, "ver": ver, "plazos": CUMPLE_PLAZOS,
-                                                        "sin_fecha": not Cliente.objects.filter(cumple_dia__isnull=False).exists()})
+    con_personal = puede(request.user, "personal.editar")
+    con_clientes = puede(request.user, "clientes.ver")
+    personal = con_personal and (request.GET.get("de") == "personal" or not con_clientes)
+    filas = quienes(dias=dict((k, d) for k, _, d in CUMPLE_PLAZOS)[ver], personal=personal)
+    for f in filas:  # al personal se le saluda directo (sin marcar); al cliente, por «saludar» (queda marcado)
+        f["wa"] = enlace_whatsapp(f["persona"].telefono, mensaje_cumple(f["persona"], del_equipo=personal))
+    if personal:
+        from personal.models import Persona
+
+        sin_fecha = not Persona.objects.filter(cumple_dia__isnull=False).exists()
+    else:
+        sin_fecha = not Cliente.objects.filter(cumple_dia__isnull=False).exists()
+    return render(request, "clientes/cumpleanos.html", {"filas": filas, "ver": ver, "plazos": CUMPLE_PLAZOS, "sin_fecha": sin_fecha,
+                                                        "personal": personal, "con_personal": con_personal and con_clientes})
 
 
 @permiso_requerido("clientes.ver")

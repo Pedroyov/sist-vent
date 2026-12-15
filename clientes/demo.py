@@ -98,3 +98,9 @@ def cargar_cumpleanos():
         d = hoy + timedelta(days=[0, 2, 5, 12, 25, 40][i])
         c.cumple_dia, c.cumple_mes = d.day, d.month
         c.save(update_fields=["cumple_dia", "cumple_mes"])
+    from personal.models import Persona
+
+    for i, p in enumerate(Persona.objects.filter(activo=True).order_by("id")[:2]):  # del personal: uno en 3 días
+        d = hoy + timedelta(days=[3, 20][i])
+        p.cumple_dia, p.cumple_mes = d.day, d.month
+        p.save(update_fields=["cumple_dia", "cumple_mes"])

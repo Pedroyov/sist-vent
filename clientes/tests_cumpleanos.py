@@ -59,3 +59,29 @@ class CumpleanosTests(TestCase):
         r = self.client.post(reverse("clientes:nuevo"), {"tipo_documento": "DNI", "numero_documento": "45123670", "nombre": "Mal", "cumpleanos": "40/40",
                                                        "limite_credito": "0", "activo": "on"})
         self.assertContains(r, "día/mes")
+
+
+class CumpleanosPersonalTests(TestCase):
+    def setUp(self):
+        self.jefe = User.objects.create_user("jefe", password="x-clave-123")
+        self.jefe.groups.add(Group.objects.get(name="Administración"))
+        self.cajero = User.objects.create_user("cajero", password="x-clave-123")
+        self.cajero.groups.add(Group.objects.get(name="Cajero"))
+        self.hoy = timezone.localdate()
+
+    def test_personal(self):
+        from personal.models import Persona
+
+        self.client.force_login(self.jefe)
+        r = self.client.post(reverse("personal:nuevo"), {"nombre": "Luis", "telefono": "987000111", "cumpleanos": self.hoy.strftime("%d/%m"),
+                                                       "color": Persona._meta.get_field("color").default, "orden": "0", "activo": "on"})
+        p = Persona.objects.get(nombre="Luis")
+        self.assertEqual((p.cumple_dia, p.cumple_mes), (self.hoy.day, self.hoy.month))
+        self.assertEqual([f["persona"] for f in cumpleanos(self.hoy, personal=True)], [p])
+        self.assertEqual(cumpleanos(self.hoy), [])  # no se mezcla con los clientes
+        self.assertContains(self.client.get("/"), "Hoy cumple Luis (personal)")
+        r = self.client.get(reverse("clientes:cumpleanos") + "?ver=hoy&de=personal")
+        self.assertContains(r, "Luis")
+        self.assertContains(r, "wa.me")
+        self.client.force_login(self.cajero)  # quien no administra al personal no lo ve
+        self.assertNotContains(self.client.get("/"), "Luis (personal)")

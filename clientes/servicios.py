@@ -629,24 +629,35 @@ def _fecha_cumple(c, anio):
     return date(anio, c.cumple_mes, dia)
 
 
-def cumpleanos(desde=None, dias=0):
-    """Clientes activos que cumplen entre `desde` (hoy) y `dias` después: [{cliente, fecha, hoy, saludado}], por fecha."""
+def cumpleanos(desde=None, dias=0, personal=False):
+    """Quiénes cumplen entre `desde` (hoy) y `dias` después: clientes activos o, con `personal`, el personal activo.
+    [{persona, cliente (solo clientes), fecha, hoy, saludado}], por fecha."""
     desde = desde or timezone.localdate()
     hasta = desde + timedelta(days=dias)
+    if personal:
+        from personal.models import Persona
+
+        qs = Persona.objects.filter(activo=True)
+    else:
+        qs = Cliente.objects.filter(activo=True)
     filas = []
-    for c in Cliente.objects.filter(activo=True, cumple_dia__isnull=False, cumple_mes__isnull=False):
+    for c in qs.filter(cumple_dia__isnull=False, cumple_mes__isnull=False):
         for anio in {desde.year, hasta.year}:
             f = _fecha_cumple(c, anio)
             if desde <= f <= hasta:
-                filas.append({"cliente": c, "fecha": f, "hoy": f == desde, "saludado": c.saludado_anio == f.year})
-    return sorted(filas, key=lambda x: (x["fecha"], x["cliente"].nombre.lower()))
+                filas.append({"persona": c, "cliente": None if personal else c, "fecha": f, "hoy": f == desde,
+                              "saludado": not personal and c.saludado_anio == f.year})
+    return sorted(filas, key=lambda x: (x["fecha"], x["persona"].nombre.lower()))
 
 
-def mensaje_cumple(cliente):
+def mensaje_cumple(persona, del_equipo=False):
     from core.models import Ajustes
 
-    nombre = cliente.nombre.split()[0].capitalize() if cliente.nombre else ""
-    return f"¡Feliz cumpleaños{', ' + nombre if nombre else ''}! Te saluda todo el equipo de {Ajustes.cargar().nombre_mostrar}. Te esperamos para celebrarlo."
+    nombre = persona.nombre.split()[0].capitalize() if persona.nombre else ""
+    negocio = Ajustes.cargar().nombre_mostrar
+    if del_equipo:
+        return f"¡Feliz cumpleaños{', ' + nombre if nombre else ''}! Gracias por ser parte de {negocio}. Que tengas un gran día."
+    return f"¡Feliz cumpleaños{', ' + nombre if nombre else ''}! Te saluda todo el equipo de {negocio}. Te esperamos para celebrarlo."
 
 
 def marcar_saludado(cliente, anio=None):

@@ -12,7 +12,7 @@
       <div class="card-body">
         {{ form.non_field_errors }}
         {{ form.nombre|as_crispy_field }}
-        {{ form.telefono|as_crispy_field }}
+        <div class="row g-2"><div class="col-7">{{ form.telefono|as_crispy_field }}</div><div class="col-5">{{ form.cumpleanos|as_crispy_field }}</div></div>
         {{ form.usuario|as_crispy_field }}
         <label class="form-label">Color en la agenda</label>
         <div class="d-flex flex-wrap gap-2 mb-3">

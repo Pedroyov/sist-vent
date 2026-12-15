@@ -60,7 +60,7 @@ class Tablero:
             self._cobranzas()
         if puede(self.user, "clientes.ver"):
             self._clientes()
-            self._cumpleanos()
+        self._cumpleanos()
         if puede(self.user, "productos.ver"):
             self._productos()
         if puede(self.user, "productos.agotar", "mesas.atender", "mesas.cocina"):
@@ -374,13 +374,18 @@ class Tablero:
                                              "bi-journal-x", "danger", f"{soles(monto)} vencido. Recuérdales desde su ficha."))
 
     def _cumpleanos(self):
-        """Clientes que cumplen años hoy y aún no se les saludó."""
+        """Clientes que cumplen años hoy y aún no se les saludó; y, para quien administra al personal, el equipo."""
         from clientes.servicios import cumpleanos
 
-        hoy = [f["cliente"] for f in cumpleanos(self.hoy) if not f["saludado"]]
+        hoy = [f["cliente"] for f in cumpleanos(self.hoy) if not f["saludado"]] if puede(self.user, "clientes.ver") else []
         if hoy:
             texto = f"Hoy cumple {hoy[0].nombre}" + (f" y {_plural(len(hoy) - 1, 'más', 'más')}" if len(hoy) > 1 else "")
             self.pendientes.append(_pend(texto, reverse("clientes:cumpleanos") + "?ver=hoy", "bi-cake2", "success", "Salúdalo por WhatsApp."))
+        if puede(self.user, "personal.editar"):
+            equipo = [f["persona"] for f in cumpleanos(self.hoy, personal=True)]
+            if equipo:
+                texto = f"Hoy cumple {equipo[0].nombre} (personal)" + (f" y {_plural(len(equipo) - 1, 'más', 'más')}" if len(equipo) > 1 else "")
+                self.pendientes.append(_pend(texto, reverse("clientes:cumpleanos") + "?ver=hoy&de=personal", "bi-cake2", "success"))
 
     def _porciones(self):
         """Platos con porciones de hoy que se están acabando («quedan 3»)."""

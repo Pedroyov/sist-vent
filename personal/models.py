@@ -36,12 +36,18 @@ class Persona(models.Model):
     servicios = models.ManyToManyField("productos.Producto", blank=True, related_name="personal",
                                        help_text="Los servicios que sabe hacer (para las citas). Ninguno marcado = hace todos.")
     orden = models.PositiveSmallIntegerField(default=0)
+    cumple_dia = models.PositiveSmallIntegerField(null=True, blank=True)
+    cumple_mes = models.PositiveSmallIntegerField(null=True, blank=True)
     activo = models.BooleanField(default=True)
 
     class Meta:
         verbose_name = "persona"
         verbose_name_plural = "personal"
         ordering = ["orden", "nombre"]
+
+    @property
+    def cumpleanos(self):
+        return f"{self.cumple_dia:02d}/{self.cumple_mes:02d}" if self.cumple_dia and self.cumple_mes else ""
 
     def __str__(self):
         return self.nombre
