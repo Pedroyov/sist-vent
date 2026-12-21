@@ -31,6 +31,11 @@ class Base(TestCase):
         self.cajero.groups.add(Group.objects.get(name="Cajero"))
         self.vendedor = User.objects.create_user("vendedor", password="x-clave-123")
         self.vendedor.groups.add(Group.objects.get(name="Vendedor"))
+        from core.models import PermisosRol
+
+        pr = PermisosRol.objects.get(grupo__name="Cajero")  # en estas pruebas el cajero puede bajar precios (acordados con el cliente)
+        pr.permisos = [*pr.permisos, "ventas.precio"]
+        pr.save()
         self.caja = abrir(self.cajero, D("50"))
         self.torta = Producto.objects.create(nombre="Torta de chocolate", precio=D("80"), maneja_stock=True)
         self.vt = asegurar_variante_unica(self.torta)
@@ -364,3 +369,19 @@ class CotizacionTests(Base):
         r = self.client.post(reverse("encargos:a_pedido", args=[c.pk]), {"fecha_entrega": (self.hoy + timedelta(days=2)).isoformat()})
         p = Encargo.objects.get(tipo=Encargo.Tipo.PEDIDO)
         self.assertRedirects(r, reverse("encargos:detalle", args=[p.pk]))
+
+
+class PrecioRebajadoTests(Base):
+    """Bajar el precio de lista en un pedido u orden necesita permiso de precios, como en Vender (y queda en la bitácora)."""
+
+    def test_vendedor_no_baja_el_precio(self):
+        datos = {"nombre": "Ana", "fecha_entrega": self.hoy + timedelta(days=2)}
+        with self.assertRaisesMessage(EncargoError, "cuesta S/ 80.00"):
+            guardar(datos, [{"variante": self.vt.pk, "cantidad": "1", "precio": "20"}], self.vendedor)
+        p = guardar(datos, [{"variante": self.vt.pk, "cantidad": "1", "precio": "95"}], self.vendedor)  # más caro: sí
+        self.assertEqual(p.total, D("95"))
+        p = guardar(datos, [{"variante": self.vt.pk, "cantidad": "1", "precio": "60"}], self.cajero)  # con permiso
+        from core.models import Bitacora
+
+        self.assertTrue(Bitacora.objects.filter(accion="encargo.creado", descripcion__contains="Precio rebajado").exists())
+        guardar({**datos, "nota": "con vela"}, [{"variante": self.vt.pk, "cantidad": "1", "precio": "60"}], self.vendedor, encargo=p)  # ya aprobado

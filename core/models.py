@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.db import models
 
 from .cifrado import CampoCifrado
@@ -116,6 +117,9 @@ class Ajustes(models.Model):
         "días para pagar el fiado", default=15,
         help_text="Cada fiado vence a los días indicados; con algo vencido no se le vuelve a fiar sin el permiso de pasar el límite. "
                   "0 = el fiado no vence. A cada cliente se le puede dar otro plazo.")
+    limite_fiado = models.DecimalField(
+        "límite de fiado general", max_digits=10, decimal_places=2, default=Decimal("100"), validators=[MinValueValidator(Decimal("0"))],
+        help_text="Lo más que puede deber un cliente que no tiene su propio límite. 0 = sin límite.")
     dias_devolucion = models.PositiveSmallIntegerField(
         "días para devolver", default=30, help_text="Hasta cuántos días después de la venta se aceptan devoluciones de productos.")
     exigir_operacion = models.BooleanField(

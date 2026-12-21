@@ -340,6 +340,8 @@ def _filtrar(request):
 @permiso_requerido("ventas.vender", "ventas.ver", "mesas.cobrar")
 def lista(request):
     ventas, f = _filtrar(request)
+    if request.GET.get("excel") and _ciego_en_ventas(request.user):
+        raise PermissionDenied
     if request.GET.get("excel"):
         return _excel(ventas.prefetch_related("pagos"))
     r = resumen(ventas)
@@ -353,9 +355,20 @@ def lista(request):
         "atajos": [("Hoy", hoy, hoy), ("Ayer", hoy - timedelta(days=1), hoy - timedelta(days=1)),
                    ("7 días", hoy - timedelta(days=6), hoy), ("Este mes", hoy.replace(day=1), hoy)],
         "ver_costos": puede(request.user, "productos.costos") and not f["solo_mias"],
+        "ciego": _ciego_en_ventas(request.user),
         "cliente_filtro": Venta.cliente.field.related_model.objects.filter(pk=f["cliente"]).first() if f["cliente"] else None,
         "categoria_filtro": Categoria.objects.filter(pk=f["categoria"]).first() if f["categoria"] else None,
     })
+
+
+def _ciego_en_ventas(user):
+    """Cierre ciego: mientras su caja está abierta, el cajero no ve los totales de lo vendido (con ellos sabría cuánto efectivo
+    debería haber antes de contar). Quien supervisa (caja.ver) sí los ve."""
+    from caja.models import SesionCaja
+    from core.models import Ajustes
+
+    return (Ajustes.cargar().cierre_ciego and not puede(user, "caja.ver")
+            and SesionCaja.abierta_de(user) is not None)
 
 
 def _excel(ventas):
@@ -387,7 +400,8 @@ def anular(request, pk):
     venta = get_object_or_404(Venta, pk=pk)
     try:
         v = anular_venta(venta, request.user, request.POST.get("motivo"))
-        messages.success(request, f"Venta {venta.numero_str} anulada. Lo vendido volvió al stock.")
+        messages.success(request, f"Venta {venta.numero_str} anulada. Lo vendido volvió al stock."
+                         + (f" Lo que el cliente ya había pagado (S/ {v.a_saldo:.2f}) quedó como saldo a favor." if getattr(v, "a_saldo", 0) else ""))
         if getattr(v, "cuenta_reabierta", None):
             messages.info(request, f"{v.cuenta_reabierta.titulo} volvió a quedar por cobrar.")
             return redirect("mesas:cuenta", pk=v.cuenta_reabierta.pk)
@@ -426,7 +440,10 @@ def devolver(request, pk):
                 from facturacion.servicios import enviar_seguro
 
                 enviar_seguro(d.nota_credito)
-            messages.success(request, f"Devolución registrada: S/ {d.total:.2f} ({d.get_reembolso_display().lower()})."
+            a_deuda = getattr(d, "a_deuda", 0)
+            como = (f"S/ {a_deuda:.2f} se descontó de lo que debía" + (f" y S/ {d.total - a_deuda:.2f}: {d.get_reembolso_display().lower()}" if d.total > a_deuda else "")
+                    if a_deuda else d.get_reembolso_display().lower())
+            messages.success(request, f"Devolución registrada: S/ {d.total:.2f} ({como})."
                              + (f" Nota de crédito {d.nota_credito.numero_str}." if d.nota_credito_id else ""))
             return redirect("ventas:ticket", pk=pk)
     opciones = [(k, t) for k, t in Devolucion.Reembolso.choices

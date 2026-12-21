@@ -54,6 +54,15 @@ class Cliente(models.Model):
         return self.nombre
 
     @property
+    def limite(self):
+        """El límite de fiado que vale para este cliente: el suyo o, si no tiene, el general de Datos del negocio (0 = sin límite)."""
+        if self.limite_credito:
+            return self.limite_credito
+        from core.models import Ajustes
+
+        return Ajustes.cargar().limite_fiado
+
+    @property
     def documento(self):
         if not self.numero_documento:
             return ""
@@ -118,6 +127,8 @@ class Abono(models.Model):
             return "Incobrable"
         if self.metodo == "DEV":
             return "Devolución"
+        if self.metodo == "SAF":
+            return "Pasó a saldo a favor"
         return dict(MetodoPago.choices).get(self.metodo, self.metodo)
 
 

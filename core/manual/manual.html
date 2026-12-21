@@ -1340,8 +1340,14 @@ entrar (2.2).</li>
 </ol>
 <p>Para quien deja de trabajar, <strong>Editar</strong> → desmarca
 <strong>Activo</strong>: ya no puede entrar, pero su historial se
-conserva. Los botones de arriba (Todos, Administración, Cajero…) filtran
-la lista por rol.</p>
+conserva.</p>
+<p>Las cuentas de <strong>Administración</strong> necesitan una
+contraseña de al menos 10 caracteres, también al crearlas o al darle ese
+rol a alguien que ya tenía usuario (hay que ponerle una contraseña
+nueva). Con <strong>Código por correo</strong> (Datos del negocio), cada
+usuario de Administración necesita su correo: sin correo no entra, y el
+sistema no deja encender esa opción mientras falte alguno. Los botones
+de arriba (Todos, Administración, Cajero…) filtran la lista por rol.</p>
 <p>La cuenta del <strong>soporte del sistema</strong> (el administrador
 principal) no aparece en la lista del negocio: solo la ve el propio
 soporte, con la etiqueta <strong>Soporte del sistema</strong>. Lo que
@@ -2583,7 +2589,9 @@ que en Datos del negocio se permita vender sin caja).</p>
 <li><strong>Atención → Caja → Abrir caja</strong>.</li>
 <li>Escribe con cuánto efectivo empiezas (el sencillo del cajón).</li>
 <li>Si el negocio tiene varias cajas (6.5), elige en cuál estás; al lado
-de cada una se ve si ya la abrió alguien.</li>
+de cada una se ve si ya la abrió alguien. Un cajón tiene un solo turno
+abierto a la vez: si otra persona ya lo abrió, tiene que cerrarlo
+primero.</li>
 <li>Confirma.</li>
 </ol>
 </section>
@@ -2610,7 +2618,9 @@ detalle: qué cliente pagó su fiado, qué cuota, quién lo cobró. Con el
 <strong>cierre ciego</strong>, el cajero solo ve cuántas operaciones
 hubo de cada tipo; los montos los ve quien supervisa las cajas (en todo
 momento) y el cajero al cerrar.</li>
-<li><strong>Ingresos y egresos</strong> con hora, detalle y monto.</li>
+<li><strong>Ingresos y egresos</strong> con hora, detalle y monto. No se
+puede sacar más efectivo del que debería haber en el cajón: si el dinero
+sale de otro lado, se registra como gasto fuera de caja (6.7).</li>
 </ul>
 <figure>
 <img src="/static/manual/capturas/136_de_donde_entro.jpg" width="700" height="770" loading="lazy"
@@ -2665,8 +2675,10 @@ cuánto debería haber mientras cuenta: cuenta sin saberlo y la diferencia
 la calcula el sistema. Así el conteo es honesto y nadie “cuadra a la
 fuerza”. Administración y quien supervisa las cajas sí ven la diferencia
 en vivo. Si el negocio prefiere que el cajero también la vea, se apaga
-en Datos del negocio → <strong>Cierre ciego para cajeros</strong>
-(3.1).</p>
+en Datos del negocio → <strong>Cierre ciego para cajeros</strong> (3.1).
+Mientras su caja está abierta, el cajero tampoco ve los totales de lo
+vendido en <strong>Ventas</strong> ni baja su Excel: con ellos sabría
+cuánto debería haber.</p>
 <p><strong>Si no cuadra, se vuelve a contar.</strong> En el cierre
 ciego, si lo contado se aleja más de S/ 1 de lo que registró el sistema,
 la caja <strong>no se cierra</strong>: aparece «Lo contado no cuadra con
@@ -2913,7 +2925,11 @@ ya lista para esa persona; <strong>Pagó fuera de caja</strong> la
 registra como gasto fuera de caja (transferencia, Yape). - Los adelantos
 se registran igual: el sistema los descuenta de lo que falta. - Con la
 función encendida, toda salida «Pago o adelanto a personal» pide
-<strong>a quién</strong> se le paga.</p>
+<strong>a quién</strong> se le paga. - <strong>Quien deja de
+trabajar:</strong> al desmarcar <strong>Activo</strong> en su ficha, ese
+día queda como su último día (<strong>Trabajó hasta</strong>, se puede
+corregir). Su sueldo se cuenta hasta esa fecha, así que su última
+planilla sale completa aunque se le pague después.</p>
 </section>
 <section id="conciliar-yape-plin-tarjeta-y-transferencias-con-el-banco"
 class="level2">
@@ -3333,6 +3349,14 @@ qué) y en la lista de ventas sale marcada «Devolución». Se puede
 devolver varias veces hasta completar lo vendido.</li>
 <li>Una venta con devoluciones ya no se anula entera: para lo que queda,
 se usa otra vez <strong>Devolver productos</strong>.</li>
+<li><strong>Venta al fiado:</strong> lo que el cliente todavía debe de
+esa venta se descuenta primero de su deuda, elijas lo que elijas: no
+sale efectivo por algo que no pagó. Solo lo que ya pagó se devuelve como
+elegiste.</li>
+<li><strong>Anular una venta al fiado que ya tenía pagos:</strong> lo
+que el cliente ya pagó de esa venta queda como <strong>saldo a
+favor</strong> (12.3). En su cuenta se ve como «Pasó a saldo a
+favor».</li>
 <li>El <strong>saldo a favor</strong> de una devolución no vence (el del
 monedero sí, 12.6). Se ve en la ficha del cliente (12.3), se usa al
 cobrar (7.2) y, si la venta en que se usó se anula, el saldo vuelve al
@@ -4046,13 +4070,17 @@ exporta a Excel.</p>
 <h2>12.2 Fiar (vender al crédito)</h2>
 <ol type="1">
 <li>En la ventana de cobro, elige el cliente (botón <strong>Cliente y
-nota</strong>).</li>
+nota</strong>). Para fiar hay que elegirlo de la lista o escribir su
+DNI: con solo un nombre la deuda podría quedar a nombre de otra persona
+que se llama igual.</li>
 <li>Como método de pago, elige <strong>Fiado</strong> (todo o una parte;
 el resto en efectivo u otro método).</li>
-<li>Si supera su límite, o si tiene algo <strong>vencido</strong>, el
-sistema avisa en rojo y solo deja fiar a quien tiene el permiso de pasar
-el límite. Cuando ese permiso se usa con algo vencido, queda en la
-bitácora.</li>
+<li>Cada cliente puede deber hasta su <strong>límite de fiado</strong>.
+Si no tiene uno propio, vale el <strong>límite general</strong> de Datos
+del negocio (S/ 100 por defecto; 0 = sin límite). Si supera su límite, o
+si tiene algo <strong>vencido</strong>, el sistema avisa en rojo y solo
+deja fiar a quien tiene el permiso de pasar el límite. Cuando ese
+permiso se usa con algo vencido, queda en la bitácora.</li>
 </ol>
 <p><strong>Cuándo vence el fiado.</strong> Cada fiado vence a los días
 de plazo del cliente, contados desde la venta: el plazo general está en
@@ -5259,7 +5287,9 @@ registra solo.</li>
 paga todo junto.</li>
 <li><strong>Plan</strong>, <strong>fecha de inicio</strong> y, si tiene
 descuento o beca, el <strong>precio</strong> que pagará (vacío = el del
-plan).</li>
+plan). Un precio distinto al del plan lo pone quien puede cambiar
+precios (Administración), y queda en la bitácora; lo mismo al cambiarle
+el precio a un inscrito.</li>
 <li><strong>Día de pago</strong> (planes mensuales): el día del mes en
 que vence cada cuota. Vacío = el mismo día en que empezó.</li>
 <li><strong>Cobrar matrícula:</strong> desmárcalo si se la regalas.</li>
@@ -6155,11 +6185,15 @@ sus servicios, quién atendió y el total.</figcaption>
 Se pueden agregar productos (un shampoo) y se cobra como siempre. Al
 confirmar, salen de la lista.</li>
 <li><strong>Ya cobrado</strong> es para lo que se cobró de otra forma o
-no se cobra (una cortesía). No registra ninguna venta.</li>
-<li><strong>Con su paquete (quedan N)</strong> sale debajo del servicio
-si el cliente tiene un paquete de sesiones de ese servicio (15.13): usa
-una sesión y no pasa por caja.</li>
+no se cobra (una cortesía). No registra ninguna venta, así que pide el
+<strong>motivo</strong> y, si quien lo marca no gestiona citas, el
+usuario y la clave de un supervisor. Queda en la bitácora.</li>
 </ul>
+<p><img src="/static/manual/capturas/226_ya_cobrado.jpg" width="700" height="688" loading="lazy"
+alt="Ya cobrado: el motivo y la clave del supervisor." /> - <strong>Con
+su paquete (quedan N)</strong> sale debajo del servicio si el cliente
+tiene un paquete de sesiones de ese servicio (15.13): usa una sesión y
+no pasa por caja.</p>
 <figure>
 <img src="/static/manual/capturas/68_vender_servicios.jpg" width="760" height="522" loading="lazy"
 alt="Vender con los servicios de la clienta ya cargados." />
@@ -6550,8 +6584,10 @@ sale solo.</li>
 recibe</strong> y <strong>quién lo hace</strong>.</li>
 <li>Busca y agrega lo que encarga. En cada línea, el
 <strong>detalle</strong> (dedicatoria, medida, color) y el
-<strong>precio</strong>: se puede cambiar, vale lo acordado con el
-cliente.</li>
+<strong>precio</strong>: se puede subir; ponerlo <strong>por debajo del
+de la lista</strong> lo hace quien puede cambiar precios
+(Administración), como en Vender, y queda en la bitácora. Al pasar una
+cotización a pedido se respetan sus precios.</li>
 <li>Si deja <strong>adelanto</strong>, escribe el monto (o toca
 <strong>Mitad</strong> o <strong>Todo</strong>) y cómo paga.</li>
 <li><strong>Guardar</strong>. Sale el aviso para entregar el

@@ -31,11 +31,17 @@ class Ingresar(LoginView):
             pendiente = {"u": user.pk, "t": int(time.time()), "b": user.backend, "next": self.get_success_url(),
                          "metodo": "app" if df.activo(user) else "correo"}
             if pendiente["metodo"] == "correo":
-                if not user.email:  # sin correo no hay a dónde mandarlo: entra, pero se le pide ponerlo
+                if not user.email:  # sin correo no hay a dónde mandar el código: no entra (salvo el soporte, para no quedar fuera)
+                    if not user.is_superuser:
+                        anotar("ingreso.sin_correo", f"{user.get_full_name() or user.username} no pudo entrar: su usuario no tiene correo "
+                               "para el código", objeto=user, usuario=user)
+                        messages.error(self.request, "Tu usuario no tiene correo para recibir el código. Pide a otra persona de "
+                                       "Administración que te lo agregue en Usuarios.")
+                        return redirect("login")
                     anotar("ingreso.sin_correo", f"{user.get_full_name() or user.username} entró sin código: su usuario no tiene correo",
                            objeto=user, usuario=user)
                     respuesta = super().form_valid(form)
-                    messages.warning(self.request, "Tu usuario no tiene correo: no se pudo pedirte el código. Pide que lo agreguen en Usuarios.")
+                    messages.warning(self.request, "Tu usuario no tiene correo: no se pudo pedirte el código. Agrégalo en Usuarios.")
                     return respuesta
                 if not df.enviar_codigo_correo(pendiente, user):
                     messages.error(self.request, "No se pudo enviar el código a tu correo. Intenta en unos minutos; si sigue, llama a soporte.")

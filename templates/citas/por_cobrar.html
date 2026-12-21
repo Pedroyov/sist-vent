@@ -30,9 +30,17 @@
       <div class="card-footer d-flex gap-2">
         {% if vender %}<a href="{% url 'ventas:pos' %}?citas={{ g.ids }}" class="btn btn-primary flex-grow-1"><i class="bi bi-cart-check me-1"></i>Cobrar</a>{% endif %}
         <a href="{% url 'citas:cuenta' g.cuenta %}" class="btn btn-outline-secondary" title="Poner nombre y celular, quitar o agregar servicios" aria-label="Editar"><i class="bi bi-pencil"></i></a>
-        <form method="post" action="{% url 'citas:cobrada_aparte' %}" onsubmit="return confirm('¿Marcar como ya cobrado? No se registra ninguna venta.')">{% csrf_token %}
-          <input type="hidden" name="ids" value="{{ g.ids }}"><button class="btn btn-outline-secondary" title="Ya se cobró aparte o no se cobra"><i class="bi bi-check2-all"></i> Ya cobrado</button></form>
+        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#aparte-{{ forloop.counter }}" title="Ya se cobró aparte o no se cobra"><i class="bi bi-check2-all"></i> Ya cobrado</button>
       </div>
+      <form method="post" action="{% url 'citas:cobrada_aparte' %}" class="collapse border-top p-3" id="aparte-{{ forloop.counter }}">{% csrf_token %}
+        <input type="hidden" name="ids" value="{{ g.ids }}">
+        <input type="text" name="motivo" class="form-control form-control-sm" maxlength="200" required placeholder="¿Por qué no se cobra aquí?">
+        {% if not gestiona %}<div class="row g-2 mt-0">
+          <div class="col-6"><input type="text" name="sup_usuario" class="form-control form-control-sm" placeholder="Supervisor" autocomplete="off" autocapitalize="none" required></div>
+          <div class="col-6"><input type="password" name="sup_clave" class="form-control form-control-sm" placeholder="Clave" autocomplete="new-password" required></div>
+        </div>{% endif %}
+        <button class="btn btn-sm btn-outline-danger w-100 mt-2">Marcar sin venta</button>
+      </form>
     </div>
   </div>
   {% endfor %}

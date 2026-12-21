@@ -45,7 +45,7 @@ def con_adelantado(qs):
                                             Value(CERO), output_field=DecimalField(max_digits=12, decimal_places=2)))
 
 
-def _items(items, vacio=False):
+def _items(items, vacio=False, puede_bajar=True, ya=None):
     """[{"variante", "cantidad", "precio", "detalle"}] → líneas validadas. El precio es el acordado con el cliente.
     `vacio`: se acepta sin líneas (orden de garantía: no se cobra nada)."""
     from productos.models import Variante
@@ -72,12 +72,15 @@ def _items(items, vacio=False):
         if not v.producto.fraccionable and cantidad != cantidad.to_integral_value():
             raise EncargoError(f"{v.nombre_completo} se vende por unidades enteras.")
         precio = v.precio_venta if it.get("precio") in (None, "") else _monto(it["precio"], f"Precio de {v.nombre_completo}")
-        lineas.append({"v": v, "cantidad": cantidad, "precio": precio, "subtotal": (precio * cantidad).quantize(Decimal("0.01")),
+        if precio < v.precio_venta and not puede_bajar and precio < (ya or {}).get(v.pk, v.precio_venta):  # como en Vender: bajar el precio necesita permiso
+            raise EncargoError(f"{v.nombre_completo} cuesta S/ {v.precio_venta:.2f}. Un precio menor lo pone quien tiene permiso de "
+                               "cambiar precios (Administración).")
+        lineas.append({"v": v, "cantidad": cantidad, "precio": precio, "lista": v.precio_venta, "subtotal": (precio * cantidad).quantize(Decimal("0.01")),
                        "detalle": " ".join(str(it.get("detalle") or "").split())[:150]})
     return lineas
 
 
-def guardar(datos, items, usuario, encargo=None, tipo=Encargo.Tipo.PEDIDO):
+def guardar(datos, items, usuario, encargo=None, tipo=Encargo.Tipo.PEDIDO, precios_aprobados=False):
     """Crea o cambia un encargo. `datos`: nombre, telefono, fecha_entrega, hora_entrega, nota, equipo, detalle, tecnico.
     Lo ya entregado o cancelado no se cambia; el total no puede quedar por debajo de lo adelantado."""
     from clientes.servicios import recordar
@@ -88,7 +91,13 @@ def guardar(datos, items, usuario, encargo=None, tipo=Encargo.Tipo.PEDIDO):
     fecha = datos.get("fecha_entrega")
     if not fecha:
         raise EncargoError("Indica la fecha de entrega.")
-    lineas = _items(items, vacio=bool(encargo is not None and encargo.garantia_de_id))
+    from core.permisos import puede
+
+    ya = {}  # al editar, los precios que ya tenía (aprobados antes) se pueden dejar como están
+    for i in (encargo.items.all() if encargo is not None else []):
+        ya[i.variante_id] = min(ya.get(i.variante_id, i.precio), i.precio)
+    lineas = _items(items, vacio=bool(encargo is not None and encargo.garantia_de_id),
+                    puede_bajar=precios_aprobados or puede(usuario, "ventas.precio"), ya=ya)
     total = sum((l["subtotal"] for l in lineas), CERO)
     telefono = "".join(c for c in str(datos.get("telefono") or "") if c.isdigit() or c == "+")[:20]
     with transaction.atomic():
@@ -121,9 +130,11 @@ def guardar(datos, items, usuario, encargo=None, tipo=Encargo.Tipo.PEDIDO):
                         precio=l["precio"], subtotal=l["subtotal"]) for l in lineas])
         from core.bitacora import anotar
 
+        bajados = [f"{l['v'].nombre_completo} S/ {l['lista']:.2f} → S/ {l['precio']:.2f}" for l in lineas if l["precio"] < l["lista"]]
         anotar("encargo.creado" if encargo is None else "encargo.modificado",
-               f"{e.get_tipo_display()} {e.numero_str} de {e.nombre} para el {e.fecha_entrega:%d/%m/%Y} por S/ {e.total:.2f}",
-               objeto=e, usuario=usuario, despues={"total": e.total, "entrega": e.fecha_entrega})
+               f"{e.get_tipo_display()} {e.numero_str} de {e.nombre} para el {e.fecha_entrega:%d/%m/%Y} por S/ {e.total:.2f}"
+               + (f". Precio rebajado: {', '.join(bajados)}" if bajados else ""),
+               objeto=e, usuario=usuario, despues={"total": e.total, "entrega": e.fecha_entrega, "precios_rebajados": bajados})
     return e
 
 
@@ -381,7 +392,7 @@ def a_pedido(cotizacion, usuario, fecha_entrega):
             raise EncargoError("Esta cotización ya se cerró.")
         items = [{"variante": i.variante_id, "cantidad": str(i.cantidad), "precio": str(i.precio), "detalle": i.detalle} for i in c.items.all()]
         p = guardar({"nombre": c.nombre, "telefono": c.telefono, "fecha_entrega": fecha_entrega, "nota": c.nota}, items, usuario,
-                    tipo=Encargo.Tipo.PEDIDO)
+                    tipo=Encargo.Tipo.PEDIDO, precios_aprobados=True)  # los precios ya se aprobaron en la cotización
         p.origen = c
         p.cliente = p.cliente or c.cliente
         p.save(update_fields=["origen", "cliente"])

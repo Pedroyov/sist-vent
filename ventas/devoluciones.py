@@ -41,6 +41,16 @@ def lineas(venta):
     return out
 
 
+def fiado_pendiente(venta):
+    """Lo que de esta venta al fiado todavía no se pagó (los abonos pagan primero lo más antiguo)."""
+    from clientes.servicios import _deudas_lote
+
+    if not venta.cliente_id or not venta.pagos.filter(metodo="CRE").exists():
+        return CERO
+    filas = _deudas_lote([venta.cliente]).get(venta.cliente_id, [])
+    return next((f["pendiente"] for f in filas if f["venta"].pk == venta.pk), CERO)
+
+
 def devuelto_total(venta):
     return venta.devoluciones.aggregate(t=Sum("total"))["t"] or CERO
 
@@ -118,17 +128,26 @@ def devolver(venta, pedido, reembolso, usuario, motivo, autorizo=None):
                     mover_stock(vs, -q, MovimientoStock.Tipo.SALIDA, usuario, nota=f"Merma por devolución: {motivo}",
                                 referencia=f"Venta {v.numero_str}")
         concepto = f"Devolución de la venta {v.numero_str}: {motivo}"[:150]
-        if total > 0:
+        # Lo que de esta venta todavía se debe (fiado) se descuenta primero de la deuda: no se devuelve dinero que no entró
+        a_deuda = min(total, fiado_pendiente(v)) if reembolso != Devolucion.Reembolso.DEUDA else CERO
+        if a_deuda > 0:
+            from clientes.models import Abono, Cliente
+
+            Cliente.objects.select_for_update().get(pk=v.cliente_id)
+            d.abono = Abono.objects.create(cliente_id=v.cliente_id, monto=a_deuda, metodo=DEVOLUCION_DEUDA, usuario=usuario, nota=concepto[:200])
+        resto = total - a_deuda
+        d.a_deuda = a_deuda
+        if resto > 0:
             if reembolso == Devolucion.Reembolso.CAJA:
                 from caja.servicios import movimiento
 
                 sesion = SesionCaja.abierta_de(usuario)
                 if sesion is None:
-                    raise VentaInvalida(f"Para devolver S/ {total:.2f} en efectivo abre tu caja primero: así la salida queda registrada.")
-                d.movimiento = movimiento(sesion, MovimientoCaja.Tipo.EGRESO, total, concepto, usuario, MovimientoCaja.Categoria.DEVOLUCION,
+                    raise VentaInvalida(f"Para devolver S/ {resto:.2f} en efectivo abre tu caja primero: así la salida queda registrada.")
+                d.movimiento = movimiento(sesion, MovimientoCaja.Tipo.EGRESO, resto, concepto, usuario, MovimientoCaja.Categoria.DEVOLUCION,
                                           automatico=True)
             elif reembolso == Devolucion.Reembolso.FUERA:
-                d.movimiento = MovimientoCaja.objects.create(sesion=None, tipo=MovimientoCaja.Tipo.EGRESO, monto=total, concepto=concepto,
+                d.movimiento = MovimientoCaja.objects.create(sesion=None, tipo=MovimientoCaja.Tipo.EGRESO, monto=resto, concepto=concepto,
                                                              categoria=MovimientoCaja.Categoria.DEVOLUCION, usuario=usuario, automatico=True)
             elif reembolso == Devolucion.Reembolso.SALDO:
                 from clientes.models import MovimientoSaldo
@@ -136,20 +155,20 @@ def devolver(venta, pedido, reembolso, usuario, motivo, autorizo=None):
 
                 if not v.cliente_id:
                     raise VentaInvalida("La venta no tiene cliente: el saldo a favor necesita un cliente.")
-                abonar(v.cliente, total, MovimientoSaldo.Tipo.DEVOLUCION, usuario, concepto, venta=v, devolucion=d)
+                abonar(v.cliente, resto, MovimientoSaldo.Tipo.DEVOLUCION, usuario, concepto, venta=v, devolucion=d)
             else:
                 from clientes.models import Abono, Cliente
 
                 if not v.cliente_id:
                     raise VentaInvalida("La venta no tiene cliente: elige otra forma de devolver el dinero.")
                 cliente = Cliente.objects.select_for_update().get(pk=v.cliente_id)
-                if total > cliente.saldo:
-                    raise VentaInvalida(f"{cliente.nombre} debe S/ {cliente.saldo:.2f}: no alcanza para descontar S/ {total:.2f}. Elige otra forma.")
-                d.abono = Abono.objects.create(cliente=cliente, monto=total, metodo=DEVOLUCION_DEUDA, usuario=usuario, nota=concepto[:200])
-            if v.cliente_id and v.total:
-                from clientes.saldo import ganado_en, quitar
+                if resto > cliente.saldo:
+                    raise VentaInvalida(f"{cliente.nombre} debe S/ {cliente.saldo:.2f}: no alcanza para descontar S/ {resto:.2f}. Elige otra forma.")
+                d.abono = Abono.objects.create(cliente=cliente, monto=resto, metodo=DEVOLUCION_DEUDA, usuario=usuario, nota=concepto[:200])
+        if total > 0 and v.cliente_id and v.total:
+            from clientes.saldo import ganado_en, quitar
 
-                quitar(v.cliente_id, ganado_en(v) * total / v.total, usuario, concepto, venta=v, devolucion=d)  # su parte del monedero
+            quitar(v.cliente_id, ganado_en(v) * total / v.total, usuario, concepto, venta=v, devolucion=d)  # su parte del monedero
         from facturacion.templatetags.fe import comprobante_de
 
         cp = comprobante_de(v)

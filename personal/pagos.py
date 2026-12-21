@@ -29,6 +29,10 @@ def sueldo_del_periodo(persona, desde, hasta):
     """El sueldo que corresponde a esos días (un mes completo = el sueldo; medio mes = la mitad)."""
     if not persona.sueldo:
         return CERO
+    if persona.cese:  # se fue: el sueldo se cuenta hasta su último día
+        hasta = min(hasta, persona.cese)
+    elif not persona.activo:  # desactivada sin fecha (antes de existir el campo): ya no se le cuenta sueldo
+        return CERO
     total, d = Decimal(0), desde
     while d <= hasta:
         total += persona.sueldo / _dias_de(d, persona.sueldo_cada)
@@ -53,7 +57,7 @@ def cuentas(desde, hasta):
     entregas = entregas_por_persona(desde, hasta)
     filas = []
     for p in Persona.objects.all():
-        sueldo = sueldo_del_periodo(p, desde, hasta) if p.activo else CERO
+        sueldo = sueldo_del_periodo(p, desde, hasta)
         comision = comisiones.get(p.pk, CERO)
         n_entregas = entregas.get(p.pk, 0) if p.pago_entrega else 0
         por_entregas = (p.pago_entrega * n_entregas).quantize(Decimal("0.01"))

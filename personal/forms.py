@@ -12,10 +12,11 @@ class PersonaForm(forms.ModelForm):
     class Meta:
         model = Persona
         fields = ["nombre", "telefono", "cumpleanos", "usuario", "color", "comision", "sueldo", "sueldo_cada", "pago_entrega", "atiende_citas", "reparte", "servicios",
-                  "orden", "activo"]
+                  "orden", "activo", "cese"]
         widgets = {"sueldo": forms.NumberInput(attrs={"step": "0.10", "min": "0", "inputmode": "decimal"}),
                    "pago_entrega": forms.NumberInput(attrs={"step": "0.10", "min": "0", "inputmode": "decimal", "placeholder": "0.00"}), "servicios": forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}), "color": forms.RadioSelect,
-                   "telefono": forms.TextInput(attrs={"type": "tel", "inputmode": "tel"})}
+                   "telefono": forms.TextInput(attrs={"type": "tel", "inputmode": "tel"}),
+                   "cese": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
     cumpleanos = forms.CharField(label="Cumpleaños", required=False, max_length=5,
                                  widget=forms.TextInput(attrs={"placeholder": "dd/mm", "inputmode": "numeric"}))
@@ -65,6 +66,16 @@ class PersonaForm(forms.ModelForm):
     def save(self, commit=True):
         self.instance.cumple_dia, self.instance.cumple_mes = self.cleaned_data.get("cumpleanos") or (None, None)
         return super().save(commit)
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("activo", True):
+            datos["cese"] = None
+        elif not datos.get("cese"):
+            from django.utils import timezone
+
+            datos["cese"] = self.instance.cese or timezone.localdate()  # se desactiva hoy: hoy es su último día
+        return datos
 
     def clean_sueldo(self):
         return self.cleaned_data.get("sueldo") or Decimal("0")

@@ -111,7 +111,7 @@ class BienesTests(TestCase):
 
     def test_pantallas(self):
         self.client.force_login(self.jefe)
-        abrir(self.jefe, D("100"))
+        abrir(self.jefe, D("6000"))  # de la caja no sale más efectivo del que hay
         r = self.client.post(reverse("caja:bien_nuevo"), {"nombre": "Trotadora 3", "fecha_compra": self.hoy.isoformat(), "costo": "5000",
                                                          "pago": "caja", "vida_anios": "5", "mantener_cada": "3"})
         b = Bien.objects.get()

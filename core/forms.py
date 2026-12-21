@@ -235,6 +235,10 @@ class UsuarioForm(forms.ModelForm):
                                f"Tu plan incluye {a.usuarios_max} usuarios activos y ya están todos. Desactiva uno que ya no use el "
                                "sistema o pide ampliar el plan.")
         p1, p2 = datos.get("password1"), datos.get("password2")
+        sera_admin = ADMINISTRACION in (datos.get("rol") or [])
+        era_admin = not self.es_nuevo and self.instance.groups.filter(name=ADMINISTRACION).exists()
+        from .validadores import MINIMO_ADMINISTRACION
+
         if p1 or p2:
             if p1 != p2:
                 self.add_error("password2", "Las contraseñas no coinciden.")
@@ -243,6 +247,17 @@ class UsuarioForm(forms.ModelForm):
                     validate_password(p1, self.instance)
                 except forms.ValidationError as e:
                     self.add_error("password1", e)
+                if sera_admin and len(p1) < MINIMO_ADMINISTRACION:  # el validador mira los roles guardados: aquí, los elegidos
+                    self.add_error("password1", f"Las cuentas de Administración necesitan una contraseña de al menos "
+                                                f"{MINIMO_ADMINISTRACION} caracteres.")
+        elif sera_admin and not era_admin and not self.es_nuevo:
+            self.add_error("password1", f"Para darle el rol Administración, ponle una contraseña nueva de al menos {MINIMO_ADMINISTRACION} "
+                                        "caracteres.")
+        if sera_admin and not (datos.get("email") or "").strip():
+            from .models import Ajustes
+
+            if Ajustes.cargar().codigo_ingreso == Ajustes.SegundoPaso.CORREO:
+                self.add_error("email", "Con «Código por correo», los usuarios de Administración necesitan correo para recibirlo.")
         return datos
 
     def save(self, commit=True):
@@ -271,7 +286,7 @@ class DatosNegocioForm(forms.ModelForm):
         model = Ajustes
         fields = ["rubro", "nombre", "nombre_corto", "lema", "logo", "razon_social", "ruc",
                   "direccion", "distrito", "telefono", "whatsapp", "email", "web", "nota_ticket", "color",
-                  "vender_sin_caja", "cierre_ciego", "codigo_ingreso", "propina_activa", "exigir_operacion", "dias_devolucion", "dias_fiado", "monedero_porcentaje", "monedero_dias", "balanza_prefijo", "balanza_digitos", "balanza_trae", "descuentos_activos", "cortesias_activas",
+                  "vender_sin_caja", "cierre_ciego", "codigo_ingreso", "propina_activa", "exigir_operacion", "dias_devolucion", "dias_fiado", "limite_fiado", "monedero_porcentaje", "monedero_dias", "balanza_prefijo", "balanza_digitos", "balanza_trae", "descuentos_activos", "cortesias_activas",
                   "ticket_ancho", "imprimir_auto", "nivel_pedido", "delivery_costo", "carta", "carta_archivo", "carta_estilo", "carta_portada"]
         widgets = {
             "nivel_pedido": forms.RadioSelect,
@@ -307,6 +322,7 @@ class DatosNegocioForm(forms.ModelForm):
             self.fields["rubro"].disabled = True  # el plan es por tipo de negocio: cambiarlo lo decide el proveedor
         self.fields["dias_devolucion"].required = False  # vacío = se queda como estaba
         self.fields["dias_fiado"].required = False
+        self.fields["limite_fiado"].required = False
         self.fields["monedero_porcentaje"].required = False
         self.fields["monedero_dias"].required = False
         for c in ("balanza_prefijo", "balanza_digitos", "balanza_trae"):  # vacío = se queda como estaba
@@ -406,15 +422,30 @@ class DatosNegocioForm(forms.ModelForm):
         valor = self.cleaned_data.get("monedero_dias")
         return self.instance.monedero_dias if not valor else valor
 
+    def clean_limite_fiado(self):
+        valor = self.cleaned_data.get("limite_fiado")
+        return self.instance.limite_fiado if valor is None else valor
+
     def clean_dias_fiado(self):
         valor = self.cleaned_data.get("dias_fiado")
         return self.instance.dias_fiado if valor is None else valor
 
     def clean_ruc(self):
+        from clientes.documentos import ruc_valido
+
         ruc = self.cleaned_data["ruc"].strip()
-        if ruc and (not ruc.isdigit() or len(ruc) != 11):
-            raise forms.ValidationError("El RUC tiene 11 dígitos.")
+        if ruc and (not ruc.isdigit() or len(ruc) != 11 or not ruc_valido(ruc)):
+            raise forms.ValidationError("El RUC no es válido: revisa los 11 dígitos.")
         return ruc
+
+    def clean_codigo_ingreso(self):
+        valor = self.cleaned_data.get("codigo_ingreso") or ""
+        if valor == self.instance.SegundoPaso.CORREO and valor != self.instance.codigo_ingreso:
+            sin = list(User.objects.filter(is_active=True, is_superuser=False, groups__name=ADMINISTRACION, email="")
+                       .values_list("username", flat=True))
+            if sin:
+                raise forms.ValidationError(f"Primero ponles correo en Usuarios: {', '.join(sin)}. Sin correo no podrían recibir el código.")
+        return valor
 
     def clean_color(self):
         import re

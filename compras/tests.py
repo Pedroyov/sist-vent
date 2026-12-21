@@ -110,7 +110,7 @@ class ComprasTests(Base):
 
     def test_pantallas(self):
         self.client.force_login(self.jefe)
-        abrir(self.jefe, D("0"))
+        abrir(self.jefe, D("50"))  # de la caja no sale más efectivo del que hay
         r = self.client.get(reverse("compras:nueva"))
         self.assertContains(r, "Arroz 1 kg")
         self.assertNotContains(r, "Lomo")  # sin stock: no se compra como producto

@@ -156,16 +156,26 @@ def inscribir(cliente, plan, usuario, inicio=None, precio=None, dia_pago=None, a
     with transaction.atomic():
         insc = Inscripcion.objects.create(cliente=cliente, plan=plan, precio=precio, inicio=inicio,
                                           dia_pago=dia_pago or inicio.day, alumno=alumno, nota=str(nota or "")[:200], usuario=usuario)
+        if precio != plan.precio:
+            from core.bitacora import anotar
+
+            anotar("cobranza.precio_especial", f"{insc.quien} inscrito en {plan.nombre} a S/ {precio:.2f} (el plan cuesta S/ {plan.precio:.2f})",
+                   objeto=insc, usuario=usuario, antes={"precio": plan.precio}, despues={"precio": precio})
         if plan.matricula and cobrar_matricula:
             Cuota.objects.create(inscripcion=insc, numero=0, concepto="Matrícula", vence=inicio, monto=plan.matricula)
         generar(insc)
     return insc
 
 
-def cambiar_precio(insc, precio):
+def cambiar_precio(insc, precio, usuario=None, anotar_cambio=True):
     """El precio nuevo vale para las cuotas que todavía no se pagaron nada y no han vencido, y para las que vengan."""
     precio = _monto(precio, CERO)
     with transaction.atomic():
+        if anotar_cambio and precio != insc.precio:
+            from core.bitacora import anotar
+
+            anotar("cobranza.precio_especial", f"{insc.quien} ({insc.plan.nombre}): de S/ {insc.precio:.2f} a S/ {precio:.2f}",
+                   objeto=insc, usuario=usuario, antes={"precio": insc.precio}, despues={"precio": precio})
         insc.precio = precio
         insc.save(update_fields=["precio"])
         n = (insc.cuotas.filter(numero__gt=0, pagado=0, anulada=False, vence__gte=timezone.localdate())
@@ -180,7 +190,7 @@ def aplicar_precio_plan(plan, anterior, hoy=None):
     salida = []
     for insc in (Inscripcion.objects.filter(plan=plan, estado=Inscripcion.Estado.ACTIVA, precio=anterior)
                  .select_related("cliente", "plan")):
-        cambiar_precio(insc, plan.precio)
+        cambiar_precio(insc, plan.precio, anotar_cambio=False)  # el cambio del plan se anota una vez (cobranza.precio_plan)
         proxima = insc.cuotas.filter(numero__gt=0, pagado=0, anulada=False, vence__gte=hoy).order_by("vence").first()
         desde = proxima.vence if proxima else None
         texto = (f"Hola {insc.cliente.nombre.split()[0]}, te avisamos que "
@@ -237,6 +247,10 @@ def exonerar(cuota, usuario, motivo):
     cuota.anulada = True
     cuota.nota = f"Exonerada por {usuario.get_full_name() or usuario.username}: {motivo}"[:200]
     cuota.save(update_fields=["anulada", "nota"])
+    from core.bitacora import anotar
+
+    anotar("cuota.exonerada", f"{cuota.concepto} de {cuota.inscripcion.quien} (S/ {cuota.pendiente:.2f}) exonerada: {motivo}",
+           objeto=cuota.inscripcion, usuario=usuario)
     _revisar_terminada(cuota.inscripcion)
 
 

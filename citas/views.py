@@ -453,7 +453,7 @@ def por_cobrar(request):
                 c.paquete = paquete_para(c.cliente, c.servicio) if c.cliente_id and c.servicio_id else None
     return render(request, "citas/por_cobrar.html", {"grupos": grupos, "hoy": timezone.localdate(),
                                                      "vender": _puede_cobrar(request.user), "cobrar": _puede_cobrar(request.user),
-                                                     "en_atencion": en_atencion_ahora()})
+                                                     "en_atencion": en_atencion_ahora(), "gestiona": puede(request.user, "citas.gestionar")})
 
 
 @permiso_requerido("ventas.vender", "citas.gestionar")
@@ -521,7 +521,32 @@ def con_paquete(request, pk):
 @require_POST
 @permiso_requerido("ventas.vender", "citas.gestionar")
 def cobrada_aparte(request):
+    """Servicios que se cobraron fuera del sistema (o no se cobran): salen de «Por cobrar» sin venta. Como es dinero que no
+    entra al sistema, lo hace quien gestiona citas o con la clave de un supervisor, con motivo, y queda en la bitácora."""
+    from core.autorizacion import AutorizacionError, autorizar
+    from core.bitacora import anotar
+
     ids = [entero(x) for x in request.POST.get("ids", "").split(",") if entero(x)]
-    n = marcar_cobradas(ids)
+    motivo = " ".join(request.POST.get("motivo", "").split())[:200]
+    if not motivo:
+        messages.error(request, "Indica por qué no se cobra en el sistema (ej.: lo pagó por transferencia al dueño).")
+        return redirect("citas:por_cobrar")
+    try:
+        autoriza = autorizar(request, "citas.gestionar", request.POST.get("sup_usuario"), request.POST.get("sup_clave"))
+    except AutorizacionError as e:
+        messages.error(request, str(e))
+        return redirect("citas:por_cobrar")
+    with transaction.atomic():
+        citas = list(Cita.objects.select_for_update(of=("self",)).filter(pk__in=ids, estado=Cita.Estado.ATENDIDA, cobrada=False)
+                     .select_related("profesional", "servicio__producto"))
+        n = marcar_cobradas([c.pk for c in citas])
+        if n:
+            from decimal import Decimal
+
+            valor = sum((c.precio or (c.servicio.precio_venta if c.servicio_id else 0) for c in citas), Decimal("0"))
+            anotar("cita.cobrada_aparte", f"{n} servicio{'s' if n != 1 else ''} de {citas[0].nombre} sin cobrar en el sistema "
+                   f"(S/ {valor:.2f}): {motivo}", objeto=citas[0], usuario=request.user,
+                   despues={"servicios": [f"{c.servicio_nombre} · {c.profesional.nombre}" for c in citas], "valor": valor,
+                            "autorizo": str(autoriza)})
     messages.success(request, f"{n} servicio{'s' if n != 1 else ''} marcado{'s' if n != 1 else ''} como ya cobrado{'s' if n != 1 else ''}.")
     return redirect("citas:por_cobrar")

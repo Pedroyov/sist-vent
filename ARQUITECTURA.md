@@ -525,6 +525,20 @@ Las demás apps del negocio (ventas, caja, clientes, etc.) se crean como apps nu
 - **Del número a las ventas:** `ventas.views._filtrar` acepta `?cliente=` y `?categoria=` (subconsulta, sin duplicar), con aviso y campos ocultos en `ventas/lista.html`; la lista ordena explícitamente (`-fecha, -numero`) porque el `annotate` de devoluciones pierde el orden del modelo. Enlaces (solo con `ventas.ver`): KPIs (`estado=pagada`), días de Días y horas, categorías (`productos()` trae `categoria_id`), Mejores clientes y Personal (`usuario_id` en cada fila de `personal.reportes`).
 - Pruebas: `reportes/tests_lote10.py` y `reportes/tests_lote11.py`.
 
+## Correcciones de la revisión QA (lote 12, 21/12)
+
+Revisión completa de 15 módulos: Claude Doc «Revisión QA para producción». Se corrigieron las 10 prioritarias (los 4 altos y los controles del dinero):
+
+- **Devoluciones de ventas al fiado** (`ventas.devoluciones.devolver`, `fiado_pendiente`): lo que de esa venta sigue pendiente (`clientes.servicios._deudas_lote`) se descuenta primero de la deuda (Abono `DEV`), sea cual sea el reembolso elegido; solo el resto sale de caja, fuera de caja o a saldo. `d.a_deuda` para el mensaje.
+- **Anular una venta al fiado ya abonada** (`ventas.servicios._fiado_pagado_a_saldo`): si la deuda del cliente queda negativa, ese monto pasa a saldo a favor (`MovimientoSaldo` DEV) y se compensa con un Abono negativo de método `A_SALDO` = «SAF» («Pasó a saldo a favor»), que no se puede anular.
+- **Fiado:** `Ajustes.limite_fiado` (S/ 100 por defecto, 0 = sin límite, `core/0037`) y `Cliente.limite` (el propio o el general) en `validar_fiado` y Reportes. Para fiar, `registrar_venta` exige `cliente_id` o documento (con solo un nombre se mezclaban homónimos).
+- **Caja:** `abrir` bloquea el `PuntoCaja` y no deja abrir un cajón que otro tiene abierto (sin restricción en la base, para no romper datos existentes). `movimiento` no deja egresos manuales mayores que el efectivo esperado (los automáticos —anulaciones, devoluciones— sí pasan); con cierre ciego, el mensaje no dice cuánto hay. `ventas.views._ciego_en_ventas`: con cierre ciego y su caja abierta, el cajero sin `caja.ver` no ve los totales ni baja el Excel de Ventas.
+- **Personal:** `Persona.cese` (`personal/0005`): al desactivar, el último día es hoy (se corrige en la ficha). `pagos.sueldo_del_periodo` cuenta hasta el cese; sin cese y desactivada, 0 (casos anteriores).
+- **Precios sin permiso:** precio distinto al del plan al inscribir o cambiar el de un inscrito solo con `ventas.precio`, bitácora `cobranza.precio_especial` (`cambiar_precio(..., anotar_cambio=False)` cuando cambia el plan). Encargos: precio menor al de lista solo con `ventas.precio` (`_items(puede_bajar, ya)`: al editar se respetan los precios ya aprobados; `a_pedido` respeta los de la cotización), y la bitácora lista los precios rebajados. Exonerar una cuota va a la bitácora (`cuota.exonerada`).
+- **Citas «Ya cobrado»** (`citas.views.cobrada_aparte`): motivo obligatorio, `citas.gestionar` o clave de supervisor (`core.autorizacion.autorizar`), bloqueo de las citas y bitácora `cita.cobrada_aparte` con valor y servicios.
+- **Administración:** `UsuarioForm.clean` exige 10 caracteres según los roles **elegidos** (y contraseña nueva al dar Administración); con «Código por correo», correo obligatorio para Administración, `DatosNegocioForm.clean_codigo_ingreso` no deja encenderlo si falta alguno, y en el ingreso sin correo no se entra (salvo el superusuario). El RUC del negocio se valida con su dígito (`ruc_valido`).
+- Pruebas: `ventas/tests_lote12.py` y ajustes en las de caja, clientes, citas, encargos, personal, compras y seguridad.
+
 ## Historial
 
 Esta base salió del sistema escolar. El commit `a4337f9 Base inicial` de git guarda las apps del colegio (alumnos, cobranza, asistencia, notas, programación, personal) por si se quiere consultar cómo se hizo algo, por ejemplo los recibos, la caja o los recordatorios por WhatsApp de `cobranza`.

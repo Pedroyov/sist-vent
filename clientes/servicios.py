@@ -75,6 +75,7 @@ def resolver_cliente(cliente_id=None, nombre="", documento="", crear=True):
 
 
 INCOBRABLE = "INC"  # «método» de un Abono que no es dinero: deuda que el negocio da por perdida
+A_SALDO = "SAF"  # «método» de un Abono negativo: lo pagado de una venta al fiado que se anuló pasa a saldo a favor
 
 
 def plazo(cliente, general=None):
@@ -178,16 +179,17 @@ def validar_fiado(cliente, monto, puede_fiar, puede_exceder):
         raise ClienteError("No tienes permiso para vender al fiado.")
     if cliente is None:
         raise ClienteError("Para fiar, elige o escribe el cliente.")
-    if cliente.limite_credito and puede_exceder and cliente.saldo + monto > cliente.limite_credito:
+    limite = cliente.limite  # el suyo o el general
+    if limite and puede_exceder and cliente.saldo + monto > limite:
         from core.bitacora import anotar  # va dentro de la transacción de la venta: si la venta no se hace, no queda
 
         anotar("fiado.sobre_limite", f"Fiado de S/ {monto:.2f} a {cliente}, que ya debía S/ {cliente.saldo:.2f} (límite S/ "
-               f"{cliente.limite_credito:.2f})", objeto=cliente)
-    if cliente.limite_credito and not puede_exceder:
+               f"{limite:.2f})", objeto=cliente)
+    if limite and not puede_exceder:
         saldo = cliente.saldo
-        if saldo + monto > cliente.limite_credito:
-            raise ClienteError(f"{cliente.nombre} ya debe S/ {saldo:.2f} y su límite es S/ {cliente.limite_credito:.2f}. "
-                               f"Puede fiársele hasta S/ {max(CERO, cliente.limite_credito - saldo):.2f}.")
+        if saldo + monto > limite:
+            raise ClienteError(f"{cliente.nombre} ya debe S/ {saldo:.2f} y su límite es S/ {limite:.2f}. "
+                               f"Puede fiársele hasta S/ {max(CERO, limite - saldo):.2f}.")
     atrasado = vencido(cliente)
     if atrasado and not puede_exceder:
         raise ClienteError(f"{cliente.nombre} tiene S/ {atrasado:.2f} vencido sin pagar. No se le puede fiar más sin el permiso "
@@ -268,6 +270,8 @@ def anular_abono(abono, usuario, motivo):
         a = Abono.objects.select_for_update(of=("self",)).select_related("sesion_caja").get(pk=abono.pk)
         if a.anulado:
             raise ClienteError("Ese pago ya estaba anulado.")
+        if a.metodo == A_SALDO:
+            raise ClienteError("Eso no es un pago: es lo que pasó a saldo a favor al anular una venta.")
         if a.metodo == MetodoPago.EFECTIVO:  # si su caja ya cerró, sale de la caja abierta de quien anula
             try:
                 devolver_efectivo(a.sesion_caja, a.monto, usuario, f"Anulación del pago {a.numero} de {a.cliente}: {motivo}")

@@ -233,6 +233,9 @@ def nueva_inscripcion(request):
     if request.method == "POST" and f.is_valid():
         d = f.cleaned_data
         try:
+            if d["precio"] not in (None, "") and d["precio"] != d["plan"].precio and not puede(request.user, "ventas.precio"):
+                raise CobranzaError(f"El plan cuesta S/ {d['plan'].precio:.2f}. Un precio especial lo pone quien tiene permiso de "
+                                    "cambiar precios (Administración).")
             cli = resolver_cliente(d["cliente_id"], d["nombre"], d["documento"])
             if cli and d["telefono"] and not cli.telefono:
                 cli.telefono = d["telefono"]
@@ -251,12 +254,14 @@ def editar_inscripcion(request, pk):
     insc = get_object_or_404(Inscripcion.objects.select_related("cliente", "plan"), pk=pk)
     precio_antes = insc.precio
     f = EditarInscripcionForm(request.POST or None, instance=insc)
+    if request.method == "POST" and f.is_valid() and f.cleaned_data["precio"] != precio_antes and not puede(request.user, "ventas.precio"):
+        f.add_error("precio", "Cambiar el precio lo hace quien tiene permiso de cambiar precios (Administración).")
     if request.method == "POST" and f.is_valid():
         insc = f.save(commit=False)
         insc.precio = precio_antes
         insc.save()
         if f.cleaned_data["precio"] != precio_antes:
-            n = cambiar_precio(insc, f.cleaned_data["precio"])
+            n = cambiar_precio(insc, f.cleaned_data["precio"], request.user)
             messages.info(request, f"Precio nuevo: S/ {insc.precio:.2f}" + (f" ({n} cuota{'s' if n != 1 else ''} pendiente{'s' if n != 1 else ''} actualizada{'s' if n != 1 else ''})." if n else "."))
         messages.success(request, "Inscripción guardada.")
         return redirect("cobranzas:cuenta", pk=insc.cliente_id)

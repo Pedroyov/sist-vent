@@ -195,11 +195,12 @@ class SegundoPasoDelNegocioTests(TestCase):
         self.client.post(reverse("logout"))
         self.assertRedirects(self.entrar("caja"), "/caja/", fetch_redirect_response=False)
 
-    def test_sin_correo_entra_con_aviso(self):
+    def test_sin_correo_no_entra(self):
         self.modo("COR")
         User.objects.filter(pk=self.admin.pk).update(email="")
         r = self.entrar()
-        self.assertRedirects(r, "/caja/", fetch_redirect_response=False)
+        self.assertRedirects(r, reverse("login"), fetch_redirect_response=False)  # sin correo no hay a dónde mandar el código
+        self.assertNotIn("_auth_user_id", self.client.session)
         self.assertTrue(Bitacora.objects.filter(accion="ingreso.sin_correo").exists())
 
     def test_app_obligatoria_por_el_negocio(self):

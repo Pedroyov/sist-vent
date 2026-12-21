@@ -354,9 +354,20 @@ class CobroTests(Base):
         resp = self.client.post(reverse("citas:accion", args=[c.pk, "atender"]), {"cobrar": "1"})
         self.assertRedirects(resp, f"{reverse('ventas:pos')}?citas={c.pk}", fetch_redirect_response=False)
         self.assertContains(self.client.get(reverse("citas:por_cobrar")), "Carmen")
-        self.client.post(reverse("citas:cobrada_aparte"), {"ids": str(c.pk)})
+        self.client.post(reverse("citas:cobrada_aparte"), {"ids": str(c.pk)})  # sin motivo: no
+        vendedor = User.objects.create_user("vende", password="x-clave-123")
+        vendedor.groups.add(Group.objects.get(name="Vendedor"))
+        self.client.force_login(vendedor)
+        self.client.post(reverse("citas:cobrada_aparte"), {"ids": str(c.pk), "motivo": "pagó al dueño"})  # vendedor sin supervisor: no
+        c.refresh_from_db()
+        self.assertFalse(c.cobrada)
+        self.client.post(reverse("citas:cobrada_aparte"), {"ids": str(c.pk), "motivo": "pagó al dueño", "sup_usuario": "cajero",
+                                                           "sup_clave": "x-clave-123"})  # el cajero gestiona citas: autoriza
         c.refresh_from_db()
         self.assertTrue(c.cobrada)
+        from core.models import Bitacora
+
+        self.assertTrue(Bitacora.objects.filter(accion="cita.cobrada_aparte", descripcion__contains="pagó al dueño").exists())
         with self.assertRaisesMessage(CitaError, "ya se cobró"):
             reabrir(c, self.cajero)
 

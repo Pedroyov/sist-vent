@@ -47,6 +47,12 @@ def abrir(usuario, monto_inicial, nota="", punto=None):
         raise CajaError("Esa caja está desactivada.")
     try:
         with transaction.atomic():
+            if punto is not None:  # un cajón, un turno abierto a la vez: se bloquea el cajón mientras se revisa
+                PuntoCaja.objects.select_for_update().get(pk=punto.pk)
+                otra = SesionCaja.objects.filter(punto=punto, estado=SesionCaja.Estado.ABIERTA).exclude(usuario=usuario).select_related("usuario").first()
+                if otra:
+                    quien = otra.usuario.get_full_name() or otra.usuario.username
+                    raise CajaError(f"{punto.nombre} la tiene abierta {quien}. Que la cierre primero, o elige otra caja.")
             return SesionCaja.objects.create(usuario=usuario, monto_inicial=monto_inicial, nota_apertura=nota[:200], punto=punto)
     except IntegrityError:
         raise CajaError("Ya tienes una caja abierta.")
@@ -67,6 +73,17 @@ def movimiento(sesion, tipo, monto, concepto, usuario, categoria=MovimientoCaja.
                compra=None, tipo_gasto=None, bien=None):
     with transaction.atomic():
         bloquear_abierta(sesion)
+        if tipo == MovimientoCaja.Tipo.EGRESO and not automatico:  # no sale más efectivo del que debería haber en el cajón
+            hay = calcular(sesion)["esperado"]
+            if monto > hay:
+                from core.models import Ajustes
+                from core.permisos import puede
+
+                if Ajustes.cargar().cierre_ciego and not puede(usuario, "caja.ver"):  # cierre ciego: sin decir cuánto hay
+                    raise CajaError(f"En esta caja no hay S/ {monto:.2f} en efectivo. Si el dinero sale de otro lado, regístralo "
+                                    "como gasto fuera de caja.")
+                raise CajaError(f"En esta caja debería haber S/ {max(hay, CERO):.2f}: no se puede sacar S/ {monto:.2f}. "
+                                "Si el dinero sale de otro lado, regístralo como gasto fuera de caja.")
         m = MovimientoCaja.objects.create(sesion=sesion, tipo=tipo, monto=monto, concepto=concepto[:150], categoria=categoria,
                                           usuario=usuario, automatico=automatico, persona=_persona(categoria, persona),
                                           compra=compra, tipo_gasto=_tipo_gasto(tipo, categoria, tipo_gasto), bien=_bien(categoria, bien))

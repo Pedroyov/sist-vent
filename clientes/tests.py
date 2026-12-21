@@ -46,7 +46,7 @@ class FiadoTests(TestCase):
         return registrar_venta(usuario, [{"variante": self.v.pk, "cantidad": str(cant)}], pagos, **kw)
 
     def test_fiado_limite_y_pagos(self):
-        with self.assertRaisesMessage(VentaInvalida, "elige o escribe el cliente"):
+        with self.assertRaisesMessage(VentaInvalida, "elige al cliente de la lista"):
             self.vender(self.cajero, 1, [{"metodo": "CRE", "monto": "10"}])
         with self.assertRaisesMessage(VentaInvalida, "permiso para vender al fiado"):
             self.vender(self.vendedor, 1, [{"metodo": "CRE", "monto": "10"}], cliente_id=self.maria.pk, puede_fiar=False)
@@ -88,9 +88,10 @@ class FiadoTests(TestCase):
         self.assertEqual(v2.cliente, v.cliente)  # mismo DNI = mismo cliente
         with self.assertRaisesMessage(VentaInvalida, "RUC no es válido"):
             self.vender(self.cajero, 1, [{"metodo": "EFE", "monto": "10"}], cliente_nombre="X", cliente_documento="20100047219")
-        v3 = self.vender(self.cajero, 1, [{"metodo": "CRE", "monto": "10"}], cliente_nombre="Doña Juana")
-        self.assertEqual((v3.cliente.nombre, v3.cliente.tipo_documento), ("Doña Juana", "SD"))
-        self.assertEqual(Cliente.objects.count(), 3)
+        with self.assertRaisesMessage(VentaInvalida, "elige al cliente de la lista"):  # solo un nombre: podría ser otro con el mismo nombre
+            self.vender(self.cajero, 1, [{"metodo": "CRE", "monto": "10"}], cliente_nombre="Doña Juana")
+        v3 = self.vender(self.cajero, 1, [{"metodo": "EFE", "monto": "10"}], cliente_nombre="Doña Juana")  # al contado, sí
+        self.assertEqual((v3.cliente, v3.cliente_nombre), (None, "Doña Juana"))
 
     def test_vistas(self):
         self.vender(self.cajero, 2, [{"metodo": "CRE", "monto": "20"}], cliente_id=self.maria.pk)

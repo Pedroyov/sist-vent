@@ -214,6 +214,9 @@ def registrar_venta(usuario, items, pagos, descuento=0, cliente_nombre="", clien
             except CajaError as e:
                 raise VentaInvalida(str(e))
             cliente = None
+            if credito and modulo_activo() and not cliente_id and not str(cliente_documento or "").strip():
+                # con solo un nombre se podría cargar la deuda a otro cliente que se llama igual
+                raise VentaInvalida("Para fiar, elige al cliente de la lista o escribe su DNI.")
             try:
                 if modulo_activo() and (cliente_id or str(cliente_documento or "").strip() or (credito and cliente_nombre)):
                     cliente = resolver_cliente(cliente_id, cliente_nombre, cliente_documento)
@@ -330,6 +333,7 @@ def anular_venta(venta, usuario, motivo):
         v.anulada_por = usuario
         v.motivo_anulacion = motivo
         v.save(update_fields=["estado", "anulada_en", "anulada_por", "motivo_anulacion"])
+        v.a_saldo = _fiado_pagado_a_saldo(v, usuario)
         from core.bitacora import anotar
 
         anotar("venta.anulada", f"Venta {v.numero_str} por S/ {v.total:.2f} anulada: {motivo}", objeto=v, usuario=usuario,
@@ -338,6 +342,25 @@ def anular_venta(venta, usuario, motivo):
 
         venta_anulada.send(sender=Venta, venta=v, usuario=usuario, motivo=motivo)
     return v
+
+
+def _fiado_pagado_a_saldo(venta, usuario):
+    """Si la venta anulada era al fiado y el cliente ya había pagado parte, lo que pagó de más queda como saldo a favor
+    (visible y usable en su próxima compra). En la cuenta del fiado se anota como «pasó a saldo a favor»."""
+    if not venta.cliente_id or not any(p.metodo == MetodoPago.CREDITO for p in venta.pagos.all()):
+        return CERO
+    from clientes.models import Abono, Cliente, MovimientoSaldo
+    from clientes.saldo import abonar
+    from clientes.servicios import A_SALDO
+
+    cliente = Cliente.objects.select_for_update().get(pk=venta.cliente_id)
+    de_mas = -cliente.saldo
+    if de_mas <= 0:
+        return CERO
+    nota = f"Venta {venta.numero_str} anulada: lo ya pagado pasa a saldo a favor"
+    Abono.objects.create(cliente=cliente, monto=-de_mas, metodo=A_SALDO, usuario=usuario, nota=nota)
+    abonar(cliente, de_mas, MovimientoSaldo.Tipo.DEVOLUCION, usuario, nota, venta=venta)
+    return de_mas
 
 
 def _devolver_efectivo(venta, usuario, motivo):

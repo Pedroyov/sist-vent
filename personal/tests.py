@@ -168,6 +168,7 @@ class PagosTests(Base):
         v.save(update_fields=["atendio_persona"])
         s = SesionCaja.abierta_de(self.cajero)
         C = MovimientoCaja.Categoria
+        movimiento(s, MovimientoCaja.Tipo.INGRESO, D("200"), "Sencillo", self.cajero, C.SENCILLO)  # que haya para el adelanto
         movimiento(s, MovimientoCaja.Tipo.EGRESO, D("200"), "Adelanto", self.cajero, C.PERSONAL, persona=self.ana)
         gasto_fuera_de_caja(D("100"), "Yape", self.jefe, C.PERSONAL, persona=self.ana)
         c = cuentas(self.hoy, self.hoy)

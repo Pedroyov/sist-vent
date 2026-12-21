@@ -32,6 +32,7 @@
           {% empty %}<div class="small text-body-secondary">No hay servicios. Créalos en Productos (tipo Servicio).</div>{% endfor %}
         </div></div>{% endif %}
         <div class="row g-2"><div class="col-6">{{ form.orden|as_crispy_field }}</div><div class="col-6 pt-4">{{ form.activo|as_crispy_field }}</div></div>
+        {% if form.instance.pk and not form.instance.activo %}{{ form.cese|as_crispy_field }}{% endif %}
       </div>
     </div>
   </div>

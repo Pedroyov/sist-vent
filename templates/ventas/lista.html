@@ -19,12 +19,12 @@
 {% if f.caja %}<div class="alert alert-info py-2 small"><i class="bi bi-safe2 me-1"></i>Solo las ventas de la caja {{ f.caja|stringformat:"05d" }}. <a href="{% url 'ventas:lista' %}">Ver todas</a></div>{% endif %}
 {# ---------- Resumen ---------- #}
 <div class="row g-3 mb-3">
-  <div class="col-6 col-lg-3"><div class="small-box text-bg-success mb-0 h-100"><div class="inner"><h3>{{ r.total|soles }}</h3><p class="mb-0">Vendido{% if f.desde == f.hasta %} el {{ f.desde|date:"d/m" }}{% endif %}</p></div><i class="small-box-icon bi bi-cash-stack"></i></div></div>
-  <div class="col-6 col-lg-3"><div class="small-box text-bg-primary mb-0 h-100"><div class="inner"><h3>{{ r.n }}</h3><p class="mb-0">Venta{{ r.n|pluralize }} · promedio {{ r.promedio|soles }}</p></div><i class="small-box-icon bi bi-receipt"></i></div></div>
+  {% if not ciego %}<div class="col-6 col-lg-3"><div class="small-box text-bg-success mb-0 h-100"><div class="inner"><h3>{{ r.total|soles }}</h3><p class="mb-0">Vendido{% if f.desde == f.hasta %} el {{ f.desde|date:"d/m" }}{% endif %}</p></div><i class="small-box-icon bi bi-cash-stack"></i></div></div>{% endif %}
+  <div class="col-6 col-lg-3"><div class="small-box text-bg-primary mb-0 h-100"><div class="inner"><h3>{{ r.n }}</h3><p class="mb-0">Venta{{ r.n|pluralize }}{% if not ciego %} · promedio {{ r.promedio|soles }}{% endif %}</p></div><i class="small-box-icon bi bi-receipt"></i></div></div>
   {% if ver_costos %}
   <div class="col-6 col-lg-3"><div class="small-box text-bg-info mb-0 h-100"><div class="inner"><h3>{{ r.ganancia|soles }}</h3><p class="mb-0">Ganancia aprox.{% if r.sin_costo %} <i class="bi bi-info-circle" title="Algunos productos no tienen costo registrado: la ganancia real es menor."></i>{% endif %}</p></div><i class="small-box-icon bi bi-graph-up-arrow"></i></div></div>
   {% endif %}
-  <div class="col-6 col-lg-3">
+  {% if not ciego %}<div class="col-6 col-lg-3">
     <div class="card h-100 mb-0">
       <ul class="list-group list-group-flush small">
         {% for m in r.metodos %}<li class="list-group-item d-flex py-1"><span>{{ m.metodo }}</span><span class="ms-auto fw-semibold">{{ m.total|soles }}</span></li>
@@ -33,7 +33,7 @@
         {% if r.anuladas %}<li class="list-group-item d-flex py-1 text-danger"><span>Anuladas</span><span class="ms-auto">{{ r.anuladas }}</span></li>{% endif %}
       </ul>
     </div>
-  </div>
+  </div>{% endif %}
 </div>
 
 <div class="card mb-4">

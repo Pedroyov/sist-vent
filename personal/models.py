@@ -39,6 +39,8 @@ class Persona(models.Model):
     cumple_dia = models.PositiveSmallIntegerField(null=True, blank=True)
     cumple_mes = models.PositiveSmallIntegerField(null=True, blank=True)
     activo = models.BooleanField(default=True)
+    cese = models.DateField("trabajó hasta", null=True, blank=True,
+                            help_text="Al desactivarla: su último día. El sueldo se cuenta hasta ese día en Pagos al personal.")
 
     class Meta:
         verbose_name = "persona"

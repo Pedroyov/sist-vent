@@ -567,6 +567,9 @@ def deudores(limite=20):
                  .annotate(u_pago=Subquery(ult_abono), u_fiado=Max("ventas__fecha", filter=fiado), p_fiado=Min("ventas__fecha", filter=fiado))
                  .order_by("-fiado"))
     atrasos = vencidos(deben)
+    from core.models import Ajustes
+
+    general = Ajustes.cargar().limite_fiado
     for cl in deben:
         saldo = c(cl.fiado - cl.abonado)
         ultimo_pago, ultimo_fiado = cl.u_pago, cl.u_fiado
@@ -574,7 +577,7 @@ def deudores(limite=20):
         dias = (hoy - timezone.localtime(desde).date()).days if desde else None
         filas.append({"cliente": cl, "saldo": saldo, "ultimo_pago": ultimo_pago, "ultimo_fiado": ultimo_fiado, "dias": dias,
                       "vencido": atrasos.get(cl.pk, {}).get("monto", CERO), "dias_vencido": atrasos.get(cl.pk, {}).get("dias", 0),
-                      "excede": bool(cl.limite_credito and saldo > cl.limite_credito)})
+                      "excede": bool((cl.limite_credito or general) and saldo > (cl.limite_credito or general))})
     filas.sort(key=lambda f: -f["saldo"])
     from clientes.saldo import total_a_favor
 

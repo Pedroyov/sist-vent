@@ -45,6 +45,9 @@ class ClienteForm(SinPisar, forms.ModelForm):
             from core.models import Ajustes
 
             general = Ajustes.cargar().dias_fiado
+            lim = Ajustes.cargar().limite_fiado
+            self.fields["limite_credito"].help_text = (f"0 = el límite general (S/ {lim:.2f}, en Datos del negocio)." if lim
+                                                       else "0 = sin límite (el general).")
             self.fields["dias_credito"].widget.attrs["placeholder"] = f"{general} (el general)" if general else "Sin plazo (el general)"
 
     def clean_cumpleanos(self):
