@@ -120,12 +120,23 @@ class Cita(TurnoBase):
     cuenta = models.PositiveIntegerField(null=True, blank=True, db_index=True,
                                          help_text="Servicios de un mismo registro, que caja cobra juntos: el número del primero. "
                                                    "Vacío: la cita va sola.")
+    comision_pct = models.DecimalField("comisión (%)", max_digits=5, decimal_places=2, null=True, blank=True,
+                                       help_text="El % de quien atiende al registrar la cita (o al cambiarla de persona).")
 
     class Meta:
         verbose_name = "cita"
         verbose_name_plural = "citas"
         ordering = ["fecha", "inicio", "pk"]
         indexes = [models.Index(fields=["fecha", "profesional"]), models.Index(fields=["telefono"])]
+
+    def save(self, *args, **kwargs):
+        if self.comision_pct is None and self.profesional_id:  # PE-02: el % de ese momento
+            from personal.models import Persona
+
+            self.comision_pct = Persona.objects.filter(pk=self.profesional_id).values_list("comision", flat=True).first()
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = [*kwargs["update_fields"], "comision_pct"]
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.nombre} · {self.servicio_nombre} · {self.fecha:%d/%m} {self.inicio:%H:%M} ({self.profesional})"

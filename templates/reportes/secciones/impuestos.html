@@ -16,6 +16,7 @@
         <span class="ms-auto text-nowrap">{% if f.signo < 0 %}−{% endif %}{{ f.total|soles }} <span class="text-body-secondary">· IGV {% if f.signo < 0 %}−{% endif %}{{ f.igv|soles }}</span></span></li>{% endfor %}
       <li class="list-group-item d-flex flex-wrap gap-2 fw-semibold"><span>Con comprobante</span><span class="ms-auto text-nowrap">{{ igv.total.total|soles }} · IGV {{ igv.total.igv|soles }}</span></li>
       <li class="list-group-item d-flex flex-wrap gap-2 text-body-secondary"><span>Base imponible{% if igv.total.exonerada or igv.total.inafecta %} · exonerada · inafecta{% endif %}</span><span class="ms-auto text-nowrap">{{ igv.total.gravada|soles }}{% if igv.total.exonerada or igv.total.inafecta %} · {{ igv.total.exonerada|soles }} · {{ igv.total.inafecta|soles }}{% endif %}</span></li>
+      {% if igv.total.icbper %}<li class="list-group-item d-flex flex-wrap gap-2 text-body-secondary"><span>Impuesto a las bolsas (ICBPER)</span><span class="ms-auto text-nowrap">{{ igv.total.icbper|soles }}</span></li>{% endif %}
       <li class="list-group-item d-flex flex-wrap gap-2"><span>Notas de venta (sin comprobante) <span class="text-body-secondary">({{ igv.sin_n }})</span></span><span class="ms-auto text-nowrap">{{ igv.sin_comprobante|soles }}</span></li>
     </ul>
   </div></div>

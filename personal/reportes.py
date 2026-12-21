@@ -12,7 +12,7 @@ Junta lo que hace cada persona según los módulos que use el negocio:
 Cada fila es una Persona del Personal; un usuario que no está en el Personal sale con su nombre de usuario (así el
 reporte funciona aunque el negocio nunca registre a su personal).
 """
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import timedelta
 from decimal import Decimal
 
@@ -32,10 +32,11 @@ def _fila(clave, nombre, persona=None, usuario_id=None):
             "adelantos_n": 0, "adelantos": CERO,
             "atendio_n": 0, "atendio": CERO, "propinas": CERO,
             "servicios": 0, "servicios_total": CERO, "clientes": set(), "sin_cita": 0, "no_vino": 0, "minutos": 0,
-            "por_servicio": Counter(), "entregas": 0}
+            "por_servicio": Counter(), "entregas": 0, "_bases": defaultdict(lambda: CERO)}
 
 
 def reporte(desde, hasta, modulos, comisiones=False, atendio=False):
+    from ventas.devoluciones import en_periodo
     from ventas.models import Venta
 
     personas = {p.pk: p for p in Persona.objects.select_related("usuario")}
@@ -53,39 +54,61 @@ def reporte(desde, hasta, modulos, comisiones=False, atendio=False):
             return de_persona(por_usuario[u.pk])
         return filas.setdefault(f"u{u.pk}", _fila(f"u{u.pk}", u.get_full_name() or u.username, usuario_id=u.pk))
 
-    ventas = list(Venta.objects.filter(**dias("fecha", desde, hasta), estado=Venta.Estado.PAGADA)
-                  .select_related("usuario", "atendio", "atendio_persona"))
-    citas_por_venta = {}
-    if "citas" in modulos:
+    # Todo se suma en la base (con un año de ventas, cargarlas una por una tardaba segundos)
+    from django.contrib.auth import get_user_model
+    from django.db.models import Count, Sum
+
+    qs = Venta.objects.filter(**dias("fecha", desde, hasta), estado=Venta.Estado.PAGADA)
+    con_atendio = "mesas" in modulos or atendio
+    grupos = list(qs.values("usuario_id").annotate(n=Count("id"), t=Sum("total")))
+    grupos_at = (list(qs.values("atendio_persona_id", "atendio_id", "comision_pct").annotate(n=Count("id"), t=Sum("total"), p=Sum("propina")))
+                 if con_atendio else [])
+    devs = list(en_periodo(desde, hasta).values("total", "venta__usuario_id", "venta__atendio_id", "venta__atendio_persona_id",
+                                                 "venta__comision_pct"))
+    ids = ({g["usuario_id"] for g in grupos} | {g["atendio_id"] for g in grupos_at} | {d["venta__usuario_id"] for d in devs}
+           | {d["venta__atendio_id"] for d in devs})
+    usuarios = get_user_model().objects.in_bulk([i for i in ids if i])
+
+    def quien_atendio(persona_id, usuario_id):
+        if persona_id and persona_id in personas:
+            return de_persona(personas[persona_id])
+        return de_usuario(usuarios.get(usuario_id))
+
+    for g in grupos:
+        f = de_usuario(usuarios.get(g["usuario_id"]))
+        if f is not None:
+            f["ventas_n"] += g["n"]
+            f["ventas"] += g["t"] or CERO
+    for g in grupos_at:
+        f = quien_atendio(g["atendio_persona_id"], g["atendio_id"])
+        if f is not None:
+            f["atendio_n"] += g["n"]
+            f["atendio"] += g["t"] or CERO
+            f["propinas"] += g["p"] or CERO
+            f["_bases"][g["comision_pct"]] += g["t"] or CERO
+    if con_atendio and "citas" in modulos:  # lo cobrado por citas ya cuenta en «Servicios»: no se suma dos veces
         from citas.models import Cita
 
-        for vid, precio in Cita.objects.filter(venta__in=[v.pk for v in ventas]).values_list("venta_id", "precio"):
+        citas_por_venta = {}
+        for vid, precio in Cita.objects.filter(venta__in=qs).values_list("venta_id", "precio"):
             citas_por_venta[vid] = citas_por_venta.get(vid, CERO) + (precio or CERO)
-    con_atendio = "mesas" in modulos or atendio
-    for v in ventas:
-        f = de_usuario(v.usuario)
-        if f is not None:
-            f["ventas_n"] += 1
-            f["ventas"] += v.total
-        if con_atendio:
-            g = de_persona(v.atendio_persona) if v.atendio_persona_id else de_usuario(v.atendio)
-            if g is not None:
-                g["atendio_n"] += 1
-                g["atendio"] += max(v.total - citas_por_venta.get(v.pk, CERO), CERO)  # los servicios ya cuentan en «Servicios»
-                g["propinas"] += v.propina or CERO
+        for v in qs.filter(pk__in=list(citas_por_venta)).values("pk", "total", "atendio_persona_id", "atendio_id", "comision_pct"):
+            f = quien_atendio(v["atendio_persona_id"], v["atendio_id"])
+            if f is not None:
+                menos = min(citas_por_venta[v["pk"]], v["total"])
+                f["atendio"] -= menos
+                f["_bases"][v["comision_pct"]] -= menos
 
     # Devoluciones del periodo: restan a quien cobró la venta y a quien la atendió
-    from ventas.devoluciones import en_periodo
-
-    for d in en_periodo(desde, hasta).select_related("venta__usuario", "venta__atendio", "venta__atendio_persona"):
-        v = d.venta
-        f = de_usuario(v.usuario)
+    for d in devs:
+        f = de_usuario(usuarios.get(d["venta__usuario_id"]))
         if f is not None:
-            f["ventas"] -= d.total
+            f["ventas"] -= d["total"]
         if con_atendio:
-            g = de_persona(v.atendio_persona) if v.atendio_persona_id else de_usuario(v.atendio)
+            g = quien_atendio(d["venta__atendio_persona_id"], d["venta__atendio_id"])
             if g is not None:
-                g["atendio"] = max(g["atendio"] - d.total, CERO)
+                g["atendio"] = max(g["atendio"] - d["total"], CERO)
+                g["_bases"][d["venta__comision_pct"]] -= d["total"]
 
     # Otros cobros que también entran a la caja de quien cobra
     cobros = []
@@ -121,6 +144,7 @@ def reporte(desde, hasta, modulos, comisiones=False, atendio=False):
             if c.estado == Cita.Estado.ATENDIDA:
                 f["servicios"] += 1
                 f["servicios_total"] += c.precio or CERO
+                f["_bases"][c.comision_pct] += c.precio or CERO
                 f["clientes"].add(c.cliente_id or c.telefono or c.nombre.lower())
                 f["sin_cita"] += c.sin_cita
                 f["minutos"] += c.minutos
@@ -165,7 +189,9 @@ def reporte(desde, hasta, modulos, comisiones=False, atendio=False):
         f.setdefault("ocupacion", None)
         p = f["persona"]
         f["pct_comision"] = p.comision if p else CERO
-        f["comision"] = (f["generado"] * f["pct_comision"] / 100).quantize(Decimal("0.01")) if comisiones else None
+        # PE-02: cada venta y cada cita con el % que tenía quien atendió en ese momento (las anteriores, con el de hoy)
+        f["comision"] = (sum((max(base, CERO) * (f["pct_comision"] if pct is None else pct) for pct, base in f["_bases"].items()), CERO)
+                         / 100).quantize(Decimal("0.01")) if comisiones else None
         if any((f["cobro_n"], f["atendio_n"], f["servicios"], f["no_vino"], f["entregas"])):
             lista.append(f)
     lista.sort(key=lambda f: (-f["generado"], -f["servicios"], -f["cobro"], f["nombre"]))

@@ -51,6 +51,7 @@
     <tr><td>Notas de venta (sin comprobante)</td><td class="r">{{ igv.sin_n }}</td><td colspan="4"></td><td class="r">{{ igv.sin_comprobante|monto }}</td></tr></tbody>
   <tfoot><tr><td colspan="2">Total con comprobante</td><td class="r">{{ igv.total.gravada|monto }}</td><td class="r">{{ igv.total.exonerada|monto }}</td><td class="r">{{ igv.total.inafecta|monto }}</td><td class="r">{{ igv.total.igv|monto }}</td><td class="r">{{ igv.total.total|monto }}</td></tr></tfoot>
 </table>
+{% if igv.total.icbper %}<p class="nota">Impuesto a las bolsas de plástico (ICBPER) incluido en el total: {{ igv.total.icbper|monto }}</p>{% endif %}
 {% endif %}
 
 {% if dd.filas %}<h2>De dónde entró el dinero</h2>{% include "pdf/partials/de_donde.html" %}{% endif %}

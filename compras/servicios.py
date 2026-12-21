@@ -149,9 +149,15 @@ def registrar_compra(usuario, proveedor, items, documento=Compra.Documento.FACTU
         if pago not in ("caja", "fuera"):
             raise CompraError("Indica si se pagó de tu caja, fuera de caja o si queda al crédito.")
     base = igv = CERO
-    if documento == Compra.Documento.FACTURA:
-        base = (total / (1 + _igv_pct() / 100)).quantize(C2)
-        igv = total - base
+    if documento == Compra.Documento.FACTURA:  # solo lo gravado lleva IGV (fruta o verdura exonerada, no)
+        from facturacion.models import Config
+
+        del_negocio = Config.cargar().afectacion
+        gravado = sum((l[4] for l in lineas if (l[0].producto.afectacion_igv(del_negocio) if l[0] is not None else del_negocio) == "G"), CERO)
+        sin_igv = total - gravado
+        base = (gravado / (1 + _igv_pct() / 100)).quantize(C2)
+        igv = gravado - base
+        base += sin_igv
     try:
         with transaction.atomic():
             Proveedor.objects.select_for_update().get(pk=proveedor.pk)  # dos personas con la misma factura a la vez: una espera

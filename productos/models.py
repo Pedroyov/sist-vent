@@ -204,6 +204,11 @@ class Producto(models.Model):
                                 validators=[MinValueValidator(Decimal("0.001"))],
                                 help_text="Cuántas unidades salen de la receta (1 plato, 100 panes). El costo es por unidad.")
     temporada = models.ForeignKey(Temporada, on_delete=models.SET_NULL, null=True, blank=True, related_name="productos")
+    afectacion = models.CharField("IGV", max_length=1, blank=True, default="",
+                                  choices=[("", "Como todo el negocio"), ("G", "Gravado (paga IGV)"), ("E", "Exonerado"), ("I", "Inafecto")],
+                                  help_text="Fruta, verdura y otros del Apéndice I van exonerados. Si dudas, pregúntale a tu contador.")
+    es_bolsa = models.BooleanField("es bolsa de plástico (ICBPER)", default=False,
+                                   help_text="En la boleta, de su precio sale el impuesto a la bolsa (S/ 0.50 por bolsa).")
     codigo_balanza = models.CharField("código en la balanza", max_length=6, blank=True, db_index=True,
                                       help_text="El número (PLU) con que la balanza conoce este producto.")
     ubicaciones = models.ManyToManyField(Seccion, blank=True, related_name="productos", verbose_name="dónde está",
@@ -265,6 +270,10 @@ class Producto(models.Model):
     @property
     def es_servicio(self):
         return self.tipo == self.Tipo.SERVICIO
+
+    def afectacion_igv(self, del_negocio):
+        """G, E o I: la del producto o, si no tiene, la de todo el negocio (Facturación)."""
+        return self.afectacion or del_negocio
 
     @property
     def es_combo(self):

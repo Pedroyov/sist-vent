@@ -771,11 +771,11 @@ def igv(desde, hasta):
     if "facturacion" not in modulos_activos() and not qs.exists():
         return None
     filas = []
-    tot = {k: CERO for k in ("gravada", "exonerada", "inafecta", "igv", "total")}
+    tot = {k: CERO for k in ("gravada", "exonerada", "inafecta", "igv", "icbper", "total")}
     for tipo, nombre, signo in ((Comprobante.Tipo.BOLETA, "Boletas", 1), (Comprobante.Tipo.FACTURA, "Facturas", 1),
                                 (Comprobante.Tipo.NOTA_CREDITO, "Notas de crédito", -1)):
         r = qs.filter(tipo=tipo).aggregate(n=Count("id"), gravada=S("gravada"), exonerada=S("exonerada"), inafecta=S("inafecta"),
-                                           igv=S("igv"), total=S("total"))
+                                           igv=S("igv"), icbper=S("icbper"), total=S("total"))
         if not r["n"]:
             continue
         fila = {"nombre": nombre, "n": r["n"], "signo": signo}

@@ -1,3 +1,5 @@
+import contextvars
+import copy
 from decimal import Decimal
 
 from django.conf import settings
@@ -7,6 +9,8 @@ from django.db import models
 from .cifrado import CampoCifrado
 
 from .utils import TamanoMaximo
+
+_AJUSTES = contextvars.ContextVar("ajustes_del_pedido", default=None)  # ver Ajustes.cargar
 
 
 class Rubro(models.TextChoices):
@@ -162,8 +166,21 @@ class Ajustes(models.Model):
 
     @classmethod
     def cargar(cls):
+        """La fila única. Dentro de una página se lee una sola vez (core.middleware.AjustesPorPedido); cada llamada recibe
+        su propia copia, así un formulario a medio validar no cambia lo que ven las demás partes de la página."""
+        guardados = _AJUSTES.get()
+        if guardados is not None and "a" in guardados:
+            return copy.deepcopy(guardados["a"])
         obj, _ = cls.objects.get_or_create(pk=1)
+        if guardados is not None:
+            guardados["a"] = copy.deepcopy(obj)
         return obj
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        guardados = _AJUSTES.get()
+        if guardados is not None:
+            guardados.pop("a", None)  # lo que se lea después en la misma página ya trae el cambio
 
     @property
     def metodos_aceptados(self):

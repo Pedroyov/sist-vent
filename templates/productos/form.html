@@ -33,6 +33,7 @@
             {% if form.codigo %}<div class="col-md-6">{{ form.codigo|as_crispy_field }}</div>{% endif %}
             {% if form.temporada %}<div class="col-md-6">{{ form.temporada|as_crispy_field }}</div>{% endif %}
             {% if form.codigo_balanza %}<div class="col-md-6 solo-producto">{{ form.codigo_balanza|as_crispy_field }}</div>{% endif %}
+            {% if form.afectacion %}<div class="col-md-6">{{ form.afectacion|as_crispy_field }}</div>{% endif %}
           </div>
           <div class="row">
             <div class="col-6 col-md-4">{{ form.precio|as_crispy_field }}</div>
@@ -82,6 +83,7 @@
           {{ form.descripcion|as_crispy_field }}
           {{ form.activo|as_crispy_field }}
           {% if form.es_insumo %}{{ form.es_insumo|as_crispy_field }}{% endif %}
+          {% if form.es_bolsa %}<div class="solo-producto">{{ form.es_bolsa|as_crispy_field }}</div>{% endif %}
           {% if NEGOCIO.carta %}{{ form.en_carta|as_crispy_field }}{% endif %}
         </div>
       </div>

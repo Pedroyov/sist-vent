@@ -11,9 +11,17 @@ class ConfigForm(forms.ModelForm):
     class Meta:
         model = Config
         fields = ["proveedor", "ruta", "token", "igv", "afectacion", "por_defecto", "serie_boleta", "serie_factura", "serie_nc_boleta",
-                  "serie_nc_factura", "credito_activo", "credito_dias", "anticipos"]
+                  "serie_nc_factura", "credito_activo", "credito_dias", "anticipos", "tasa_reducida", "icbper"]
         widgets = {"token": forms.PasswordInput(render_value=True, attrs={"autocomplete": "new-password"}),
                    "proveedor": forms.RadioSelect, "por_defecto": forms.RadioSelect}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["icbper"].required = False  # si no llega, se queda el de siempre
+
+    def clean_icbper(self):
+        v = self.cleaned_data.get("icbper")
+        return self.instance.icbper if v is None else v
 
     def _serie(self, campo, letra):
         v = self.cleaned_data[campo].strip().upper()

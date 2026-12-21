@@ -549,8 +549,21 @@ Los defectos medios y bajos de la misma revisión:
 - **Facturación:** no se emite comprobante de una venta con devoluciones; `emitir_venta` bloquea la venta y vuelve a mirar si ya tiene comprobante. DNI de menos de 8 dígitos o de 10 → error (antes salía como carné de extranjería). La nota de crédito parcial usa la afectación del comprobante original. `enviar_seguro` reenvía como mucho 2 atrasados después de un envío con respuesta (el resto, la tarea programada).
 - **Reservas:** `Config.desde/hasta` (`reservas/0006`, 12:00–22:00) limita las horas de `pedir_en_linea`; `guardar` es atómico y bloquea las mesas antes de revisar choques.
 - **Otros:** pedidos a caja numerados con `Correlativo` del día y `cancelar` con bloqueo; `ventas.servicios._dec` con tope de S/ 9 999 999; Boletas por hacer pide `ventas.ver`; `citas.con_paquete` atómico (doble clic no gasta dos sesiones); `impresion.views.enviar` revisa que quien manda la impresión tenga el permiso de esa pantalla (`permisos` de `permiso_requerido`) y acepta 30 por minuto; abonos solo con los métodos que el negocio acepta; Reportes muestra las propinas bajo los métodos; Personal no ofrece superusuarios para vincular; importar sin `productos.costos` ignora la columna costo.
-- Quedan para otro lote: PE-02 (guardar el % de comisión en cada venta) y CO-04 (leer los ajustes una vez por pedido).
+- PE-02 y CO-04 se hicieron en el lote 14.
 - Pruebas: `ventas/tests_lote13.py`.
+
+## Velocidad, comisión guardada e IGV por producto (lote 14, 21/12)
+
+Medido con una base de un año de una tienda (1 500 productos, 2 000 clientes, ~55 000 ventas) en PostgreSQL: las pantallas del día a día abren en 0.03–0.3 s y registrar una venta tarda ~20 ms; el número de consultas no crece con los datos.
+
+- **Reporte Personal** (`personal.reportes.reporte`): suma en la base (`values().annotate()` por quien cobró y por quién atendió + % de comisión) en vez de cargar cada venta: de 5.4 s a 0.3 s con un año. También lo usan Pagos al personal y Mi agenda.
+- **Ajustes una vez por página** (CO-04): `core.middleware.AjustesPorPedido` abre un `ContextVar`; `Ajustes.cargar` lee la fila una vez y entrega una copia (`deepcopy`) en cada llamada; `Ajustes.save` la descarta. Fuera de una página (comandos, pruebas) no se guarda. 25–40 % menos consultas en cada página.
+- **Comisión de ese día** (PE-02): `Venta.comision_pct` (`ventas/0016`, se llena en `Venta.save` al crear o al cambiar quién atendió) y `Cita.comision_pct` (`citas/0011`, en `Cita.save`; al cambiar la cita de persona se vuelve a tomar). El reporte usa ese % por venta y por cita; las anteriores, sin %, usan el de hoy.
+- **IGV por producto:** `Producto.afectacion` ("" = como todo el negocio, G, E, I; `productos/0026`) y `Producto.afectacion_igv()`. `facturacion.servicios._linea` arma cada línea con su afectación; `_totales(detalle)` suma gravada, exonerada e inafecta por línea. La nota de crédito parcial respeta la afectación con que salió cada línea. Compras con factura: IGV solo de las líneas gravadas.
+- **Bolsas (ICBPER):** `Producto.es_bolsa`, `Config.icbper` (S/ 0.50) y `Comprobante.icbper` (`facturacion/0007`). Del importe de la línea sale primero bolsas × ICBPER; una bolsa a S/ 0 (regalada o cortesía) no deja emitir el comprobante (`lineas`); Nubefact recibe `impuesto_bolsas` por ítem y `total_impuestos_bolsas` (**probar en Nubefact demo antes del piloto**).
+- **Restaurantes y hoteles MYPE:** `Config.tasa_reducida` y `Config.igv_de_ventas(fecha)` (`TASA_REDUCIDA`: 10.5 % en 2025–2026, 15 % en 2027; luego `igv`). Boletas, facturas y anticipos usan esa tasa; las compras, `igv`.
+- **Sin cambio:** Finanzas sigue en ~1.2 s (360 consultas); guardar los meses cerrados podría mostrar cifras viejas si se anula algo antiguo, así que se dejó así. «Días y horas» solo era lento en SQLite (agrupar por hora); en PostgreSQL tarda 0.3 s.
+- Pruebas: `ventas/tests_lote14.py`.
 
 ## Historial
 

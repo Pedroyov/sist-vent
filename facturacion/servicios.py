@@ -173,26 +173,46 @@ def revisar_antes(sol, credito=False):
 
 # --- Armado ------------------------------------------------------------------------------
 
-def lineas(venta, config):
-    """Las líneas con su IGV. El descuento de la venta se reparte entre las líneas; las cortesías (S/ 0) no van."""
-    items = [i for i in venta.items.select_related("variante__producto").order_by("id") if i.subtotal > 0]
+def _linea(descripcion, codigo, unidad, cantidad, t, afectacion, pct, bolsas=0, icbper=Decimal("0")):
+    """Una línea del comprobante por un importe `t` (con todo incluido). Si son bolsas de plástico, del importe sale primero el
+    ICBPER (bolsas × S/ 0.50) y del resto, el IGV."""
+    tasa = pct / Decimal("100") if afectacion == Config.Afectacion.GRAVADO else Decimal("0")
+    impuesto_bolsas = min(_r(icbper * bolsas), t) if bolsas else Decimal("0")
+    neto = t - impuesto_bolsas
+    precio = (neto / cantidad).quantize(Decimal("0.0000000001"))
+    sub = _r(neto / (1 + tasa))
+    linea = {"descripcion": descripcion[:250], "codigo": codigo, "unidad": unidad, "cantidad": f"{cantidad.normalize():f}",
+             "precio_unitario": f"{precio:f}", "valor_unitario": f"{(precio / (1 + tasa)).quantize(Decimal('0.0000000001')):f}",
+             "subtotal": f"{sub:.2f}", "igv": f"{neto - sub:.2f}", "total": f"{t:.2f}", "afectacion": afectacion}
+    if impuesto_bolsas:
+        linea.update({"bolsas": int(bolsas), "icbper": f"{impuesto_bolsas:.2f}"})
+    return linea
+
+
+def _linea_de_item(i, t, cantidad, config, pct):
+    p = i.variante.producto
+    unidad = "ZZ" if p.es_servicio else UNIDADES.get(p.unidad, "NIU")
+    return _linea(i.descripcion, i.variante.codigo or "", unidad, cantidad, t, p.afectacion_igv(config.afectacion), pct,
+                  bolsas=cantidad if p.es_bolsa else 0, icbper=config.icbper)
+
+
+def lineas(venta, config, pct=None):
+    """Las líneas con su IGV (cada producto con su afectación: gravado, exonerado o inafecto). El descuento de la venta se
+    reparte entre las líneas; las cortesías (S/ 0) no van."""
+    todos = list(venta.items.select_related("variante__producto").order_by("id"))
+    if any(i.variante.producto.es_bolsa and i.subtotal <= 0 for i in todos):  # regalada, el ICBPER se debe igual
+        raise ComprobanteError(f"La bolsa de plástico paga S/ {config.icbper:.2f} de impuesto aunque la regales: cóbrala o quítala de la venta.")
+    items = [i for i in todos if i.subtotal > 0]
     if not items:
         raise ComprobanteError("La venta no tiene nada que facturar (todo fue cortesía).")
+    pct = config.igv_de_ventas(timezone.localdate(venta.fecha)) if pct is None else pct
     total = _r(venta.total)
     suma = sum((i.subtotal for i in items), Decimal("0"))
-    tasa = config.igv / Decimal("100") if config.afectacion == Config.Afectacion.GRAVADO else Decimal("0")
     out, acumulado = [], Decimal("0")
     for n, i in enumerate(items):
         t = total - acumulado if n == len(items) - 1 else _r(i.subtotal * total / suma)
         acumulado += t
-        cantidad = i.cantidad.normalize()
-        precio = (t / i.cantidad).quantize(Decimal("0.0000000001"))
-        sub = _r(t / (1 + tasa))
-        unidad = "ZZ" if i.variante.producto.es_servicio else UNIDADES.get(i.variante.producto.unidad, "NIU")
-        out.append({"descripcion": i.descripcion[:250], "codigo": i.variante.codigo or "", "unidad": unidad,
-                    "cantidad": f"{cantidad:f}", "precio_unitario": f"{precio:f}",
-                    "valor_unitario": f"{(precio / (1 + tasa)).quantize(Decimal('0.0000000001')):f}",
-                    "subtotal": f"{sub:.2f}", "igv": f"{t - sub:.2f}", "total": f"{t:.2f}", "afectacion": config.afectacion})
+        out.append(_linea_de_item(i, t, i.cantidad, config, pct))
     return out
 
 
@@ -211,14 +231,14 @@ def _numerar(codigo):
     return s.ultimo
 
 
-def _totales(detalle, afectacion):
-    """Totales del comprobante. Las líneas de anticipo (adelantos ya facturados) restan."""
+def _totales(detalle):
+    """Totales del comprobante, cada línea en su columna (gravada, exonerada o inafecta). Las líneas de anticipo (adelantos ya
+    facturados) restan."""
     signo = lambda i: -1 if i.get("anticipo") else 1  # noqa: E731
-    base = sum((signo(i) * Decimal(i["subtotal"]) for i in detalle), Decimal("0"))
-    igv = sum((signo(i) * Decimal(i["igv"]) for i in detalle), Decimal("0"))
-    total = sum((signo(i) * Decimal(i["total"]) for i in detalle), Decimal("0"))
-    return {"gravada": base if afectacion == "G" else Decimal("0"), "exonerada": base if afectacion == "E" else Decimal("0"),
-            "inafecta": base if afectacion == "I" else Decimal("0"), "igv": igv, "total": total}
+    suma = lambda campo, afectacion=None: sum((signo(i) * Decimal(i.get(campo) or "0") for i in detalle  # noqa: E731
+                                               if afectacion is None or i["afectacion"] == afectacion), Decimal("0"))
+    return {"gravada": suma("subtotal", "G"), "exonerada": suma("subtotal", "E"), "inafecta": suma("subtotal", "I"),
+            "igv": suma("igv"), "icbper": suma("icbper"), "total": suma("total")}
 
 
 def crear(venta, sol, usuario):
@@ -240,7 +260,8 @@ def crear(venta, sol, usuario):
         raise ComprobanteError(f"Para una boleta de más de S/ {LIMITE_BOLETA_SIN_DNI:.0f} se necesita el DNI del cliente.")
     if sol["tipo"] == "B" and tipo_doc != "-" and not sol["nombre"]:
         raise ComprobanteError("Escribe el nombre del cliente junto con su documento.")
-    detalle = lineas(venta, config)
+    pct = config.igv_de_ventas(timezone.localdate(venta.fecha))
+    detalle = lineas(venta, config, pct)
     anticipos = _anticipos_de(venta, sol["tipo"])
     if anticipos:
         detalle += anticipos  # se descuentan: el comprobante de la entrega es por lo que falta
@@ -253,18 +274,13 @@ def crear(venta, sol, usuario):
     return Comprobante.objects.create(**credito,
         venta=venta, tipo=Comprobante.Tipo.FACTURA if sol["tipo"] == "F" else Comprobante.Tipo.BOLETA, serie=serie,
         numero=_numerar(serie), fecha=timezone.localdate(venta.fecha), cliente_tipo_doc=tipo_doc, cliente_doc=sol["doc"],
-        cliente_nombre=sol["nombre"], cliente_direccion=sol["direccion"], igv_pct=config.igv, detalle=detalle,
-        proveedor=config.proveedor, usuario=usuario, **_totales(detalle, config.afectacion))
+        cliente_nombre=sol["nombre"], cliente_direccion=sol["direccion"], igv_pct=pct, detalle=detalle,
+        proveedor=config.proveedor, usuario=usuario, **_totales(detalle))
 
 
-def _linea_anticipo(monto, config, descripcion):
+def _linea_anticipo(monto, config, descripcion, pct):
     """Una línea por el monto adelantado (servicio, cantidad 1), con su IGV según la afectación del negocio."""
-    tasa = config.igv / Decimal("100") if config.afectacion == Config.Afectacion.GRAVADO else Decimal("0")
-    t = _r(monto)
-    sub = _r(t / (1 + tasa))
-    return {"descripcion": descripcion[:250], "codigo": "", "unidad": "ZZ", "cantidad": "1", "precio_unitario": f"{t:.2f}",
-            "valor_unitario": f"{sub:.2f}", "subtotal": f"{sub:.2f}", "igv": f"{t - sub:.2f}", "total": f"{t:.2f}",
-            "afectacion": config.afectacion}
+    return _linea(descripcion, "", "ZZ", Decimal("1"), _r(monto), config.afectacion, pct)
 
 
 def vigente(c):
@@ -287,7 +303,7 @@ def _anticipos_de(venta, tipo):
             if c.tipo != (Comprobante.Tipo.FACTURA if tipo == "F" else Comprobante.Tipo.BOLETA):
                 raise ComprobanteError(f"El adelanto se dio con {c.get_tipo_display().lower()} ({c.numero_str}): la entrega va con el mismo "
                                        "tipo de comprobante.")
-            linea = _linea_anticipo(a.monto, config, f"Anticipo {c.numero_str}")
+            linea = _linea_anticipo(a.monto, config, f"Anticipo {c.numero_str}", c.igv_pct)
             linea.update({"anticipo": True, "anticipo_serie": c.serie, "anticipo_numero": c.numero})
             out.append(linea)
     return out
@@ -304,13 +320,14 @@ def crear_anticipo(adelanto, sol, usuario):
     if sol["tipo"] == "B" and _r(adelanto.monto) > LIMITE_BOLETA_SIN_DNI and tipo_doc == "-":
         raise ComprobanteError(f"Para una boleta de más de S/ {LIMITE_BOLETA_SIN_DNI:.0f} se necesita el DNI del cliente.")
     e = adelanto.encargo
-    detalle = [_linea_anticipo(adelanto.monto, config, f"Anticipo de {e.get_tipo_display().lower()} {e.numero_str}")]
+    pct = config.igv_de_ventas(timezone.localdate(adelanto.fecha))
+    detalle = [_linea_anticipo(adelanto.monto, config, f"Anticipo de {e.get_tipo_display().lower()} {e.numero_str}", pct)]
     serie = serie_para(adelanto, "serie_factura" if sol["tipo"] == "F" else "serie_boleta", config)
     return Comprobante.objects.create(
         adelanto=adelanto, tipo=Comprobante.Tipo.FACTURA if sol["tipo"] == "F" else Comprobante.Tipo.BOLETA, serie=serie,
         numero=_numerar(serie), fecha=timezone.localdate(adelanto.fecha), cliente_tipo_doc=tipo_doc, cliente_doc=sol["doc"],
-        cliente_nombre=sol["nombre"], cliente_direccion=sol["direccion"], igv_pct=config.igv, detalle=detalle,
-        proveedor=config.proveedor, usuario=usuario, **_totales(detalle, config.afectacion))
+        cliente_nombre=sol["nombre"], cliente_direccion=sol["direccion"], igv_pct=pct, detalle=detalle,
+        proveedor=config.proveedor, usuario=usuario, **_totales(detalle))
 
 
 def anular_anticipo(adelanto, usuario, motivo):
@@ -328,27 +345,25 @@ def nota_credito_parcial(original, lineas_devueltas, motivo, usuario):
     `lineas_devueltas` = [(VentaItem, cantidad, importe)]; el importe ya trae su parte del descuento."""
     config = Config.cargar()
     serie = serie_para(original.origen, "serie_nc_factura" if original.tipo == Comprobante.Tipo.FACTURA else "serie_nc_boleta", config)
-    afectacion = next((x.get("afectacion") for x in original.detalle or [] if not x.get("anticipo")), None) or config.afectacion
-    tasa = original.igv_pct / Decimal("100") if afectacion == Config.Afectacion.GRAVADO else Decimal("0")  # la del comprobante que corrige
+    # cada línea con la afectación con que salió en el comprobante (si el producto cambió después, manda el comprobante)
+    antes = {(x.get("codigo"), x.get("descripcion")): x.get("afectacion") for x in original.detalle or [] if not x.get("anticipo")}
     detalle = []
     for i, cantidad, importe in lineas_devueltas:
         if importe <= 0:
             continue
-        t = _r(importe)
-        precio = (t / cantidad).quantize(Decimal("0.0000000001"))
-        sub = _r(t / (1 + tasa))
-        unidad = "ZZ" if i.variante.producto.es_servicio else UNIDADES.get(i.variante.producto.unidad, "NIU")
-        detalle.append({"descripcion": i.descripcion[:250], "codigo": i.variante.codigo or "", "unidad": unidad,
-                        "cantidad": f"{cantidad.normalize():f}", "precio_unitario": f"{precio:f}",
-                        "valor_unitario": f"{(precio / (1 + tasa)).quantize(Decimal('0.0000000001')):f}",
-                        "subtotal": f"{sub:.2f}", "igv": f"{t - sub:.2f}", "total": f"{t:.2f}", "afectacion": afectacion})
+        linea = _linea_de_item(i, _r(importe), cantidad, config, original.igv_pct)  # la tasa del comprobante que corrige
+        if antes.get((linea["codigo"], linea["descripcion"])) not in (None, linea["afectacion"]):
+            p = i.variante.producto
+            linea = _linea(i.descripcion, linea["codigo"], linea["unidad"], cantidad, _r(importe), antes[(linea["codigo"], linea["descripcion"])],
+                           original.igv_pct, bolsas=cantidad if p.es_bolsa else 0, icbper=config.icbper)
+        detalle.append(linea)
     if not detalle:
         return None
     campos = {k: getattr(original, k) for k in ("cliente_tipo_doc", "cliente_doc", "cliente_nombre", "cliente_direccion", "igv_pct")}
     return Comprobante.objects.create(venta=original.venta, tipo=Comprobante.Tipo.NOTA_CREDITO, serie=serie, numero=_numerar(serie),
                                       fecha=timezone.localdate(), modifica=original, motivo=(motivo or "Devolución por ítem")[:200],
                                       tipo_nota=7, detalle=detalle, proveedor=config.proveedor, usuario=usuario,
-                                      **campos, **_totales(detalle, afectacion))
+                                      **campos, **_totales(detalle))
 
 
 def plan_cuotas(monto, primera, n=1, cada_dias=30):
@@ -363,7 +378,7 @@ def nota_credito(original, motivo, usuario):
     config = Config.cargar()
     serie = serie_para(original.origen, "serie_nc_factura" if original.tipo == Comprobante.Tipo.FACTURA else "serie_nc_boleta", config)
     campos = {k: getattr(original, k) for k in ("cliente_tipo_doc", "cliente_doc", "cliente_nombre", "cliente_direccion", "igv_pct",
-                                                "gravada", "exonerada", "inafecta", "igv", "total", "detalle")}
+                                                "gravada", "exonerada", "inafecta", "igv", "icbper", "total", "detalle")}
     return Comprobante.objects.create(venta=original.venta, adelanto=original.adelanto, tipo=Comprobante.Tipo.NOTA_CREDITO, serie=serie,
                                       numero=_numerar(serie), fecha=timezone.localdate(), modifica=original,
                                       motivo=(motivo or "Anulación de la operación")[:200],

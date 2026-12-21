@@ -19,3 +19,19 @@ class ModoDemoMiddleware:
             messages.warning(request, "El admin de Django está desactivado en la demostración.")
             return redirect("/")
         return self.get_response(request)
+
+
+class AjustesPorPedido:
+    """Los Ajustes se leen una vez por página y no 15 (Ajustes.cargar). Fuera de una página (comandos, pruebas) no se guardan."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from .models import _AJUSTES
+
+        token = _AJUSTES.set({})
+        try:
+            return self.get_response(request)
+        finally:
+            _AJUSTES.reset(token)

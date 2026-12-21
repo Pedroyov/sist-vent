@@ -42,6 +42,12 @@ class Config(models.Model):
     credito_dias = models.PositiveSmallIntegerField("plazo habitual (días)", default=30,
                                                     validators=[MinValueValidator(1), MaxValueValidator(365)],
                                                     help_text="Se propone al cobrar; se puede cambiar en cada factura.")
+    tasa_reducida = models.BooleanField("restaurante u hotel MYPE (tasa reducida)", default=False,
+                                        help_text="Ley 31556: 10.5 % en 2026 (8 % de IGV + 2.5 % de IPM) y 15 % en 2027 (12 % + 3 %). "
+                                                  "El sistema pone la tasa de cada año. Confírmalo con tu contador.")
+    icbper = models.DecimalField("impuesto por bolsa de plástico (S/)", max_digits=5, decimal_places=2, default=Decimal("0.50"),
+                                 validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("5"))],
+                                 help_text="ICBPER. Es S/ 0.50 desde 2023.")
 
     class Meta:
         verbose_name = "configuración de facturación"
@@ -50,6 +56,22 @@ class Config(models.Model):
     def cargar(cls):
         obj, _ = cls.objects.get_or_create(pk=1)
         return obj
+
+    # Ley 31556 modificada por la Ley 32219 (IGV) y la Ley 32387 (IPM): lo que se cobra en total, por año
+    TASA_REDUCIDA = {2025: Decimal("10.5"), 2026: Decimal("10.5"), 2027: Decimal("15")}
+
+    def igv_de_ventas(self, fecha):
+        """La tasa de las boletas y facturas de ese día: la del negocio o, para restaurantes y hoteles MYPE, la del año.
+        Las compras siempre usan `igv` (el proveedor cobra la tasa general)."""
+        if self.tasa_reducida:
+            return self.TASA_REDUCIDA.get(fecha.year, self.igv)
+        return self.igv
+
+    @property
+    def igv_hoy(self):
+        from django.utils import timezone
+
+        return self.igv_de_ventas(timezone.localdate())
 
     @property
     def lista(self):
@@ -95,6 +117,7 @@ class Comprobante(models.Model):
     exonerada = models.DecimalField(max_digits=12, decimal_places=2, default=CERO)
     inafecta = models.DecimalField(max_digits=12, decimal_places=2, default=CERO)
     igv = models.DecimalField(max_digits=12, decimal_places=2, default=CERO)
+    icbper = models.DecimalField("ICBPER", max_digits=12, decimal_places=2, default=CERO)
     total = models.DecimalField(max_digits=12, decimal_places=2)
     detalle = models.JSONField(default=list, help_text="Líneas tal como se enviaron.")
     forma_pago = models.CharField("forma de pago", max_length=3, default="CON", choices=[("CON", "Contado"), ("CRE", "Crédito")])

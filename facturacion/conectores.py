@@ -108,9 +108,12 @@ class Nubefact:
                        "cantidad": i["cantidad"], "valor_unitario": i["valor_unitario"], "precio_unitario": i["precio_unitario"],
                        "descuento": "", "subtotal": i["subtotal"], "tipo_de_igv": self.IGV[i["afectacion"]], "igv": i["igv"],
                        "total": i["total"], "anticipo_regularizacion": bool(i.get("anticipo")),
+                       **({"impuesto_bolsas": i["icbper"]} if i.get("icbper") else {}),
                        **({"anticipo_documento_serie": i["anticipo_serie"], "anticipo_documento_numero": i["anticipo_numero"]}
                           if i.get("anticipo") else {})} for i in c.detalle],
         }
+        if c.icbper:  # impuesto a las bolsas de plástico, aparte del IGV
+            d["total_impuestos_bolsas"] = f"{c.icbper:.2f}"
         anticipo = sum((float(i["total"]) for i in c.detalle if i.get("anticipo")), 0.0)
         if anticipo:  # SUNAT: la venta final descuenta los anticipos ya facturados
             d["total_anticipo"] = f"{anticipo:.2f}"

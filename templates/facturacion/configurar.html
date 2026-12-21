@@ -20,7 +20,10 @@
       </div></div>
     <div class="card mb-3"><div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-percent me-1"></i> Impuesto</h3></div>
       <div class="card-body"><div class="row"><div class="col-sm-4">{{ form.igv|as_crispy_field }}</div><div class="col-sm-8">{{ form.afectacion|as_crispy_field }}</div></div>
-        <p class="small text-body-secondary mb-0">Los precios de los productos ya incluyen el IGV: el sistema lo separa en cada comprobante.</p></div></div>
+        {{ form.tasa_reducida|as_crispy_field }}
+        {% if form.instance.tasa_reducida %}<p class="small mb-2">Tasa que sale hoy en tus boletas y facturas: <strong>{{ form.instance.igv_hoy|floatformat:"-1" }} %</strong>.</p>{% endif %}
+        <div class="row"><div class="col-sm-6">{{ form.icbper|as_crispy_field }}</div></div>
+        <p class="small text-body-secondary mb-0">Los precios de los productos ya incluyen el IGV: el sistema lo separa en cada comprobante. Lo exonerado o inafecto se marca en cada producto.</p></div></div>
   </div>
   <div class="col-lg-6">
     <div class="card mb-3"><div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-123 me-1"></i> Series</h3></div>

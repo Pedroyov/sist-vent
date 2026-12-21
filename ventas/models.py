@@ -85,6 +85,8 @@ class Venta(models.Model):
     comprobante_aparte_en = models.DateTimeField(null=True, blank=True)
     comprobante_aparte_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                                                related_name="+", verbose_name="lo hizo")
+    comision_pct = models.DecimalField("comisión (%) de quien atendió", max_digits=5, decimal_places=2, null=True, blank=True,
+                                       help_text="El % que tenía al vender: si luego cambia, las ventas pasadas no se recalculan.")
 
     class Meta:
         verbose_name = "venta"
@@ -93,6 +95,24 @@ class Venta(models.Model):
 
     def __str__(self):
         return f"Venta {self.numero_str}"
+
+    def save(self, *args, **kwargs):
+        """Guarda el % de comisión de quien atendió al crear la venta o al cambiar quién atendió (PE-02)."""
+        campos = kwargs.get("update_fields")
+        if (campos is None and self.pk is None) or (campos is not None and {"atendio", "atendio_persona"} & set(campos)):
+            self.comision_pct = self._pct_de_quien_atendio()
+            if campos is not None:
+                kwargs["update_fields"] = [*campos, "comision_pct"]
+        super().save(*args, **kwargs)
+
+    def _pct_de_quien_atendio(self):
+        from personal.models import Persona
+
+        if self.atendio_persona_id:
+            return Persona.objects.filter(pk=self.atendio_persona_id).values_list("comision", flat=True).first()
+        if self.atendio_id:
+            return Persona.objects.filter(usuario_id=self.atendio_id).values_list("comision", flat=True).first()
+        return None
 
     @property
     def numero_str(self):

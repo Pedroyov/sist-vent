@@ -43,7 +43,8 @@
   {% if cp.gravada %}<tr><td>Op. gravada</td><td class="r">{{ cp.gravada }}</td></tr>{% endif %}
   {% if cp.exonerada %}<tr><td>Op. exonerada</td><td class="r">{{ cp.exonerada }}</td></tr>{% endif %}
   {% if cp.inafecta %}<tr><td>Op. inafecta</td><td class="r">{{ cp.inafecta }}</td></tr>{% endif %}
-  <tr><td>IGV {{ cp.igv_pct|floatformat:0 }}%</td><td class="r">{{ cp.igv }}</td></tr>
+  <tr><td>IGV {{ cp.igv_pct|floatformat:"-1" }}%</td><td class="r">{{ cp.igv }}</td></tr>
+  {% if cp.icbper %}<tr><td>ICBPER (bolsas)</td><td class="r">{{ cp.icbper }}</td></tr>{% endif %}
   {% endif %}
   <tr class="grande"><td>TOTAL S/</td><td class="r">{{ v.total }}</td></tr>
   {% if v.propina %}<tr><td>Propina</td><td class="r">{{ v.propina }}</td></tr>{% endif %}

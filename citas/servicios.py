@@ -201,6 +201,8 @@ def agendar(usuario, cita=None, *, profesional, fecha, inicio, duracion, servici
     c = cita or Cita(creada_por=usuario)
     if not nueva:
         c.cambiada_por, c.cambiada_en = usuario, timezone.now()
+    if c.profesional_id != profesional.pk:
+        c.comision_pct = None  # otra persona: su % (Cita.save)
     c.fecha, c.inicio, c.fin, c.profesional = fecha, a_hora(ini), a_hora(fin), profesional
     c.servicio = servicio
     c.servicio_nombre = servicio.nombre_completo[:120] if servicio is not None else (c.servicio_nombre if not nueva else "")

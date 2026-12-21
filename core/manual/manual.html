@@ -4459,7 +4459,8 @@ o <strong>Nubefact</strong></td>
 </tr>
 <tr>
 <td>IGV y afectación</td>
-<td>18 % gravado normalmente; confirmar con el contador</td>
+<td>18 % gravado normalmente; confirmar con el contador. Restaurantes
+MYPE, bolsas y productos exonerados: 13.10</td>
 </tr>
 <tr>
 <td>Series</td>
@@ -4535,6 +4536,53 @@ listo. Adjunta ahí el PDF de la boleta o factura.</li>
 hacer». Marcar y deshacer quedan en la Bitácora. La lista también se
 baja en Excel. Si la venta se anula, sale de la lista. La ve quien puede
 ver las ventas (Cajero y Administración).</p>
+</section>
+<section id="s-13-10" class="level2">
+<h2>13.10 IGV por producto, bolsas y restaurantes</h2>
+<p><strong>Productos exonerados o inafectos.</strong> Con Facturación
+activa, cada producto tiene el campo <strong>IGV</strong>: <em>Como todo
+el negocio</em> (lo normal), <em>Gravado</em>, <em>Exonerado</em> o
+<em>Inafecto</em>. La fruta, la verdura, las menestras y otros productos
+del Apéndice I de la Ley del IGV van <strong>exonerados</strong>. Si en
+una misma boleta van productos gravados y exonerados, cada línea sale
+con lo suyo: el IGV se calcula solo sobre lo gravado. Lo mismo pasa en
+las notas de crédito, en las compras con factura y en el reporte de IGV
+(14.4). Si dudas de cuál va, pregúntale a tu contador.</p>
+<figure>
+<img src="/static/manual/capturas/227_producto_igv.jpg" width="760" height="869" loading="lazy"
+alt="El campo IGV en el producto: aquí, unas lentejas exoneradas." />
+<figcaption aria-hidden="true">El campo IGV en el producto: aquí, unas
+lentejas exoneradas.</figcaption>
+</figure>
+<p><strong>Bolsas de plástico (ICBPER).</strong> Marca <strong>Es bolsa
+de plástico</strong> en el producto bolsa. Su precio es lo que cobras
+por cada bolsa, con todo incluido. En la boleta, de ese precio sale
+primero el impuesto a la bolsa (S/ 0.50 por bolsa) y del resto, el IGV.
+Por ejemplo, si cobras S/ 0.60 por bolsa, S/ 0.50 son ICBPER. El ticket
+muestra la línea «ICBPER (bolsas)» y el reporte de IGV lo suma
+aparte.</p>
+<p>La bolsa de plástico paga el impuesto <strong>aunque la
+regales</strong>: si en una boleta o factura la pones a S/ 0 (o como
+cortesía), el sistema no deja emitirla y te pide cobrarla o quitarla de
+la venta. Lo que sí se puede regalar sin impuesto: las bolsas de papel o
+de tela, y las bolsitas para alimentos a granel, carnes o comida húmeda
+(no lleves esas como «bolsa de plástico»). Un negocio del Nuevo RUS no
+cobra este impuesto: no marques sus bolsas. Ante la duda, pregúntale a
+tu contador.</p>
+<p><strong>Restaurantes y hoteles MYPE.</strong> En
+<strong>Configuración → Facturación → Impuesto</strong>, marca
+<strong>Restaurante u hotel MYPE (tasa reducida)</strong>. El sistema
+pone solo la tasa de cada año: <strong>10.5 %</strong> en 2026 (8 % de
+IGV + 2.5 % de IPM) y <strong>15 %</strong> desde el 1 de enero de 2027
+(12 % + 3 %). Desde 2028 vuelve a la general. Debajo de la casilla se ve
+la tasa que sale hoy. Las compras siguen con la tasa general, porque el
+proveedor cobra 18 %.</p>
+<figure>
+<img src="/static/manual/capturas/228_facturacion_impuesto.jpg" width="487" height="547" loading="lazy"
+alt="Impuesto: la tasa general, la tasa reducida de restaurantes y el impuesto por bolsa." />
+<figcaption aria-hidden="true">Impuesto: la tasa general, la tasa
+reducida de restaurantes y el impuesto por bolsa.</figcaption>
+</figure>
 </section>
 </section>
 <section id="s-14" class="level1">
@@ -4765,7 +4813,9 @@ caja”</td>
 </tr>
 <tr>
 <td>Comisión</td>
-<td>Su % sobre lo que generó</td>
+<td>Su % sobre lo que generó. Cada venta y cada cita guarda el % que
+tenía la persona ese día: si se lo cambias, lo pasado no se
+recalcula</td>
 <td>Función “Comisiones” encendida</td>
 </tr>
 </tbody>
@@ -4939,9 +4989,10 @@ sigue vendiendo al mismo ritmo.</p>
 <li><strong>IGV del periodo</strong> (con boletas o facturas): cuánto se
 vendió con <strong>boleta</strong> y con <strong>factura</strong>, el
 IGV de cada una, el total con comprobante, la <strong>base
-imponible</strong> y aparte lo vendido con <strong>nota de
-venta</strong> (sin comprobante). Las notas de crédito se restan. Es una
-guía para conversar con el contador: la declaración la hace él con sus
+imponible</strong> (gravada, exonerada e inafecta), el impuesto a las
+bolsas si hay, y aparte lo vendido con <strong>nota de venta</strong>
+(sin comprobante). Las notas de crédito se restan. Es una guía para
+conversar con el contador: la declaración la hace él con sus
 registros.</li>
 <li><strong>Adelantos por entregar</strong> (con Pedidos u Órdenes de
 servicio): el dinero que los clientes ya dejaron por pedidos que aún no
