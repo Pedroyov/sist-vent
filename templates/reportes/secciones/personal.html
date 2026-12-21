@@ -16,7 +16,7 @@
       {% if v.entregas %}<th class="text-end">Entregas</th>{% endif %}
       {% if v.atendio or v.servicios %}<th class="text-end{% if not v.comisiones %} pe-3{% endif %}">Generó</th>{% endif %}{% if v.comisiones %}<th class="text-end pe-3">Comisión</th>{% endif %}</tr></thead>
     <tbody>{% for f in a.filas %}<tr>
-      <td class="ps-3 text-nowrap"><span class="agenda-punto" style="background: {{ f.color }}"></span>{{ f.nombre }}<div class="hbarra mt-1" style="max-width: 160px"><div style="width: {{ f.pct|stringformat:'.1f' }}%"></div></div></td>
+      <td class="ps-3 text-nowrap"><span class="agenda-punto" style="background: {{ f.color }}"></span>{% if P.ventas_ver and f.usuario_id and f.ventas_n %}<a href="{% url 'ventas:lista' %}?usuario={{ f.usuario_id }}&desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}" class="text-body">{{ f.nombre }}</a>{% else %}{{ f.nombre }}{% endif %}<div class="hbarra mt-1" style="max-width: 160px"><div style="width: {{ f.pct|stringformat:'.1f' }}%"></div></div></td>
       <td class="text-end text-nowrap">{% if f.cobro_n %}{{ f.cobro|soles }}
         <div class="small text-body-secondary">{% if f.ventas_n %}{{ f.ventas_n }} venta{{ f.ventas_n|pluralize }}{% if f.promedio %} · prom. {{ f.promedio|soles }}{% endif %}{% endif %}
           {% if f.cuotas_n %}<div>{{ f.cuotas_n }} cuota{{ f.cuotas_n|pluralize }} · {{ f.cuotas|soles }}</div>{% endif %}

@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from core.utils import dias, enlace_whatsapp as _enlace_wa
 
 from django.db import transaction
-from django.db.models import DecimalField, ExpressionWrapper, F, Max, Q, Sum
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Max, Q, Sum
 from django.utils import timezone
 
 from .models import CERO, Asistencia, Config, Congelamiento, Cuota, Inscripcion, Pago, PagoCuota, Plan
@@ -701,3 +701,15 @@ def usar_sesion(insc, usuario, nota="", hoy=None):
     if not (e["puede"] or e["hoy_entro"]):
         raise CobranzaError(f"{insc.quien}: {e['titulo'].lower()}.")
     return Asistencia.objects.create(inscripcion=insc, usuario=usuario, nota=" ".join(str(nota or "").split())[:200])
+
+
+def cobrado(desde, hasta):
+    """Lo cobrado en cuotas (pagos no anulados) en el periodo: el ingreso de academias y gimnasios. No es una venta, pero
+    los reportes lo suman como ingreso (reportes.servicios.resumen). {"total", "n", "metodos": {método: {"total", "n"}}}."""
+    t = {"total": CERO, "n": 0, "metodos": {}}
+    for r in (Pago.objects.filter(anulado=False, **dias("fecha", desde, hasta)).values("metodo")
+              .annotate(s=Sum("monto"), n=Count("id"))):
+        t["metodos"][r["metodo"]] = {"total": r["s"] or CERO, "n": r["n"]}
+        t["total"] += r["s"] or CERO
+        t["n"] += r["n"]
+    return t

@@ -12,20 +12,12 @@
 </style>{% endblock %}
 
 {% block content %}
-{% if fin %}
-<a href="{% url 'reportes:seccion' 'finanzas' %}" class="card mb-3 text-decoration-none text-body no-print">
-  <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
-    <i class="bi bi-graph-up-arrow fs-4 text-primary"></i>
-    <span><span class="small text-body-secondary d-block">Capital del negocio hoy</span><strong class="fs-5">{{ fin.valor.valor|soles }}</strong></span>
-    {% with a=fin.avisos %}{% if a %}<span class="small ms-sm-3 flex-grow-1 {% if a.0.0 == 'danger' %}text-danger{% else %}text-warning-emphasis{% endif %}">
-      <i class="bi bi-exclamation-triangle me-1"></i>{{ a.0.1 }}{% if a|length > 1 %} <span class="badge text-bg-light border">+{{ a|length|add:"-1" }}</span>{% endif %}</span>
-    {% else %}<span class="small text-success ms-sm-3 flex-grow-1"><i class="bi bi-check-circle me-1"></i>Todo en orden por ahora</span>{% endif %}{% endwith %}
-    <span class="small text-primary text-nowrap">Finanzas <i class="bi bi-chevron-right"></i></span>
-  </div>
-</a>
-{% endif %}
+{% if ver_costos %}<div hx-get="{% url 'reportes:capital' %}" hx-trigger="load" hx-swap="outerHTML" class="no-print">
+  <div class="card mb-3"><div class="card-body py-2 small text-body-secondary"><span class="spinner-border spinner-border-sm me-2"></span>Calculando el capital del negocio…</div></div>
+</div>{% endif %}
 {% include "reportes/partials/periodo.html" %}
 {% include "reportes/partials/kpis.html" %}
+{% include "reportes/partials/meta.html" %}
 
 <div class="row row-cols-2 row-cols-md-2 row-cols-xl-3 g-2 g-md-3 mb-3" id="lista-reportes">
   {% for k, t, i, desc in secciones %}

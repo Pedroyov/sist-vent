@@ -246,10 +246,15 @@ AYUDA = {
     # --- Reportes ---
     "reportes:inicio": ("Reportes", "Lo principal del periodo y la lista de reportes: toca uno para abrirlo.", [
         "Elige el periodo arriba: cada reporte lo usa.",
+        "Toca lo vendido o el número de ventas para ver esas ventas una por una.",
+        "Ponte una meta del mes: te dice cuánto te falta vender por día.",
         "Excel y PDF de esta página traen todo el periodo junto."], "14"),
     "reportes:seccion": ("Reporte", "Un reporte del periodo. Arriba cambias el periodo o saltas a otro reporte.", [
         "Su Excel trae solo lo de este reporte; la impresora lo imprime o guarda como PDF.",
+        "Toca un día, una categoría, un cliente o una persona para ver sus ventas.",
         "Finanzas no usa el periodo: muestra los últimos 12 meses y las próximas 4 semanas."], "14"),
+    "reportes:meta": ("Meta del mes", "Cuánto quieres vender este mes. Si no pones otra, sigue la misma los meses siguientes.", [
+        "Cuenta ventas y cuotas cobradas, menos devoluciones."], "14"),
     "reportes:dinero": ("Dinero del día", "Día por día: lo que entró, lo que salió y dónde quedó el dinero.", [
         "Efectivo y cada medio electrónico, gastos y retiros.",
         "Baja en Excel o imprime."], "14.2"),

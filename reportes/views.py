@@ -38,7 +38,7 @@ SECCIONES = [
     ("personal", "Personal", "bi-person-vcard", "Quién cobró, vendió o atendió, comisiones y pagos"),
     ("mesas", "Mesas y delivery", "bi-grid-3x3-gap", "Por mesa, platos quitados y repartidores"),
     ("inventario", "Inventario", "bi-box-seam", "Lo que vale el stock y las salidas"),
-    ("clientes", "Clientes y deudas", "bi-journal-text", "Quién debe, cuánto y desde cuándo, y quién no volvió"),
+    ("clientes", "Clientes y deudas", "bi-journal-text", "Mejores clientes, nuevos y los que volvieron, y quién debe y desde cuándo"),
     ("control", "Control", "bi-shield-check", "Diferencias de caja, anuladas, cortesías y bancos"),
     ("impuestos", "IGV y adelantos", "bi-receipt-cutoff", "IGV del periodo y adelantos de pedidos por entregar"),
 ]
@@ -70,7 +70,7 @@ def _visibles(request, d):
     ver = {"finanzas": d["ver_costos"], "comparacion": True, "tiempo": True, "personal": True, "control": True,
            "productos": d["con_productos"], "inventario": d["con_productos"], "ganancia": d["con_caja"] or d["ver_costos"],
            "compras": modulo_activo(u, "compras") or Compra.objects.filter(fecha__gte=d["desde"], fecha__lte=d["hasta"]).exists(),
-           "mesas": d["con_mesas"] or d["con_delivery"], "clientes": d["con_clientes"],
+           "mesas": d["con_mesas"] or d["con_delivery"], "clientes": d["con_clientes"] or d["con_cobranzas"],
            "impuestos": any(modulo_activo(u, m) for m in ("facturacion", "pedidos", "ordenes"))}
     return [x for x in SECCIONES if ver[x[0]]]
 
@@ -89,6 +89,7 @@ def _datos(request, solo=None):
         "con_mesas": modulo_activo(request.user, "mesas"), "con_clientes": modulo_activo(request.user, "clientes"),
         "con_productos": modulo_activo(request.user, "productos"), "con_delivery": modulo_activo(request.user, "delivery"),
         "con_citas": modulo_activo(request.user, "citas"), "con_caja": modulo_activo(request.user, "caja"),
+        "con_cobranzas": modulo_activo(request.user, "cobranzas"),
     }
     fin = hasta
     if atajo == "mes":  # «Este mes» llega hasta hoy: la proyección es al último día del mes
@@ -109,7 +110,8 @@ def _datos(request, solo=None):
         if modulo_activo(request.user, "cobranzas") and Ajustes.cargar().usa_ingreso:
             d["ingresos_hora"] = s.ingresos_por_hora(desde, hasta)
     if quiere("productos") and d["con_productos"]:
-        d["productos"], d["categorias"] = s.productos(desde, hasta), s.categorias(desde, hasta)
+        d["productos"] = s.productos(desde, hasta)
+        d["categorias"] = s.categorias(desde, hasta, d["productos"])
         d["sin_ventas"], d["opciones"] = s.sin_ventas(desde, hasta), s.opciones(desde, hasta)
         d["opciones_ingreso"] = sum((f["ingreso"] for f in d["opciones"]), s.CERO)
         d["top"] = d["productos"][:20]
@@ -138,6 +140,7 @@ def _datos(request, solo=None):
 
             d["compras"] = por_proveedor(desde, hasta)
             d["compras"]["registro"] = registro(desde, hasta)
+            d["ant_pagar"] = s.antiguedad_pagar()
     if quiere("personal"):
         from core.models import Ajustes
         from personal.reportes import de_negocio
@@ -153,6 +156,11 @@ def _datos(request, solo=None):
         d["inventario"] = s.inventario(desde, hasta)
     if quiere("clientes") and d["con_clientes"]:
         d["deudores"] = s.deudores()
+        d["cli"] = s.clientes_periodo(desde, hasta)
+    if quiere("clientes") and d["con_cobranzas"]:
+        d["cuotas_vencidas"] = s.cuotas_vencidas()
+    if quiere("clientes") and (d["con_clientes"] or d["con_cobranzas"]):
+        d["ant_cobrar"] = s.antiguedad_cobrar()
     if quiere("control"):
         from django.db.models import F
 
@@ -188,17 +196,26 @@ def inicio(request):
         from core.documentos import documento
         from ventas.conciliacion import de_donde
 
-        d = _datos(request)
+        d = _datos(request, solo=set(CLAVES) - {"finanzas"})  # la hoja A4 no trae Finanzas: no se calcula
         d["dd"] = de_donde(d["desde"], d["hasta"])
         d["etiqueta_comparar"] = dict(s.COMPARAR).get(d["comparar"], "")
         return documento(request, "reportes/periodo_a4.html", d, f"Reporte {d['desde']:%d-%m-%Y} al {d['hasta']:%d-%m-%Y}")
     d = _datos(request, solo=set())
     d["secciones"], d["query"] = _visibles(request, d), _query(request)
-    if d["ver_costos"]:  # arriba: cuánto vale el negocio y lo más urgente (sin gráficas: están en Finanzas)
-        from . import finanzas
+    from .metas import avance
 
-        d["fin"] = finanzas.todo()
+    d["meta"] = avance()
     return render(request, "reportes/inicio.html", d)
+
+
+@permiso_requerido("productos.costos")
+def capital(request):
+    """Arriba de Reportes: cuánto vale el negocio y lo más urgente. Llega aparte (HTMX) para que la página no espere."""
+    from . import finanzas
+
+    if not puede(request.user, "reportes.ver"):
+        raise Http404
+    return render(request, "reportes/partials/capital.html", {"fin": finanzas.todo(n=5)})  # los avisos miran 5 meses
 
 
 @permiso_requerido("reportes.ver")
@@ -266,7 +283,10 @@ def _excel(d, solo=None):
 
 def _hoja_resumen(d, hoja):
     r = d["r"]
-    filas = [["Periodo", f"{d['desde']:%d/%m/%Y} al {d['hasta']:%d/%m/%Y}"], ["Total vendido", r["total"]], ["Ventas", r["n"]],
+    filas = [["Periodo", f"{d['desde']:%d/%m/%Y} al {d['hasta']:%d/%m/%Y}"], ["Total vendido" if not r["cuotas"] else "Ingresos (ventas + cuotas)", r["total"]]]
+    if r["cuotas"]:
+        filas += [["Vendido", r["ventas"]], ["Cuotas cobradas", r["cuotas"]]]
+    filas += [["Ventas" if not r["cuotas"] else "Operaciones", r["n"]],
              ["Ticket promedio", r["promedio"]], ["Promedio por día", r["por_dia"]], ["Descuentos", r["descuentos"]],
              ["Propinas", r["propinas"]], ["Anuladas (cantidad)", r["anuladas"]], ["Anuladas (monto)", r["anuladas_monto"]],
              [f"Comparado con ({r['anterior']['desde']:%d/%m/%Y} al {r['anterior']['hasta']:%d/%m/%Y})", r["anterior"]["total"]],
@@ -305,7 +325,7 @@ def _hojas(d, hoja, quiere):
         _hojas_mesas(d, hoja)
     if quiere("inventario") and d.get("inventario"):
         _hojas_inventario(d, hoja)
-    if quiere("clientes") and d.get("deudores"):
+    if quiere("clientes") and (d.get("deudores") or d.get("cuotas_vencidas") or d.get("cli")):
         _hojas_clientes(d, hoja)
     if quiere("control"):
         _hojas_control(d, hoja)
@@ -315,10 +335,10 @@ def _hojas(d, hoja, quiere):
 
 def _hojas_finanzas(d, hoja):
     f = d["fin"]
-    hoja("Resumen por mes", ["Mes", "Vendido", "Mismo mes año pasado", "Costo de los productos vendidos", "Gastos fijos", "Gastos variables", "Ganancia",
-                       "Margen %", "Retiros", "Entradas", "Salidas"],
-         [[m["etiqueta"], m["vendido"], m["anio_pasado"], m["costo"], m["fijos"], m["variables"], m["ganancia"], m["margen"], m["retiros"],
-           m["entro"], m["salio"]] for m in f["res"]["filas"]])
+    hoja("Resumen por mes", ["Mes", "Ingresos" if f.get("con_cuotas") else "Vendido", "Mismo mes año pasado", "Meta", "Cumplimiento %",
+                             "Costo de los productos vendidos", "Gastos fijos", "Gastos variables", "Ganancia", "Margen %", "Retiros", "Entradas", "Salidas"],
+         [[m["etiqueta"], m["vendido"], m["anio_pasado"], m["meta"] or "", m["cumplimiento"] if m["cumplimiento"] is not None else "",
+           m["costo"], m["fijos"], m["variables"], m["ganancia"], m["margen"], m["retiros"], m["entro"], m["salio"]] for m in f["res"]["filas"]])
     hoja("Próximas 4 semanas", ["Semana", "Ventas", "Cobros", "Ingresos", "Proveedores", "Compras al contado", "Gastos", "Pagos", "Saldo"],
          [[x["etiqueta"], x["ventas"], x["cobros"], x["entra"], x["proveedores"], x["compras"], x["gastos"], x["sale"], x["acumulado"]]
           for x in f["prox"]["semanas"]])
@@ -408,6 +428,8 @@ def _hojas_personal(d, hoja):
 
 def _hojas_compras(d, hoja):
     co = d["compras"]
+    if d.get("ant_pagar") and d["ant_pagar"]["total"]:
+        _hoja_antiguedad(hoja, "Antigüedad por pagar", "Proveedor", d["ant_pagar"])
     hoja("Compras por proveedor", ["Proveedor", "RUC", "Compras", "Total", "Se le debe hoy"],
          [[f["proveedor"].nombre, f["proveedor"].ruc, f["n"], f["total"], f["deuda"]] for f in co["filas"]])
     hoja("Registro de compras", ["Fecha", "Documento", "Serie", "Número", "RUC/DNI", "Proveedor", "Valor sin IGV", "IGV", "Total",
@@ -423,7 +445,8 @@ def _hojas_gastos(d, hoja):
     g = d["gastos"]
     filas = []
     if d["ver_costos"]:
-        filas += [["Vendido", "", "", d["r"]["total"]], ["− Costo de los productos vendidos", "Con sus insumos", "", g["costo_vendido"]]]
+        filas += [["Vendido", "", "", d["r"]["ventas"]]] + ([["+ Cuotas cobradas", "", "", d["r"]["cuotas"]]] if d["r"]["cuotas"] else [])
+        filas += [["− Costo de los productos vendidos", "Con sus insumos", "", g["costo_vendido"]]]
     filas += [[f["etiqueta"], f["clase_txt"], f["n"], f["total"]] for f in g["filas"]]
     filas += [[], ["Gastos fijos", "", "", g["fijos"]], ["Gastos variables", "", "", g["variables"]]]
     if g["sin_tipo"]:
@@ -463,10 +486,30 @@ def _hojas_inventario(d, hoja):
               for t in inv["tomas"]])
 
 
+def _hoja_antiguedad(hoja, titulo, quien, a):
+    from .servicios import TRAMOS
+
+    hoja(titulo, [quien] + [t[0] for t in TRAMOS] + ["Total"],
+         [[f["nombre"], *f["montos"], f["total"]] for f in a["filas"]] + [["Total", *[t["total"] for t in a["tramos"]], a["total"]]])
+
+
 def _hojas_clientes(d, hoja):
-    hoja("Deudores", ["Cliente", "Documento", "Debe", "Vencido", "Días de atraso", "Días sin pagar", "Celular"],
-         [[f["cliente"].nombre, f["cliente"].documento, f["saldo"], f["vencido"], f["dias_vencido"] or "", f["dias"], f["cliente"].telefono]
-          for f in d["deudores"]["filas"]])
+    if d.get("cli"):
+        cl = d["cli"]
+        hoja("Clientes del periodo", ["Cliente", "Documento", "Compró S/", "Veces", "Promedio", "Última vez", "Nuevo"],
+             [[f["cliente"].nombre, f["cliente"].documento, f["total"], f["n"], f["promedio"], timezone.localtime(f["ultima"]).strftime("%d/%m/%Y"),
+               "Sí" if f["nuevo"] else ""] for f in cl["filas"]]
+             + [[], ["Clientes nuevos", "", cl["nuevos"]["total"], cl["nuevos"]["n"]], ["Clientes que volvieron", "", cl["recurrentes"]["total"], cl["recurrentes"]["n"]],
+                ["Ventas sin cliente", "", cl["sin_cliente"]["total"], cl["sin_cliente"]["n"]]])
+    if d.get("ant_cobrar") and d["ant_cobrar"]["total"]:
+        _hoja_antiguedad(hoja, "Antigüedad por cobrar", "Cliente", d["ant_cobrar"])
+    if d.get("deudores"):
+        hoja("Deudores", ["Cliente", "Documento", "Debe", "Vencido", "Días de atraso", "Días sin pagar", "Celular"],
+             [[f["cliente"].nombre, f["cliente"].documento, f["saldo"], f["vencido"], f["dias_vencido"] or "", f["dias"], f["cliente"].telefono]
+              for f in d["deudores"]["filas"]])
+    if d.get("cuotas_vencidas"):
+        hoja("Cuotas vencidas", ["Cliente", "Documento", "Debe", "Cuotas", "Días de atraso", "Celular"],
+             [[f["nombre"], f["documento"], f["debe"], f["cuotas"], f["dias"], f["telefono"]] for f in d["cuotas_vencidas"]["filas"]])
 
 
 def _hojas_control(d, hoja):
@@ -561,3 +604,33 @@ def dinero(request):
     query.pop("excel", None)
     return render(request, "reportes/dinero.html", {**d, "dd": dd, "desde": desde, "hasta": hasta, "atajo": atajo, "atajos": s.ATAJOS,
                                                     "query": query, "con_caja": modulo_activo(request.user, "caja"), "a4": True})
+
+
+@permiso_requerido("reportes.ver")
+def meta(request):
+    """La meta de ventas del mes en curso (sigue para los meses siguientes hasta que se cambie)."""
+    from decimal import Decimal
+
+    from django import forms
+    from django.contrib import messages
+    from django.shortcuts import redirect
+    from django.urls import reverse
+
+    from . import metas
+
+    hoy = timezone.localdate()
+
+    class MetaForm(forms.Form):
+        monto = forms.DecimalField(label=f"¿Cuánto quieres vender en {metas.MESES[hoy.month - 1]}?", min_value=Decimal("1"),
+                                   max_digits=12, decimal_places=2,
+                                   help_text="Ventas y cuotas cobradas del mes. Sigue igual los meses siguientes hasta que la cambies.",
+                                   widget=forms.NumberInput(attrs={"step": "1", "inputmode": "decimal", "autofocus": True}))
+
+    actual = metas.meta_de(hoy.year, hoy.month)
+    form = MetaForm(request.POST or None, initial={"monto": actual})
+    if request.method == "POST" and form.is_valid():
+        metas.poner(hoy.year, hoy.month, form.cleaned_data["monto"], request.user)
+        messages.success(request, "Meta guardada.")
+        return redirect("reportes:inicio")
+    return render(request, "core/form.html", {"form": form, "titulo": "Meta de ventas", "subtitulo": f"{metas.MESES[hoy.month - 1]} {hoy.year}",
+                                              "cancelar": reverse("reportes:inicio"), "breadcrumb": [("Reportes", reverse("reportes:inicio"))]})

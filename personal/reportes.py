@@ -25,8 +25,9 @@ from .models import Persona
 CERO = Decimal("0")
 
 
-def _fila(clave, nombre, persona=None):
+def _fila(clave, nombre, persona=None, usuario_id=None):
     return {"clave": clave, "nombre": nombre, "persona": persona, "color": persona.color if persona else "#adb5bd",
+            "usuario_id": persona.usuario_id if persona else usuario_id,
             "cobro_n": 0, "cobro": CERO, "ventas_n": 0, "ventas": CERO, "cuotas_n": 0, "cuotas": CERO, "deudas_n": 0, "deudas": CERO,
             "adelantos_n": 0, "adelantos": CERO,
             "atendio_n": 0, "atendio": CERO, "propinas": CERO,
@@ -50,7 +51,7 @@ def reporte(desde, hasta, modulos, comisiones=False, atendio=False):
             return None
         if u.pk in por_usuario:
             return de_persona(por_usuario[u.pk])
-        return filas.setdefault(f"u{u.pk}", _fila(f"u{u.pk}", u.get_full_name() or u.username))
+        return filas.setdefault(f"u{u.pk}", _fila(f"u{u.pk}", u.get_full_name() or u.username, usuario_id=u.pk))
 
     ventas = list(Venta.objects.filter(**dias("fecha", desde, hasta), estado=Venta.Estado.PAGADA)
                   .select_related("usuario", "atendio", "atendio_persona"))

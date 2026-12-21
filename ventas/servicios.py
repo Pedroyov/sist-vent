@@ -361,15 +361,16 @@ def resumen(ventas):
     metodos = (Pago.objects.filter(venta__in=pagadas).values("metodo").annotate(total=Sum("monto"), n=Count("venta", distinct=True))
                .order_by("-total"))
     nombres = dict(MetodoPago.choices)
-    costo = CERO
-    for i in VentaItem.objects.filter(venta__in=pagadas, costo_unitario__isnull=False).values("cantidad", "costo_unitario"):
-        costo += i["cantidad"] * i["costo_unitario"]
+    from django.db.models import DecimalField, ExpressionWrapper, F
+
+    costo = VentaItem.objects.filter(venta__in=pagadas, costo_unitario__isnull=False).aggregate(
+        c=Sum(ExpressionWrapper(F("cantidad") * F("costo_unitario"), output_field=DecimalField(max_digits=16, decimal_places=4))))["c"] or CERO
     sin_costo = VentaItem.objects.filter(venta__in=pagadas, costo_unitario__isnull=True).exists()
     total = dinero(Decimal(total))
     return {
         "total": total, "n": n, "promedio": dinero(total / n) if n else CERO, "descuentos": t["descuentos"] or CERO,
         "metodos": [{"metodo": nombres.get(m["metodo"], m["metodo"]), "codigo": m["metodo"], "total": dinero(Decimal(m["total"])), "n": m["n"]} for m in metodos],
-        "ganancia": total - dinero(costo), "sin_costo": sin_costo,
+        "ganancia": total - dinero(Decimal(costo)), "sin_costo": sin_costo,
         "propinas": dinero(Decimal(t["propinas"] or 0)),
         "anuladas": ventas.filter(estado=Venta.Estado.ANULADA).count(),
     }

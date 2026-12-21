@@ -1,12 +1,43 @@
 {% load sis %}
+{% if cli %}
+<div class="row g-2 mb-3">
+  <div class="col-4"><div class="card mb-0 h-100"><div class="card-body py-2"><div class="small text-body-secondary">Clientes nuevos</div><div class="fs-4 fw-bold">{{ cli.nuevos.n }}</div><div class="small">{{ cli.nuevos.total|soles }}</div></div></div></div>
+  <div class="col-4"><div class="card mb-0 h-100"><div class="card-body py-2"><div class="small text-body-secondary">Volvieron</div><div class="fs-4 fw-bold">{{ cli.recurrentes.n }}</div><div class="small">{{ cli.recurrentes.total|soles }}</div></div></div></div>
+  <div class="col-4"><div class="card mb-0 h-100"><div class="card-body py-2"><div class="small text-body-secondary">Sin cliente</div><div class="fs-4 fw-bold">{{ cli.sin_cliente.n }}</div><div class="small">{{ cli.sin_cliente.total|soles }}</div></div></div></div>
+</div>
 <div class="card mb-3">
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-trophy me-1"></i> Mejores clientes</h3></div>
+  {% if cli.top %}<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th class="ps-3">Cliente</th><th class="text-end">Compró</th><th class="text-end">Veces</th><th class="text-end pe-3 d-none d-sm-table-cell">Última vez</th></tr></thead>
+    <tbody>{% for f in cli.top %}<tr><td class="ps-3">{% if P.ventas_ver %}<a href="{% url 'ventas:lista' %}?cliente={{ f.cliente.pk }}&desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}" class="text-body">{{ f.cliente.nombre }}</a>{% else %}{{ f.cliente.nombre }}{% endif %}{% if f.nuevo %} <span class="badge text-bg-success">nuevo</span>{% endif %}
+      <div class="hbarra mt-1" style="max-width: 260px"><div style="width: {{ f.pct|stringformat:'.1f' }}%"></div></div></td>
+      <td class="text-end fw-semibold text-nowrap">{{ f.total|soles }}</td><td class="text-end">{{ f.n }}</td><td class="text-end pe-3 small d-none d-sm-table-cell">{{ f.ultima|date:"d/m/Y" }}</td></tr>{% endfor %}</tbody></table></div>
+  {% if cli.n > cli.top|length %}<div class="card-footer small text-body-secondary">Y {{ cli.n|add:"-20" }} más: el Excel los trae a todos.</div>{% endif %}
+  {% else %}<div class="card-body small text-body-secondary">En este periodo no hay ventas con cliente.</div>{% endif %}
+</div>
+{% endif %}
+{% if ant_cobrar and ant_cobrar.total %}{% include "reportes/partials/antiguedad.html" with a=ant_cobrar titulo="Antigüedad de lo que te deben" quien="cliente" nota="Fiado: días desde que se fió. Cuotas: días desde que vencieron." %}{% endif %}
+{% if deudores %}<div class="card mb-3">
   <div class="card-header d-flex align-items-center flex-wrap gap-2"><h3 class="card-title mb-0"><i class="bi bi-journal-text me-1"></i> Deudores (fiado)</h3>
     <span class="ms-auto small">Por cobrar: <strong>{{ deudores.total|soles }}</strong> · {{ deudores.n }} cliente{{ deudores.n|pluralize }}{% if deudores.vencido %} · <span class="text-danger fw-semibold">vencido {{ deudores.vencido|soles }}</span>{% endif %}{% if deudores.antiguos %} · <span class="text-danger">{{ deudores.antiguos }} sin pagar hace más de 30 días</span>{% endif %}{% if deudores.a_favor %} · saldo a favor de clientes {{ deudores.a_favor|soles }}{% endif %}</span></div>
-  {% if deudores.filas %}
+  {% if deudores.top %}
   <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th class="ps-3">Cliente</th><th class="text-end">Debe</th><th class="text-end">Último pago</th><th class="text-end pe-3">Días sin pagar</th></tr></thead>
-    <tbody>{% for f in deudores.filas %}<tr><td class="ps-3"><a href="{% url 'clientes:detalle' f.cliente.pk %}">{{ f.cliente.nombre }}</a>{% if f.excede %} <span class="badge text-bg-danger">pasó su límite</span>{% endif %}{% if f.vencido %} <span class="badge text-bg-danger">vencido {{ f.vencido|soles }} · {{ f.dias_vencido }} día{{ f.dias_vencido|pluralize }}</span>{% endif %}</td>
+    <tbody>{% for f in deudores.top %}<tr><td class="ps-3"><a href="{% url 'clientes:detalle' f.cliente.pk %}">{{ f.cliente.nombre }}</a>{% if f.excede %} <span class="badge text-bg-danger">pasó su límite</span>{% endif %}{% if f.vencido %} <span class="badge text-bg-danger">vencido {{ f.vencido|soles }} · {{ f.dias_vencido }} día{{ f.dias_vencido|pluralize }}</span>{% endif %}</td>
       <td class="text-end fw-semibold">{{ f.saldo|soles }}</td><td class="text-end small">{{ f.ultimo_pago|date:"d/m/Y"|default:"nunca" }}</td>
       <td class="text-end pe-3 {% if f.dias > 30 %}text-danger fw-semibold{% endif %}">{{ f.dias|default_if_none:"—" }}</td></tr>{% endfor %}</tbody></table></div>
-  {% else %}<div class="card-body small text-body-secondary">Nadie debe. 🎉</div>{% endif %}
+  {% if deudores.n > deudores.top|length %}<div class="card-footer small text-body-secondary">Y {{ deudores.n|add:0|add:"-20" }} más: el Excel los trae a todos.</div>{% endif %}
+  {% else %}<div class="card-body small text-body-secondary">Nadie debe fiado.</div>{% endif %}
+</div>{% endif %}
+{% if cuotas_vencidas %}
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center flex-wrap gap-2"><h3 class="card-title mb-0"><i class="bi bi-calendar-x me-1"></i> Cuotas vencidas</h3>
+    <span class="ms-auto small">Vencido: <strong class="{% if cuotas_vencidas.total %}text-danger{% endif %}">{{ cuotas_vencidas.total|soles }}</strong> · {{ cuotas_vencidas.n }} persona{{ cuotas_vencidas.n|pluralize }}</span>
+    {% if P.cobranzas_ver %}<a href="{% url 'cobranzas:morosos' %}" class="btn btn-sm btn-outline-secondary no-print">Morosos</a>{% endif %}</div>
+  {% if cuotas_vencidas.top %}
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th class="ps-3">Cliente</th><th class="text-end">Debe</th><th class="text-end">Cuotas</th><th class="text-end pe-3">Días de atraso</th></tr></thead>
+    <tbody>{% for f in cuotas_vencidas.top %}<tr><td class="ps-3">{% if P.cobranzas_ver %}<a href="{% url 'cobranzas:cuenta' f.cliente_id %}">{{ f.nombre }}</a>{% else %}{{ f.nombre }}{% endif %}</td>
+      <td class="text-end fw-semibold">{{ f.debe|soles }}</td><td class="text-end">{{ f.cuotas }}</td><td class="text-end pe-3 {% if f.dias > 30 %}text-danger fw-semibold{% endif %}">{{ f.dias }}</td></tr>{% endfor %}</tbody></table></div>
+  {% if cuotas_vencidas.n > cuotas_vencidas.top|length %}<div class="card-footer small text-body-secondary">Y {{ cuotas_vencidas.n|add:"-20" }} más: el Excel los trae a todos.</div>{% endif %}
+  {% else %}<div class="card-body small text-body-secondary">Nadie tiene cuotas vencidas.</div>{% endif %}
 </div>
+{% endif %}
 {% if P.clientes_ver %}<p class="small"><a href="{% url 'clientes:no_vuelven' %}"><i class="bi bi-person-dash me-1"></i>Clientes que no volvieron</a></p>{% endif %}

@@ -52,11 +52,6 @@
 "texto": "2.3 La pantalla de Inicio"
 },
 {
-"id": "s-2-4",
-"nivel": 2,
-"texto": "2.4 Segundo paso al entrar (código por correo o app)"
-},
-{
 "id": "s-3",
 "nivel": 1,
 "texto": "3. Configuración inicial"
@@ -132,11 +127,6 @@
 "texto": "4.4 Stock"
 },
 {
-"id": "s-4-5",
-"nivel": 2,
-"texto": "4.5 Opciones al pedir (niveles Con opciones y Detallado)"
-},
-{
 "id": "s-4-6",
 "nivel": 2,
 "texto": "4.6 Qué lleva cada plato (nivel Detallado)"
@@ -152,19 +142,9 @@
 "texto": "4.8 Desactivar o borrar"
 },
 {
-"id": "s-4-9",
-"nivel": 2,
-"texto": "4.9 Dónde se prepara: cocina, barra o mozo (restaurantes)"
-},
-{
 "id": "s-4-10",
 "nivel": 2,
 "texto": "4.10 Combos y packs"
-},
-{
-"id": "s-4-11",
-"nivel": 2,
-"texto": "4.11 Listas de precios (por cantidad y por tipo de cliente)"
 },
 {
 "id": "s-4-12",
@@ -287,19 +267,9 @@
 "texto": "6.8 Pagos al personal"
 },
 {
-"id": "s-6-9",
-"nivel": 2,
-"texto": "6.9 Conciliar Yape, Plin, tarjeta y transferencias con el banco"
-},
-{
 "id": "s-6-10",
 "nivel": 2,
 "texto": "6.10 Gastos fijos y variables (tipos de gasto)"
-},
-{
-"id": "s-6-11",
-"nivel": 2,
-"texto": "6.11 Bienes del negocio (máquinas, equipos y muebles)"
 },
 {
 "id": "s-7",
@@ -442,11 +412,6 @@
 "texto": "11.5 Desde Vender"
 },
 {
-"id": "s-11-6",
-"nivel": 2,
-"texto": "11.6 Repartidor con su usuario: Mis entregas y Por rendir"
-},
-{
 "id": "s-12",
 "nivel": 1,
 "texto": "12. Clientes y fiado"
@@ -547,11 +512,6 @@
 "texto": "13.8 Excel para el contador"
 },
 {
-"id": "s-13-9",
-"nivel": 2,
-"texto": "13.9 Sin facturación electrónica: boleta o factura hecha aparte"
-},
-{
 "id": "s-14",
 "nivel": 1,
 "texto": "14. Reportes"
@@ -585,6 +545,21 @@
 "id": "s-14-6",
 "nivel": 2,
 "texto": "14.6 Finanzas"
+},
+{
+"id": "s-14-7",
+"nivel": 2,
+"texto": "14.7 Meta de ventas del mes"
+},
+{
+"id": "s-14-9",
+"nivel": 2,
+"texto": "14.9 Antigüedad de deudas"
+},
+{
+"id": "s-14-10",
+"nivel": 2,
+"texto": "14.10 Ver las ventas detrás de un número"
 },
 {
 "id": "s-15",
@@ -730,11 +705,6 @@
 "id": "s-17-4",
 "nivel": 2,
 "texto": "17.4 La cita: confirmar, atender y cobrar"
-},
-{
-"id": "s-17-5",
-"nivel": 2,
-"texto": "17.5 Cliente sin cita: el trabajador avisa y caja cobra"
 },
 {
 "id": "s-17-6",

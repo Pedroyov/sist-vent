@@ -2,8 +2,8 @@
 <div class="card mb-3">
   <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-calendar3 me-1"></i> Ventas por {% if mensual %}mes{% else %}día{% endif %}</h3></div>
   <div class="card-body"><div class="vbarras {% if fechas|length > 16 %}muchas{% endif %}">
-    {% for f in fechas %}<div class="col-b" title="{{ f.etiqueta }}: {{ f.total|soles }} ({{ f.n }} ventas)"><div class="b" style="height: {{ f.pct|stringformat:'.1f' }}%"><span class="v">{{ f.total|floatformat:0 }}</span></div>
-      <div class="e">{% if fechas|length > 16 %}{{ f.fecha|date:"d" }}{% else %}{{ f.etiqueta }}{% endif %}</div></div>{% endfor %}
+    {% for f in fechas %}{% if P.ventas_ver and not mensual %}<a href="{% url 'ventas:lista' %}?desde={{ f.fecha|date:'Y-m-d' }}&hasta={{ f.fecha|date:'Y-m-d' }}" class="col-b text-reset text-decoration-none"{% else %}<div class="col-b"{% endif %} title="{{ f.etiqueta }}: {{ f.total|soles }} ({{ f.n }} ventas)"><div class="b" style="height: {{ f.pct|stringformat:'.1f' }}%"><span class="v">{{ f.total|floatformat:0 }}</span></div>
+      <div class="e">{% if fechas|length > 16 %}{{ f.fecha|date:"d" }}{% else %}{{ f.etiqueta }}{% endif %}</div>{% if P.ventas_ver and not mensual %}</a>{% else %}</div>{% endif %}{% endfor %}
   </div></div>
 </div>
 <div class="row g-3 mb-3">

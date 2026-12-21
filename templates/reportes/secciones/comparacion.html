@@ -7,7 +7,7 @@
     {% if futuro %}<div class="alert alert-info py-2 small"><i class="bi bi-calendar-event me-1"></i>Esta fecha todavía no llega: abajo tienes lo que se vendió el año pasado para <strong>preparar</strong> compras y producción.</div>{% endif %}
     {% if comparar == "anio" %}{% firstof "Año pasado" as etiqueta %}{% else %}{% firstof "Antes" as etiqueta %}{% endif %}
     <div class="row row-cols-1 row-cols-md-2 gx-5 mb-3">
-      {% include "reportes/partials/fila_comparar.html" with titulo="Total vendido" ahora=a.total|soles antes=b.total|soles var=a.var_total %}
+      {% include "reportes/partials/fila_comparar.html" with titulo=r.cuotas|yesno:"Ingresos (ventas + cuotas),Total vendido" ahora=a.total|soles antes=b.total|soles var=a.var_total %}
       {% include "reportes/partials/fila_comparar.html" with titulo="Ventas" ahora=a.n antes=b.n var=a.var_n %}
       {% include "reportes/partials/fila_comparar.html" with titulo="Ticket promedio" ahora=a.promedio|soles antes=b.promedio|soles var=a.var_promedio %}
       {% include "reportes/partials/fila_comparar.html" with titulo="Venta por día" ahora=a.por_dia|soles antes=b.por_dia|soles var=a.var_por_dia %}

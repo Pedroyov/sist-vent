@@ -10,11 +10,12 @@
   {% if P.ventas_vender %}<a href="{% url 'ventas:pos' %}" class="btn btn-success"><i class="bi bi-cart-plus me-1"></i>Nueva venta</a>{% endif %}
   <div class="btn-group btn-group-sm flex-wrap ms-sm-auto" role="group">
     {% for texto, d, h in atajos %}
-    <a href="?desde={{ d|date:'Y-m-d' }}&hasta={{ h|date:'Y-m-d' }}" class="btn btn-outline-secondary {% if f.desde == d and f.hasta == h %}active{% endif %}">{{ texto }}</a>
+    <a href="?desde={{ d|date:'Y-m-d' }}&hasta={{ h|date:'Y-m-d' }}{% if f.cliente %}&cliente={{ f.cliente }}{% endif %}{% if f.categoria %}&categoria={{ f.categoria }}{% endif %}" class="btn btn-outline-secondary {% if f.desde == d and f.hasta == h %}active{% endif %}">{{ texto }}</a>
     {% endfor %}
   </div>
 </div>
 
+{% if cliente_filtro or categoria_filtro %}<div class="alert alert-info py-2 small"><i class="bi bi-funnel me-1"></i>Solo las ventas{% if cliente_filtro %} de {{ cliente_filtro.nombre }}{% endif %}{% if categoria_filtro %} con productos de {{ categoria_filtro.nombre }}{% endif %}. <a href="{% url 'ventas:lista' %}?desde={{ f.desde|date:'Y-m-d' }}&hasta={{ f.hasta|date:'Y-m-d' }}">Ver todas</a></div>{% endif %}
 {% if f.caja %}<div class="alert alert-info py-2 small"><i class="bi bi-safe2 me-1"></i>Solo las ventas de la caja {{ f.caja|stringformat:"05d" }}. <a href="{% url 'ventas:lista' %}">Ver todas</a></div>{% endif %}
 {# ---------- Resumen ---------- #}
 <div class="row g-3 mb-3">
@@ -38,6 +39,7 @@
 <div class="card mb-4">
   <div class="card-header">
     <form class="row g-2 align-items-end" method="get">
+      {% if f.cliente %}<input type="hidden" name="cliente" value="{{ f.cliente }}">{% endif %}{% if f.categoria %}<input type="hidden" name="categoria" value="{{ f.categoria }}">{% endif %}
       <div class="col-6 col-md-2"><label class="form-label small mb-1" for="desde">Desde</label><input type="date" name="desde" id="desde" value="{{ f.desde|date:'Y-m-d' }}" class="form-control"></div>
       <div class="col-6 col-md-2"><label class="form-label small mb-1" for="hasta">Hasta</label><input type="date" name="hasta" id="hasta" value="{{ f.hasta|date:'Y-m-d' }}" class="form-control"></div>
       <div class="col-12 col-md-3"><label class="form-label small mb-1" for="q">N°, cliente o producto</label><input type="search" name="q" id="q" value="{{ f.q }}" class="form-control"></div>

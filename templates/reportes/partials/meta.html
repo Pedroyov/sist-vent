@@ -1,0 +1,16 @@
+{% load sis %}{% if meta %}
+<div class="card mb-3">
+  <div class="card-body py-2">
+    <div class="d-flex flex-wrap align-items-baseline gap-2 mb-1">
+      <span class="fw-semibold"><i class="bi bi-bullseye me-1"></i>Meta de {{ meta.mes }}: {{ meta.meta|soles }}</span>
+      <span class="small {% if meta.cumplida %}text-success fw-semibold{% elif meta.va_bien %}text-success{% else %}text-warning-emphasis{% endif %}">
+        {% if meta.cumplida %}¡Cumplida! Vas {{ meta.vendido|soles }}{% else %}Vas {{ meta.pct }} % ({{ meta.vendido|soles }}){% endif %}</span>
+      <a href="{% url 'reportes:meta' %}" class="small ms-auto no-print">Cambiar</a>
+    </div>
+    <div class="progress" style="height: .55rem" role="progressbar" aria-label="Avance de la meta" aria-valuenow="{{ meta.pct }}" aria-valuemin="0" aria-valuemax="100">
+      <div class="progress-bar {% if meta.cumplida or meta.va_bien %}bg-success{% else %}bg-warning{% endif %}" style="width: {% if meta.pct > 100 %}100{% else %}{{ meta.pct }}{% endif %}%"></div></div>
+    {% if not meta.cumplida %}<div class="small text-body-secondary mt-1">Faltan {{ meta.falta|soles }} en {{ meta.dias_quedan }} día{{ meta.dias_quedan|pluralize }}: {{ meta.por_dia|soles }} por día.
+      {% if meta.va_bien %}A este ritmo llegas a {{ meta.proyeccion|soles }}.{% else %}A este ritmo cerrarías con {{ meta.proyeccion|soles }}.{% endif %}</div>{% endif %}
+  </div>
+</div>
+{% else %}<p class="small mb-3 no-print"><a href="{% url 'reportes:meta' %}"><i class="bi bi-bullseye me-1"></i>Ponte una meta de ventas para el mes</a></p>{% endif %}

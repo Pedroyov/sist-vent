@@ -11,3 +11,4 @@
   <div class="card-footer small text-body-secondary">Las compras de mercadería no restan en la Ganancia real: su costo sale al vender. Las líneas libres (insumos, fletes) sí, como gasto. El Excel trae el Registro de compras para el contador.</div>
 </div>
 {% endwith %}
+{% if ant_pagar and ant_pagar.total %}{% include "reportes/partials/antiguedad.html" with a=ant_pagar titulo="Antigüedad de lo que debes" quien="proveedor" nota="Días desde la fecha de cada compra." %}{% endif %}

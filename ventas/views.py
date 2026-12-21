@@ -314,6 +314,9 @@ def _filtrar(request):
     cliente = entero(request.GET.get("cliente"))
     if cliente:
         ventas = ventas.filter(cliente_id=cliente)
+    categoria = entero(request.GET.get("categoria"))  # desde Reportes → Productos (tocar una categoría)
+    if categoria:
+        ventas = ventas.filter(pk__in=Venta.objects.filter(items__variante__producto__categoria_id=categoria).values("pk"))
     caja = entero(request.GET.get("caja"))
     if caja:
         ventas = ventas.filter(sesion_caja_id=caja)
@@ -329,7 +332,8 @@ def _filtrar(request):
         if q.isdigit():
             filtro |= Q(numero=int(q))
         ventas = ventas.filter(filtro).distinct()
-    f = {"caja": caja, "desde": desde, "hasta": hasta, "usuario": usuario, "metodo": metodo, "estado": estado, "q": q, "solo_mias": solo_mias}
+    f = {"caja": caja, "desde": desde, "hasta": hasta, "usuario": usuario, "metodo": metodo, "estado": estado, "q": q, "solo_mias": solo_mias,
+         "cliente": cliente, "categoria": categoria}
     return ventas, f
 
 
@@ -339,7 +343,7 @@ def lista(request):
     if request.GET.get("excel"):
         return _excel(ventas.prefetch_related("pagos"))
     r = resumen(ventas)
-    pagina = Paginator(ventas.prefetch_related("pagos").annotate(n_dev=Count("devoluciones")), 40).get_page(request.GET.get("page"))
+    pagina = Paginator(ventas.prefetch_related("pagos").annotate(n_dev=Count("devoluciones")).order_by("-fecha", "-numero"), 40).get_page(request.GET.get("page"))
     query = request.GET.copy()
     query.pop("page", None)
     hoy = timezone.localdate()
@@ -349,6 +353,8 @@ def lista(request):
         "atajos": [("Hoy", hoy, hoy), ("Ayer", hoy - timedelta(days=1), hoy - timedelta(days=1)),
                    ("7 días", hoy - timedelta(days=6), hoy), ("Este mes", hoy.replace(day=1), hoy)],
         "ver_costos": puede(request.user, "productos.costos") and not f["solo_mias"],
+        "cliente_filtro": Venta.cliente.field.related_model.objects.filter(pk=f["cliente"]).first() if f["cliente"] else None,
+        "categoria_filtro": Categoria.objects.filter(pk=f["categoria"]).first() if f["categoria"] else None,
     })
 
 

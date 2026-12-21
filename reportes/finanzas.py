@@ -40,7 +40,7 @@ def _un_anio_antes(d):
         return d.replace(year=d.year - 1, day=28)
 
 
-def resultado_mensual(hoy=None):
+def resultado_mensual(hoy=None, n=12):
     """Mes a mes: vendido (y el mismo mes del año pasado), costo de lo vendido, gastos fijos y variables, ganancia, margen,
     retiros del dueño y el dinero que entró y salió."""
     from caja.servicios import gastos
@@ -49,11 +49,11 @@ def resultado_mensual(hoy=None):
     from .servicios import _cifras, resumen
 
     hoy = hoy or timezone.localdate()
-    rangos = meses(hoy)
+    rangos = meses(hoy, n)
     flujo = por_dia(rangos[0][0], hoy)["filas"]
     filas = []
     for desde, hasta in rangos:
-        r = resumen(desde, hasta)
+        r = resumen(desde, hasta, comparar=False)
         g = gastos(desde, hasta)
         vendido, bruta = _c(r["total"]), _c(r["ganancia"])
         ganancia = bruta - _c(g["operativos"])
@@ -65,13 +65,18 @@ def resultado_mensual(hoy=None):
             "anio_pasado": _c(_cifras(_un_anio_antes(desde), _un_anio_antes(hasta))["total"]),
             "entro": _c(sum((f["entro"] for f in dias_mes), CERO)), "salio": _c(sum((f["salio"] for f in dias_mes), CERO)),
         })
+    from .metas import metas_de
+
+    metas = metas_de([(f["desde"].year, f["desde"].month) for f in filas])
     for f in filas:
         f["neto"] = f["entro"] - f["salio"]
         f["var_anio"] = _pct(f["vendido"] - f["anio_pasado"], f["anio_pasado"])
+        f["meta"] = metas[(f["desde"].year, f["desde"].month)]
+        f["cumplimiento"] = int(f["vendido"] * 100 / f["meta"]) if f["meta"] else None
     claves = ("vendido", "costo", "fijos", "variables", "ganancia", "retiros", "entro", "salio", "neto", "anio_pasado")
     total = {k: sum((f[k] for f in filas), CERO) for k in claves}
     total["margen"] = _pct(total["ganancia"], total["vendido"])
-    return {"filas": filas, "total": total}
+    return {"filas": filas, "total": total, "con_metas": any(f["meta"] for f in filas)}
 
 
 def proximos(hoy=None, semanas=4):
@@ -100,7 +105,7 @@ def proximos(hoy=None, semanas=4):
 
     atras, ayer = hoy - timedelta(days=28), hoy - timedelta(days=1)
     fiado_vendido = por_dia(atras, ayer)["total"]["fiado"]
-    venta_dia = max(CERO, _cifras(atras, ayer)["total"] - fiado_vendido) / 28
+    venta_dia = max(CERO, _cifras(atras, ayer, con_cuotas=False)["total"] - fiado_vendido) / 28  # las cuotas van por su vencimiento
     gasto_dia = gastos(atras, ayer)["operativos"] / 28
     compra_dia = (Compra.objects.filter(anulada=False, vence__isnull=True, fecha__gte=atras, fecha__lte=ayer)
                   .aggregate(t=Sum("total"))["t"] or CERO) / 28
@@ -256,8 +261,12 @@ def _cifras_mes_anio_pasado(hoy):
     return _cifras(a, a.replace(day=calendar.monthrange(a.year, a.month)[1]))["total"]
 
 
-def todo(hoy=None):
+def todo(hoy=None, n=12):
+    """Todo Finanzas. Con `n` menor (la portada de Reportes) calcula menos meses: los avisos miran solo los últimos 5."""
     hoy = hoy or timezone.localdate()
-    res, prox, valor = resultado_mensual(hoy), proximos(hoy), valor_hoy()
+    res, prox, valor = resultado_mensual(hoy, n), proximos(hoy), valor_hoy()
     avisos = sorted(puntos_criticos(res, prox, valor, hoy), key=lambda a: a[0] != "danger")  # lo más grave primero
-    return {"res": res, "prox": prox, "valor": valor, "avisos": avisos, "hoy": hoy}
+    from cobranzas.models import Pago
+
+    con_cuotas = Pago.objects.filter(anulado=False).exists()  # academias: «Ingresos» (ventas + cuotas) en vez de «Vendido»
+    return {"res": res, "prox": prox, "valor": valor, "avisos": avisos, "hoy": hoy, "con_cuotas": con_cuotas}

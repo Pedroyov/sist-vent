@@ -9,14 +9,15 @@
 <table class="tabla">
   <thead><tr><th>Concepto</th><th class="r">Este periodo</th><th class="r">{{ etiqueta_comparar }}<br><span class="nota">{{ cmp.antes.desde|date:"d/m/Y" }} al {{ cmp.antes.hasta|date:"d/m/Y" }}</span></th><th class="r">Variación</th></tr></thead>
   <tbody>
-    <tr><td>Total vendido</td><td class="r">{{ cmp.ahora.total|soles }}</td><td class="r">{{ cmp.antes.total|soles }}</td><td class="r">{% if cmp.ahora.var_total is not None %}{{ cmp.ahora.var_total|monto }} %{% else %}—{% endif %}</td></tr>
-    <tr><td>Ventas</td><td class="r">{{ cmp.ahora.n }}</td><td class="r">{{ cmp.antes.n }}</td><td class="r">{% if cmp.ahora.var_n is not None %}{{ cmp.ahora.var_n|monto }} %{% else %}—{% endif %}</td></tr>
+    <tr><td>{% if r.cuotas %}Ingresos (ventas + cuotas){% else %}Total vendido{% endif %}</td><td class="r">{{ cmp.ahora.total|soles }}</td><td class="r">{{ cmp.antes.total|soles }}</td><td class="r">{% if cmp.ahora.var_total is not None %}{{ cmp.ahora.var_total|monto }} %{% else %}—{% endif %}</td></tr>
+    <tr><td>{% if r.cuotas %}Operaciones{% else %}Ventas{% endif %}</td><td class="r">{{ cmp.ahora.n }}</td><td class="r">{{ cmp.antes.n }}</td><td class="r">{% if cmp.ahora.var_n is not None %}{{ cmp.ahora.var_n|monto }} %{% else %}—{% endif %}</td></tr>
     <tr><td>Ticket promedio</td><td class="r">{{ cmp.ahora.promedio|soles }}</td><td class="r">{{ cmp.antes.promedio|soles }}</td><td class="r">{% if cmp.ahora.var_promedio is not None %}{{ cmp.ahora.var_promedio|monto }} %{% else %}—{% endif %}</td></tr>
     <tr><td>Promedio por día</td><td class="r">{{ cmp.ahora.por_dia|soles }}</td><td class="r">{{ cmp.antes.por_dia|soles }}</td><td class="r">{% if cmp.ahora.var_por_dia is not None %}{{ cmp.ahora.var_por_dia|monto }} %{% else %}—{% endif %}</td></tr>
   </tbody>
 </table>
 <table class="tabla" style="margin-top: 3mm">
   <tbody>
+    {% if r.cuotas %}<tr><td>Vendido</td><td class="r">{{ r.ventas|soles }}</td></tr><tr><td>Cuotas cobradas</td><td class="r">{{ r.cuotas|soles }}</td></tr>{% endif %}
     {% if r.descuentos %}<tr><td>Descuentos dados</td><td class="r">{{ r.descuentos|soles }}</td></tr>{% endif %}
     {% if r.propinas %}<tr><td>Propinas</td><td class="r">{{ r.propinas|soles }}</td></tr>{% endif %}
     {% if r.anuladas %}<tr><td>Anuladas ({{ r.anuladas }})</td><td class="r">{{ r.anuladas_monto|soles }}</td></tr>{% endif %}

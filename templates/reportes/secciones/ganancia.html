@@ -5,7 +5,9 @@
   <div class="col-lg-5"><div class="card h-100 mb-0 card-outline card-info">
     <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-piggy-bank me-1"></i> Ganancia real</h3></div>
     <ul class="list-group list-group-flush">
-      <li class="list-group-item d-flex"><span>Vendido</span><span class="ms-auto text-nowrap">{{ r.total|soles }}</span></li>
+      {% if r.cuotas %}<li class="list-group-item d-flex"><span>Vendido</span><span class="ms-auto text-nowrap">{{ r.ventas|soles }}</span></li>
+      <li class="list-group-item d-flex"><span>+ Cuotas cobradas</span><span class="ms-auto text-nowrap">{{ r.cuotas|soles }}</span></li>
+      {% else %}<li class="list-group-item d-flex"><span>Vendido</span><span class="ms-auto text-nowrap">{{ r.total|soles }}</span></li>{% endif %}
       <li class="list-group-item d-flex"><span>− Costo de los productos vendidos <span class="small text-body-secondary">(con sus insumos)</span></span><span class="ms-auto text-nowrap ps-2 text-danger">{{ g.costo_vendido|soles }}</span></li>
       <li class="list-group-item d-flex fw-semibold"><span>= Ganancia de las ventas{% if r.total %} <span class="small text-body-secondary fw-normal text-nowrap">({% widthratio r.ganancia r.total 100 %}%)</span>{% endif %}</span><span class="ms-auto text-nowrap ps-2">{{ r.ganancia|soles }}</span></li>
       {% if g.variables %}<li class="list-group-item d-flex"><span>− Gastos variables</span><span class="ms-auto text-nowrap ps-2 text-danger">{{ g.variables|soles }}</span></li>{% endif %}

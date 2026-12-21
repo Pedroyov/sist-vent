@@ -59,18 +59,19 @@
 <div class="card mb-0">
   <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-table me-1"></i> Resumen por mes</h3></div>
   <div class="table-responsive"><table class="table table-sm table-hover small mb-0 tabla-fin">
-    <thead><tr><th class="ps-3">Mes</th><th class="text-end">Vendido</th><th class="text-end">Costo</th><th class="text-end">Gastos fijos</th>
+    <thead><tr><th class="ps-3">Mes</th><th class="text-end">{% if fin.con_cuotas %}Ingresos{% else %}Vendido{% endif %}</th>{% if res.con_metas %}<th class="text-end">Meta</th>{% endif %}<th class="text-end">Costo</th><th class="text-end">Gastos fijos</th>
       <th class="text-end">Variables</th><th class="text-end">Ganancia</th><th class="text-end">Margen</th><th class="text-end">Retiros</th>
       <th class="text-end">Entradas</th><th class="text-end pe-3">Salidas</th></tr></thead>
     <tbody>{% for m in res.filas reversed %}<tr>
       <td class="ps-3">{{ m.etiqueta }}{% if m.en_curso %} <span class="badge text-bg-light border">en curso</span>{% endif %}</td>
       <td class="text-end">{{ m.vendido|monto }}{% if m.var_anio is not None %} <span class="{% if m.var_anio < 0 %}text-danger{% else %}text-success{% endif %}">{% if m.var_anio > 0 %}+{% endif %}{{ m.var_anio }}%</span>{% endif %}</td>
+      {% if res.con_metas %}<td class="text-end">{% if m.meta %}<span class="{% if m.cumplimiento >= 100 %}text-success{% elif not m.en_curso %}text-danger{% endif %}">{{ m.cumplimiento }}%</span><div class="text-body-secondary">de {{ m.meta|monto }}</div>{% endif %}</td>{% endif %}
       <td class="text-end">{{ m.costo|monto }}</td><td class="text-end">{{ m.fijos|monto }}</td><td class="text-end">{{ m.variables|monto }}</td>
       <td class="text-end fw-semibold {% if m.ganancia < 0 %}text-danger{% endif %}">{{ m.ganancia|monto }}</td>
       <td class="text-end">{% if m.margen is not None %}{{ m.margen }}%{% endif %}</td>
       <td class="text-end {% if m.retiros > m.ganancia and m.retiros %}text-danger{% endif %}">{{ m.retiros|monto }}</td>
       <td class="text-end">{{ m.entro|monto }}</td><td class="text-end pe-3">{{ m.salio|monto }}</td></tr>{% endfor %}</tbody>
-    <tfoot class="fw-bold"><tr><td class="ps-3">12 meses</td><td class="text-end">{{ res.total.vendido|monto }}</td><td class="text-end">{{ res.total.costo|monto }}</td>
+    <tfoot class="fw-bold"><tr><td class="ps-3">12 meses</td><td class="text-end">{{ res.total.vendido|monto }}</td>{% if res.con_metas %}<td></td>{% endif %}<td class="text-end">{{ res.total.costo|monto }}</td>
       <td class="text-end">{{ res.total.fijos|monto }}</td><td class="text-end">{{ res.total.variables|monto }}</td><td class="text-end">{{ res.total.ganancia|monto }}</td>
       <td class="text-end">{% if res.total.margen is not None %}{{ res.total.margen }}%{% endif %}</td><td class="text-end">{{ res.total.retiros|monto }}</td>
       <td class="text-end">{{ res.total.entro|monto }}</td><td class="text-end pe-3">{{ res.total.salio|monto }}</td></tr></tfoot>

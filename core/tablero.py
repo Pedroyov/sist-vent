@@ -77,7 +77,26 @@ class Tablero:
             self._conciliacion()
         if puede(self.user, "caja.ver"):
             self._bienes()
+        if puede(self.user, "reportes.ver"):
+            self._meta()
         return self
+
+    def _meta(self):
+        """La meta de ventas del mes: su avance en una tarjeta y un aviso si a este ritmo no se llega."""
+        from reportes.metas import avance
+
+        from .templatetags.sis import soles
+
+        m = avance(self.hoy)
+        if not m:
+            return
+        self.tarjetas.append({"titulo": f"Meta de {m['mes']}", "valor": f"{m['pct']} %", "icono": "bi-bullseye",
+                              "color": "success" if m["cumplida"] or m["va_bien"] else "warning", "url": reverse("reportes:inicio") + "?p=mes"})
+        if not m["cumplida"] and not m["va_bien"] and self.hoy.day >= 7:
+            self.pendientes.append(_pend(f"A este ritmo cerrarías {m['mes']} con {soles(m['proyeccion'])} de tu meta de {soles(m['meta'])}",
+                                         reverse("reportes:inicio") + "?p=mes", "bi-bullseye", "warning",
+                                         f"Faltan {soles(m['falta'])}: {soles(m['por_dia'])} por día."))
+
 
     def _bienes(self):
         """Máquinas y equipos a los que ya les toca mantenimiento (función «Bienes del negocio»)."""

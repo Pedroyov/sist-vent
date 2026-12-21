@@ -3,7 +3,7 @@ from collections import defaultdict
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.db.models import Count, DecimalField, ExpressionWrapper, F, Sum
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
 from django.db.models.functions import ExtractHour, ExtractWeekDay, TruncDate, TruncMonth
 from django.utils import timezone
 
@@ -115,7 +115,31 @@ def ventas(desde, hasta):
     return Venta.objects.filter(**dias("fecha", desde, hasta), estado=Venta.Estado.PAGADA)
 
 
-def resumen(desde, hasta, d0=None, d1=None):
+def _con_cuotas(r, desde, hasta):
+    """Suma lo cobrado en cuotas (academias y gimnasios: no son ventas) al total, la ganancia (no tienen costo), la cantidad
+    de operaciones y los métodos. `r["ventas"]` y `r["cuotas"]` quedan separados para mostrarlos."""
+    from cobranzas.servicios import cobrado
+    from ventas.models import MetodoPago
+
+    q = cobrado(desde, hasta)
+    r["ventas"], r["ventas_n"], r["cuotas"], r["cuotas_n"] = r["total"], r["n"], c(q["total"]), q["n"]
+    if q["n"]:
+        r["total"] += r["cuotas"]
+        r["ganancia"] += r["cuotas"]
+        r["n"] += q["n"]
+        r["promedio"] = c(r["total"] / r["n"]) if r["n"] else CERO
+        nombres = dict(MetodoPago.choices)
+        por = {m["codigo"]: m for m in r["metodos"]}
+        for cod, x in q["metodos"].items():
+            m = por.setdefault(cod, {"metodo": nombres.get(cod, cod), "codigo": cod, "total": CERO, "n": 0})
+            m["total"] = c(m["total"] + x["total"])
+            m["n"] += x["n"]
+        r["metodos"] = sorted(por.values(), key=lambda m: -m["total"])
+    return r
+
+
+def _neto(desde, hasta, comparar=True):
+    """Lo vendido en el periodo, menos devoluciones, más lo cobrado en cuotas: el ingreso del negocio."""
     from ventas.models import Venta
     from ventas.servicios import resumen as resumen_ventas
 
@@ -123,19 +147,28 @@ def resumen(desde, hasta, d0=None, d1=None):
 
     todas = Venta.objects.filter(**dias("fecha", desde, hasta))
     r = resumen_ventas(todas)
-    r["anuladas_monto"] = c(todas.filter(estado=Venta.Estado.ANULADA).aggregate(t=Sum("total"))["t"])
+    if comparar:
+        r["anuladas_monto"] = c(todas.filter(estado=Venta.Estado.ANULADA).aggregate(t=Sum("total"))["t"])
     # vendido neto: las devoluciones restan el día que se hicieron (con su ganancia: lo devuelto menos el costo que volvió)
     dv = resumen_periodo(desde, hasta)
     r["bruto"], r["devuelto"], r["devoluciones_n"] = r["total"], dv["total"], dv["n"]
     r["total"] -= dv["total"]
     r["ganancia"] -= dv["ganancia"]
+    return _con_cuotas(r, desde, hasta)
+
+
+def resumen(desde, hasta, d0=None, d1=None, comparar=True):
+    """El ingreso del periodo (ventas − devoluciones + cuotas cobradas), su ganancia, métodos y, con `comparar`, el periodo
+    con que se compara y la variación."""
+    r = _neto(desde, hasta, comparar)
+    r["por_dia"] = c(r["total"] / ((hasta - desde).days + 1))
+    if not comparar:
+        return r
     if d0 is None:
         d0, d1 = anterior(desde, hasta)
-    previo = resumen_ventas(Venta.objects.filter(**dias("fecha", d0, d1)))
-    previo["total"] -= resumen_periodo(d0, d1)["total"]
+    previo = _cifras(d0, d1)
     r["anterior"] = {"desde": d0, "hasta": d1, "total": previo["total"], "n": previo["n"]}
     r["variacion"] = ((r["total"] - previo["total"]) / previo["total"] * 100).quantize(Decimal("0.1")) if previo["total"] else None
-    r["por_dia"] = c(r["total"] / ((hasta - desde).days + 1))
     return r
 
 
@@ -153,14 +186,19 @@ def rango_comparado(desde, hasta, modo, c_desde=None, c_hasta=None):
     return anterior(desde, hasta)
 
 
-def _cifras(desde, hasta):
+def _cifras(desde, hasta, con_cuotas=True):
+    """Total (con cuotas, sin devoluciones), operaciones, ticket y por día: lo que se compara entre periodos."""
+    from django.db.models import Count
+
+    from cobranzas.servicios import cobrado
     from ventas.models import Venta
-    from ventas.servicios import resumen as resumen_ventas
 
     from ventas.devoluciones import resumen_periodo
 
-    r = resumen_ventas(Venta.objects.filter(**dias("fecha", desde, hasta)))
-    total = r["total"] - resumen_periodo(desde, hasta)["total"]
+    t = Venta.objects.filter(**dias("fecha", desde, hasta), estado=Venta.Estado.PAGADA).aggregate(t=Sum("total"), n=Count("id"))
+    q = cobrado(desde, hasta) if con_cuotas else {"total": CERO, "n": 0}
+    r = {"n": (t["n"] or 0) + q["n"]}
+    total = c(t["t"]) - resumen_periodo(desde, hasta)["total"] + c(q["total"])
     dias_ = (hasta - desde).days + 1
     return {"desde": desde, "hasta": hasta, "total": total, "n": r["n"], "promedio": c(total / r["n"]) if r["n"] else CERO,
             "por_dia": c(total / dias_), "dias": dias_}
@@ -212,9 +250,16 @@ def _con_barras(filas, campo="total"):
 def por_fecha(desde, hasta):
     """Por día (o por mes si el periodo pasa de 3 meses), incluyendo los días sin ventas."""
     mensual = (hasta - desde).days > 92
-    trunc = TruncMonth("fecha") if mensual else TruncDate("fecha")
-    datos = {(r["f"].date() if hasattr(r["f"], "hour") else r["f"]): r
-             for r in ventas(desde, hasta).annotate(f=trunc).values("f").annotate(total=Sum("total"), n=Count("id"))}
+    tz = timezone.get_current_timezone()
+    trunc = TruncMonth("fecha", tzinfo=tz) if mensual else TruncDate("fecha", tzinfo=tz)
+    datos = {}
+    from cobranzas.models import Pago as PagoCuota
+
+    for qs, campo in ((ventas(desde, hasta), "total"), (PagoCuota.objects.filter(anulado=False, **dias("fecha", desde, hasta)), "monto")):
+        for r in qs.annotate(f=trunc).values("f").annotate(t=Sum(campo), n=Count("id")):  # ventas y cuotas cobradas
+            x = datos.setdefault(r["f"].date() if hasattr(r["f"], "hour") else r["f"], {"total": CERO, "n": 0})
+            x["total"] += r["t"] or CERO
+            x["n"] += r["n"]
     filas = []
     if mensual:
         d = desde.replace(day=1)
@@ -265,14 +310,20 @@ def por_dia_semana(desde, hasta):
 
 
 def productos(desde, hasta, limite=None):
-    """Por producto: cantidad, total cobrado, costo y ganancia (antes del descuento general de la venta)."""
+    """Por producto: cantidad, total cobrado, costo y ganancia. El descuento general de cada venta se reparte entre sus
+    líneas según lo que pesa cada una, así la suma por producto cuadra con el total del periodo."""
+    from django.db.models import Case, Q, When
+
     from ventas.models import VentaItem
 
     costo = ExpressionWrapper(F("cantidad") * F("costo_unitario"), output_field=DINERO)
+    cobrado = Case(When(Q(venta__descuento__gt=0) & Q(venta__subtotal__gt=0),
+                        then=ExpressionWrapper(F("subtotal") * F("venta__total") / F("venta__subtotal"), output_field=DINERO)),
+                   default=F("subtotal"), output_field=DINERO)
     qs = (VentaItem.objects.filter(venta__in=ventas(desde, hasta))
           .values("variante__producto_id", "variante__producto__nombre", "variante__producto__categoria__nombre",
-                  "variante__producto__unidad", "variante__producto__tipo")
-          .annotate(r_cant=Sum("cantidad"), r_total=Sum("subtotal"), r_costo=Sum(costo), n_ventas=Count("venta", distinct=True))
+                  "variante__producto__categoria_id", "variante__producto__unidad", "variante__producto__tipo")
+          .annotate(r_cant=Sum("cantidad"), r_total=Sum(cobrado), r_costo=Sum(costo), n_ventas=Count("venta", distinct=True))
           .order_by("-r_total"))
     filas = []
     total = CERO
@@ -280,7 +331,8 @@ def productos(desde, hasta, limite=None):
         t = c(r["r_total"])
         total += t
         filas.append({"id": r["variante__producto_id"], "nombre": r["variante__producto__nombre"],
-                      "categoria": r["variante__producto__categoria__nombre"] or "Sin categoría", "cantidad": r["r_cant"].normalize(),
+                      "categoria": r["variante__producto__categoria__nombre"] or "Sin categoría",
+                      "categoria_id": r["variante__producto__categoria_id"], "cantidad": r["r_cant"].normalize(),
                       "total": t, "costo": c(r["r_costo"]) if r["r_costo"] is not None else None,
                       "ganancia": t - c(r["r_costo"]) if r["r_costo"] is not None else None, "n_ventas": r["n_ventas"],
                       "servicio": r["variante__producto__tipo"] == "S"})
@@ -356,10 +408,12 @@ def opciones(desde, hasta):
     return _con_barras(filas)
 
 
-def categorias(desde, hasta):
-    agrupado = defaultdict(lambda: {"total": CERO, "cantidad": Decimal(0), "ganancia": CERO, "productos": 0})
-    for p in productos(desde, hasta):
+def categorias(desde, hasta, filas=None):
+    """Por categoría, con las filas de `productos(...)` si ya se calcularon."""
+    agrupado = defaultdict(lambda: {"total": CERO, "cantidad": Decimal(0), "ganancia": CERO, "productos": 0, "id": None})
+    for p in (productos(desde, hasta) if filas is None else filas):
         g = agrupado[p["categoria"]]
+        g["id"] = p.get("categoria_id")
         g["total"] += p["total"]
         g["cantidad"] += p["cantidad"]
         g["productos"] += 1
@@ -498,21 +552,25 @@ def inventario(desde, hasta):
 # --- Clientes y caja --------------------------------------------------------------
 
 def deudores(limite=20):
+    """Quién debe fiado: todos en `filas` (el Excel), los primeros `limite` en `top` (la pantalla). Sin una consulta por cliente."""
+    from django.db.models import Max, Min, OuterRef, Q, Subquery
+
     from clientes.models import Abono
     from clientes.servicios import con_saldo, total_por_cobrar, vencidos
-    from ventas.models import MetodoPago, Pago, Venta
+    from ventas.models import MetodoPago, Venta
 
     hoy = timezone.localdate()
     filas = []
-    deben = list(con_saldo().filter(fiado__gt=F("abonado")).order_by("-fiado")[:200])
+    fiado = Q(ventas__estado=Venta.Estado.PAGADA, ventas__pagos__metodo=MetodoPago.CREDITO)
+    ult_abono = Abono.objects.filter(cliente=OuterRef("pk"), anulado=False).order_by("-fecha").values("fecha")[:1]
+    deben = list(con_saldo().filter(fiado__gt=F("abonado"))
+                 .annotate(u_pago=Subquery(ult_abono), u_fiado=Max("ventas__fecha", filter=fiado), p_fiado=Min("ventas__fecha", filter=fiado))
+                 .order_by("-fiado"))
     atrasos = vencidos(deben)
     for cl in deben:
         saldo = c(cl.fiado - cl.abonado)
-        ultimo_pago = Abono.objects.filter(cliente=cl, anulado=False).order_by("-fecha").values_list("fecha", flat=True).first()
-        ultimo_fiado = (Pago.objects.filter(venta__cliente=cl, metodo=MetodoPago.CREDITO, venta__estado=Venta.Estado.PAGADA)
-                        .order_by("-venta__fecha").values_list("venta__fecha", flat=True).first())
-        desde = ultimo_pago or (Pago.objects.filter(venta__cliente=cl, metodo=MetodoPago.CREDITO, venta__estado=Venta.Estado.PAGADA)
-                                .order_by("venta__fecha").values_list("venta__fecha", flat=True).first())
+        ultimo_pago, ultimo_fiado = cl.u_pago, cl.u_fiado
+        desde = ultimo_pago or cl.p_fiado
         dias = (hoy - timezone.localtime(desde).date()).days if desde else None
         filas.append({"cliente": cl, "saldo": saldo, "ultimo_pago": ultimo_pago, "ultimo_fiado": ultimo_fiado, "dias": dias,
                       "vencido": atrasos.get(cl.pk, {}).get("monto", CERO), "dias_vencido": atrasos.get(cl.pk, {}).get("dias", 0),
@@ -520,9 +578,124 @@ def deudores(limite=20):
     filas.sort(key=lambda f: -f["saldo"])
     from clientes.saldo import total_a_favor
 
-    return {"total": total_por_cobrar(), "filas": filas[:limite], "n": len(filas), "a_favor": total_a_favor(),
+    return {"total": total_por_cobrar(), "filas": filas, "top": filas[:limite], "n": len(filas), "a_favor": total_a_favor(),
             "antiguos": sum(1 for f in filas if f["dias"] is not None and f["dias"] > 30),
             "vencido": sum((f["vencido"] for f in filas), CERO)}
+
+
+def clientes_periodo(desde, hasta, limite=20):
+    """Quién compró en el periodo (ventas pagadas y cuotas cobradas), de mayor a menor: {filas (todos), top, nuevos,
+    recurrentes, sin_cliente}. Nuevo = su primera compra o pago de cuota fue en este periodo."""
+    from django.db.models import Max, Min
+
+    from clientes.models import Cliente
+    from cobranzas.models import Pago as PagoCuota
+
+    por = defaultdict(lambda: {"total": CERO, "n": 0, "ultima": None})
+    for qs, campo in ((ventas(desde, hasta).filter(cliente__isnull=False), "total"),
+                      (PagoCuota.objects.filter(anulado=False, **dias("fecha", desde, hasta)), "monto")):
+        for r in qs.values("cliente_id").annotate(t=Sum(campo), n=Count("id"), u=Max("fecha")):
+            x = por[r["cliente_id"]]
+            x["total"] += r["t"] or CERO
+            x["n"] += r["n"]
+            x["ultima"] = max(filter(None, [x["ultima"], r["u"]]))
+    from ventas.models import Venta
+
+    inicio = dias("fecha", desde, hasta)["fecha__gte"]
+    clientes = {c.pk: c for c in Cliente.objects.filter(pk__in=list(por)).annotate(
+        p_venta=Min("ventas__fecha", filter=Q(ventas__estado=Venta.Estado.PAGADA)))}
+    primeros_pagos = dict(PagoCuota.objects.filter(anulado=False, cliente_id__in=list(por)).values("cliente_id")
+                          .annotate(p=Min("fecha")).values_list("cliente_id", "p"))
+    filas, nuevos, recurrentes = [], {"n": 0, "total": CERO}, {"n": 0, "total": CERO}
+    for cid, x in por.items():
+        cl = clientes[cid]
+        primera = min(filter(None, [cl.p_venta, primeros_pagos.get(cid)]))
+        es_nuevo = primera >= inicio
+        g = nuevos if es_nuevo else recurrentes
+        g["n"] += 1
+        g["total"] += x["total"]
+        filas.append({"cliente": cl, "total": c(x["total"]), "n": x["n"], "ultima": x["ultima"], "nuevo": es_nuevo,
+                      "promedio": c(x["total"] / x["n"]) if x["n"] else CERO})
+    filas.sort(key=lambda f: -f["total"])
+    sin = ventas(desde, hasta).filter(cliente__isnull=True).aggregate(t=Sum("total"), n=Count("id"))
+    return {"filas": _con_barras(filas), "top": filas[:limite], "n": len(filas), "nuevos": nuevos, "recurrentes": recurrentes,
+            "sin_cliente": {"n": sin["n"] or 0, "total": c(sin["t"])}}
+
+
+TRAMOS = [("0–30 días", 0, 30), ("31–60 días", 31, 60), ("61–90 días", 61, 90), ("Más de 90 días", 91, None)]
+
+
+def _tramo(dias_):
+    for i, (_, a, b) in enumerate(TRAMOS):
+        if dias_ >= a and (b is None or dias_ <= b):
+            return i
+    return 0
+
+
+def _por_tramos(items):
+    """items: [(clave, nombre, días, monto, url_id)] → {tramos: [{etiqueta, total, n}], filas: [{nombre, montos[4], total}], total}."""
+    tramos = [{"etiqueta": t[0], "total": CERO, "n": 0} for t in TRAMOS]
+    filas = {}
+    for clave, nombre, dias_, monto, extra in items:
+        i = _tramo(max(dias_, 0))
+        tramos[i]["total"] += monto
+        tramos[i]["n"] += 1
+        f = filas.setdefault(clave, {"nombre": nombre, "montos": [CERO] * len(TRAMOS), "total": CERO, "id": extra})
+        f["montos"][i] += monto
+        f["total"] += monto
+    total = sum((t["total"] for t in tramos), CERO)
+    for t in tramos:
+        t["pct"] = round(float(t["total"]) * 100 / float(total)) if total else 0
+    return {"tramos": tramos, "filas": sorted(filas.values(), key=lambda f: -f["total"]), "total": total}
+
+
+def antiguedad_cobrar(hoy=None):
+    """Lo que te deben por antigüedad: el fiado, por los días desde que se fió (los abonos pagan primero lo más antiguo), y
+    las cuotas de Cobranzas, por los días desde que vencieron."""
+    from django.db.models import F as F_
+
+    from clientes.servicios import _deudas_lote, con_saldo
+
+    hoy = hoy or timezone.localdate()
+    items = []
+    deben = {c.pk: c for c in con_saldo().filter(fiado__gt=F_("abonado"))}
+    for cid, filas in _deudas_lote(list(deben.values()), hoy).items():
+        for f in filas:
+            if f["pendiente"] > 0:
+                items.append((f"c{cid}", deben[cid].nombre, (hoy - timezone.localtime(f["venta"].fecha).date()).days, c(f["pendiente"]), cid))
+    from cobranzas.servicios import vencidas
+
+    for q in vencidas(hoy):
+        cl = q.inscripcion.cliente
+        items.append((f"c{cl.pk}", cl.nombre, (hoy - q.vence).days, c(q.falta), cl.pk))
+    return _por_tramos(items)
+
+
+def antiguedad_pagar(hoy=None):
+    """Lo que debes a proveedores por antigüedad: días desde la fecha de cada compra con saldo."""
+    from compras.servicios import con_saldo
+
+    hoy = hoy or timezone.localdate()
+    return _por_tramos([(f"p{x.proveedor_id}", x.proveedor.nombre, (hoy - x.fecha).days, c(x.saldo), x.proveedor_id)
+                        for x in con_saldo().select_related("proveedor")])
+
+
+def cuotas_vencidas(limite=20):
+    """Cobranzas (academias y gimnasios): lo vencido por cliente, el más atrasado primero en cada monto. Todos en `filas`
+    (el Excel), los primeros `limite` en `top` (la pantalla)."""
+    from django.db.models import Min
+
+    from cobranzas.servicios import vencidas
+
+    hoy = timezone.localdate()
+    filas = []
+    for r in (vencidas(hoy).values("inscripcion__cliente_id", "inscripcion__cliente__nombre", "inscripcion__cliente__telefono",
+                                   "inscripcion__cliente__numero_documento")
+              .annotate(debe=Sum("falta"), cuotas=Count("id"), desde=Min("vence")).order_by("-debe")):
+        filas.append({"cliente_id": r["inscripcion__cliente_id"], "nombre": r["inscripcion__cliente__nombre"],
+                      "telefono": r["inscripcion__cliente__telefono"], "documento": r["inscripcion__cliente__numero_documento"],
+                      "debe": c(r["debe"]), "cuotas": r["cuotas"], "dias": (hoy - r["desde"]).days})
+    return {"total": sum((f["debe"] for f in filas), CERO), "n": len(filas), "filas": filas, "top": filas[:limite]}
 
 
 def cajas(desde, hasta):

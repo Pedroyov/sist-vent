@@ -66,7 +66,8 @@ class FinanzasTests(TestCase):
         r = self.client.get(reverse("reportes:seccion", args=["finanzas"]))
         self.assertContains(r, "Lo que tienes y lo que debes")
         self.assertContains(r, "<svg", count=3)
-        self.assertContains(self.client.get(reverse("reportes:inicio")), "Capital del negocio hoy")
+        self.assertContains(self.client.get(reverse("reportes:inicio")), reverse("reportes:capital"))  # llega aparte (HTMX)
+        self.assertContains(self.client.get(reverse("reportes:capital")), "Capital del negocio hoy")
         x = self.client.get(reverse("reportes:seccion", args=["finanzas"]), {"excel": 1})
         self.assertEqual(x.status_code, 200)
         cajero = User.objects.create_user("caj", password="x-clave-123")
@@ -78,7 +79,8 @@ class FinanzasTests(TestCase):
         pr.save()
         self.client.force_login(cajero)
         self.assertEqual(self.client.get(reverse("reportes:seccion", args=["finanzas"])).status_code, 404)  # sin ver costos
-        self.assertNotContains(self.client.get(reverse("reportes:inicio")), "Capital del negocio hoy")
+        self.assertNotContains(self.client.get(reverse("reportes:inicio")), reverse("reportes:capital"))
+        self.assertEqual(self.client.get(reverse("reportes:capital")).status_code, 403)
 
     def test_grafica(self):
         svg = barras(["Ene", "Feb"], [("Vendido", [D("100"), D("50")], "azul")], ("Ganancia", [D("20"), D("-10")], "verde"))
