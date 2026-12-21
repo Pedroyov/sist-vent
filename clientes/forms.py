@@ -93,4 +93,7 @@ class AbonoForm(forms.Form):
         super().__init__(*args, **kwargs)
         from ventas.models import NO_ES_DINERO, MetodoPago
 
-        self.fields["metodo"].choices = [(k, v) for k, v in MetodoPago.choices if k not in NO_ES_DINERO]
+        from core.models import Ajustes
+
+        aceptados = Ajustes.cargar().metodos_aceptados
+        self.fields["metodo"].choices = [(k, v) for k, v in MetodoPago.choices if k not in NO_ES_DINERO and k in aceptados]

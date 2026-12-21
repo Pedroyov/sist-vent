@@ -27,12 +27,20 @@ def _pagos():
 def lista(request):
     modulos = modulos_activos()
     hoy = timezone.localdate()
-    personas = list(Persona.objects.select_related("usuario").prefetch_related("servicios"))
     con_citas = "citas" in modulos
+    qs = Persona.objects.select_related("usuario").prefetch_related("servicios")
+    if con_citas:
+        from django.db.models import Prefetch
+
+        from citas.models import Ausencia
+
+        qs = qs.prefetch_related("horarios", Prefetch("ausencias", queryset=Ausencia.objects.filter(hasta__gte=hoy).order_by("desde"),
+                                                      to_attr="futuras"))
+    personas = list(qs)
     for p in personas:
         if con_citas:
             p.dias = [h.get_dia_display()[:3] for h in p.horarios.all()]
-            p.proxima_ausencia = p.ausencias.filter(hasta__gte=hoy).first()
+            p.proxima_ausencia = p.futuras[0] if p.futuras else None
     ctx = {"lista": personas, "con_citas": con_citas, "con_delivery": "delivery" in modulos, "comisiones": _comisiones(), "pagos": _pagos()}
     if con_citas:
         from citas.forms import ConfigForm
@@ -57,8 +65,14 @@ def ficha(request, pk=None):
         if con_citas:
             dias = HorariosFormSet(request.POST, prefix="h")
         if form.is_valid() and (dias is None or dias.is_valid()):
+            from core.bitacora import anotar, cambios_form
+
+            dinero = cambios_form(form, ["sueldo", "sueldo_cada", "comision", "pago_entrega"]) if p else {}
             with transaction.atomic():
                 p = form.save()
+                if dinero:  # lo que se le paga: que quede quién lo cambió y de cuánto a cuánto
+                    anotar("personal.pago", f"{p.nombre}: " + ", ".join(f"{form.fields[k].label} {a} → {d}" for k, (a, d) in dinero.items()),
+                           objeto=p, antes={k: v[0] for k, v in dinero.items()}, despues={k: v[1] for k, v in dinero.items()})
                 if dias is not None and p.atiende_citas:
                     guardar_horarios(p, dias)
                 if p.usuario_id:
@@ -134,3 +148,7 @@ def _dar_rol(user):
         g = Group.objects.filter(name=PROFESIONAL).first()
         if g:
             user.groups.add(g)
+            from core.bitacora import anotar
+
+            anotar("usuario.modificado", f"Usuario «{user.username}»: rol Profesional (atiende citas en Personal)", objeto=user,
+                   antes={"roles": []}, despues={"roles": [PROFESIONAL]})

@@ -250,7 +250,10 @@ def pagar_proveedor(request, pk):
 def anular(request, pk):
     c = get_object_or_404(Compra, pk=pk)
     try:
-        s.anular_compra(c, request.user, request.POST.get("motivo"))
+        anulada = s.anular_compra(c, request.user, request.POST.get("motivo"))
+        if anulada.revisar_costo:
+            messages.warning(request, f"Revisa el costo de {', '.join(anulada.revisar_costo)}: después entró otra compra y no se pudo "
+                             "volver al costo de antes.")
         con_caja = c.pagos.filter(anulado=False, sesion__isnull=False).exists()
         messages.success(request, "Compra anulada: se sacó del stock lo que había sumado."
                          + (" Lo que se pagó desde la caja no vuelve solo: registra el reembolso del proveedor como ingreso en tu caja."

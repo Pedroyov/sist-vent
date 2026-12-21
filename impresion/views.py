@@ -25,6 +25,16 @@ def _puede_estacion(user):
         raise PermissionDenied
 
 
+def _puede_abrir(user, vista):
+    """¿Este usuario pasaría el permiso de esa pantalla? (`@permiso_requerido` deja sus permisos en la vista)."""
+    while vista is not None:
+        permisos = getattr(vista, "permisos", None)
+        if permisos:
+            return puede(user, *permisos)
+        vista = getattr(vista, "__wrapped__", None)
+    return True
+
+
 def _json(request):
     try:
         d = json.loads(request.body or b"{}")
@@ -70,6 +80,15 @@ def enviar(request):
     if not s.url_valida(url):
         return JsonResponse({"error": "Eso no se puede imprimir."}, status=400)
     m = resolve(url.split("?")[0])
+    if not _puede_abrir(request.user, m.func):  # la estación imprime con su usuario: solo se manda lo que uno mismo puede ver
+        return JsonResponse({"error": "No tienes permiso para imprimir eso."}, status=403)
+    from django.core.cache import cache
+
+    clave = f"imprimir:{request.user.pk}"
+    n = cache.get(clave, 0)
+    if n >= 30:  # que nadie llene la ticketera de papel
+        return JsonResponse({"error": "Demasiadas impresiones seguidas. Espera un minuto."}, status=429)
+    cache.set(clave, n + 1, 60)
     tipo, nombre = NOMBRES.get(f"{m.namespace}:{m.url_name}", (Trabajo.Tipo.OTRO, "Impresión"))
     pk = m.kwargs.get("pk")
     Trabajo.objects.create(tipo=tipo, url=url, descripcion=f"{nombre} {pk}" if pk else nombre, copia=True, creado_por=request.user)

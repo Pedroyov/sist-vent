@@ -51,6 +51,7 @@ def _recordar_cliente(r):
     r.cliente = recordar(r.nombre, r.telefono, origen="reservas", cliente=r.cliente if r.cliente_id else None)
 
 
+@transaction.atomic
 def guardar(usuario, reserva=None, *, fecha, hora, personas, nombre, telefono="", mesa=None, mesas=None, nota="", permitir_choque=False):
     """Crea o edita una reserva. Devuelve (reserva, avisos). Si alguna mesa ya está reservada a esa hora, pide confirmar.
     `mesas`: una o varias (grupos grandes); la primera es la principal. `mesa` sirve para una sola."""
@@ -75,6 +76,10 @@ def guardar(usuario, reserva=None, *, fecha, hora, personas, nombre, telefono=""
         if not x.activa:
             raise ReservaError(f"La mesa {x.nombre} está desactivada.")
     cfg = Config.cargar()
+    if mesas:  # dos personas que reservan la misma mesa a la vez: la segunda espera y ve el choque
+        from mesas.models import Mesa
+
+        list(Mesa.objects.select_for_update().filter(pk__in=[x.pk for x in mesas]))
     if not permitir_choque:
         for x in mesas:
             cruce = choques(fecha, hora, x, excluir=reserva, cfg=cfg)
@@ -258,6 +263,9 @@ def pedir_en_linea(fecha, hora, personas, nombre, telefono, nota=""):
             raise ReservaError("Para grupos de más de 30, escríbenos por WhatsApp.")
     except (TypeError, ValueError):
         raise ReservaError("Indica cuántas personas.")
+    cfg = Config.cargar()
+    if isinstance(hora, time) and not cfg.desde <= hora <= cfg.hasta:
+        raise ReservaError(f"Por aquí se reserva de {cfg.desde:%H:%M} a {cfg.hasta:%H:%M}. Para otra hora, escríbenos por WhatsApp.")
     nota = _limpio(nota, 150)
     r, _ = guardar(None, fecha=fecha, hora=hora, personas=personas, nombre=nombre, telefono=telefono, nota=f"Por internet. {nota}".strip())
     return r

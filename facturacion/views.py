@@ -86,8 +86,8 @@ def emitir_venta(request, pk):
 
     v = get_object_or_404(Venta, pk=pk)
     volver = redirect("ventas:ticket", pk=pk)
-    if v.anulada or v.comprobantes.exclude(tipo=Comprobante.Tipo.NOTA_CREDITO).exclude(estado=Comprobante.Estado.RECHAZADO).exists():
-        messages.error(request, "Esta venta ya tiene comprobante o está anulada.")
+    if v.devoluciones.exists():  # la boleta saldría por el total, sin lo devuelto
+        messages.error(request, "Esta venta tiene devoluciones: su boleta o factura ya no se puede emitir desde aquí. Hazla aparte por lo que quedó.")
         return volver
     if timezone.localdate(v.fecha) < timezone.localdate() - timedelta(days=2):
         messages.error(request, "Solo se puede emitir el comprobante de ventas de los últimos días.")
@@ -99,6 +99,9 @@ def emitir_venta(request, pk):
     try:
         revisar_antes(sol, v.fiado)
         with transaction.atomic():
+            v = Venta.objects.select_for_update().get(pk=v.pk)  # dos clics a la vez no emiten dos boletas
+            if v.anulada or v.comprobantes.exclude(tipo=Comprobante.Tipo.NOTA_CREDITO).exclude(estado=Comprobante.Estado.RECHAZADO).exists():
+                raise ComprobanteError("Esta venta ya tiene comprobante o está anulada.")
             c = crear(v, sol, request.user)
     except ComprobanteError as e:
         messages.error(request, str(e))

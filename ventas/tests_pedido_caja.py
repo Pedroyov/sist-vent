@@ -11,7 +11,7 @@ from personal.models import Persona
 from productos.models import MovimientoStock, Producto
 from productos.servicios import asegurar_variante_unica, mover_stock
 
-from .models import PedidoCaja, Venta
+from .models import Correlativo, PedidoCaja, Venta
 from .pedidos_caja import buscar, enviar
 from .servicios import VentaInvalida
 
@@ -46,6 +46,7 @@ class PedidoCajaTests(TestCase):
         # cada día empieza en P-001
         hoy = PedidoCaja.objects.get(numero=1).fecha
         PedidoCaja.objects.update(fecha=hoy - timedelta(days=1))
+        Correlativo.objects.filter(nombre=f"pedido_caja:{hoy:%Y%m%d}").delete()  # como si el contador fuera de ayer
         self.assertEqual(self._enviar().json()["codigo"], "P-001")
         self.assertEqual(self.client.post(reverse("ventas:enviar_caja"), json.dumps({"items": []}),
                                           content_type="application/json").status_code, 400)

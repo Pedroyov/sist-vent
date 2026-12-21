@@ -299,7 +299,7 @@ def accion_cuota(request, pk, accion):
             exonerar(cuota, request.user, request.POST.get("motivo"))
             messages.success(request, f"{cuota.concepto} exonerada.")
         elif accion == "mora":
-            quitar_mora(cuota)
+            quitar_mora(cuota, request.user, request.POST.get("motivo"))
             messages.success(request, f"Se quitó la mora de {cuota.concepto}.")
     except CobranzaError as e:
         messages.error(request, str(e))

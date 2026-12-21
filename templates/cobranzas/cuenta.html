@@ -129,7 +129,7 @@
           <div class="dropdown">
             <button class="btn btn-sm btn-link text-body-secondary p-0" data-bs-toggle="dropdown" aria-label="Opciones de la cuota"><i class="bi bi-three-dots-vertical"></i></button>
             <ul class="dropdown-menu dropdown-menu-end">
-              {% if q.mora %}<li><form method="post" action="{% url 'cobranzas:accion_cuota' q.pk 'mora' %}">{% csrf_token %}<button class="dropdown-item">Quitar la mora</button></form></li>{% endif %}
+              {% if q.mora %}<li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#m-mora" data-url="{% url 'cobranzas:accion_cuota' q.pk 'mora' %}" data-nombre="{{ q.concepto }}">Quitar la mora</button></li>{% endif %}
               <li><button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#m-exonerar" data-url="{% url 'cobranzas:accion_cuota' q.pk 'exonerar' %}" data-nombre="{{ q.concepto }}">Exonerar</button></li>
             </ul>
           </div>
@@ -194,11 +194,12 @@
   </div>
 </div>
 {% endif %}
+{% include "cobranzas/partials/modal_motivo.html" with id="m-mora" titulo="Quitar la mora" texto="Se perdona el recargo por atraso; la cuota se sigue cobrando. Queda registrado quién lo hizo." boton="Quitar la mora" opcional=True %}
 {% include "cobranzas/partials/modal_motivo.html" with id="m-exonerar" titulo="Exonerar" texto="La cuota deja de cobrarse (beca, cortesía, error). Queda registrado quién lo hizo y por qué." boton="Exonerar" %}
 {% endblock %}
 {% block extra_js %}
 <script>
-  ["m-anular", "m-baja", "m-exonerar", "m-congelar"].forEach(function (id) {
+  ["m-anular", "m-baja", "m-exonerar", "m-congelar", "m-mora"].forEach(function (id) {
     var m = document.getElementById(id);
     if (m) m.addEventListener("show.bs.modal", function (e) {
       m.querySelector("form").action = e.relatedTarget.dataset.url;

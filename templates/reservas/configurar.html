@@ -12,6 +12,7 @@
       <div class="col-12">{{ form.tolerancia|as_crispy_field }}</div>
       <div class="col-12">{{ form.duracion|as_crispy_field }}</div>
     </div>
+    {% if NEGOCIO.usa_en_linea %}<div class="row g-2"><div class="col-6">{{ form.desde|as_crispy_field }}</div><div class="col-6">{{ form.hasta|as_crispy_field }}</div></div>{% endif %}
     <p class="small text-body-secondary mb-0">Todo en minutos. Ejemplo: con 60, 20 y 120, una reserva de las 8:00 pm se ve en el mapa desde las 7:00 pm, se guarda hasta las 8:20 pm, y otra reserva de la misma mesa recién puede ser a las 10:00 pm.</p>
   </div>
   <div class="card-footer d-flex gap-2 justify-content-end">

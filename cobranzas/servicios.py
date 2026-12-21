@@ -236,10 +236,12 @@ def adelantar(insc, n=1):
     return generar(insc, hoy, extra=max(1, min(int(n or 1), 12)))
 
 
+@transaction.atomic
 def exonerar(cuota, usuario, motivo):
     motivo = " ".join(str(motivo or "").split())[:200]
     if not motivo:
         raise CobranzaError("Indica el motivo.")
+    cuota = Cuota.objects.select_for_update().select_related("inscripcion__plan", "inscripcion__cliente").get(pk=cuota.pk)  # no a la vez que un cobro
     if cuota.anulada:
         raise CobranzaError("Esa cuota ya estaba exonerada.")
     if cuota.pagada:
@@ -254,12 +256,18 @@ def exonerar(cuota, usuario, motivo):
     _revisar_terminada(cuota.inscripcion)
 
 
-def quitar_mora(cuota):
+def quitar_mora(cuota, usuario=None, motivo=""):
     if not cuota.mora:
         raise CobranzaError("Esa cuota no tiene mora.")
+    antes = cuota.mora
     cuota.mora = max(CERO, min(cuota.mora, cuota.pagado - cuota.monto))  # lo que ya pagó de mora no se devuelve
     cuota.mora_perdonada = True
     cuota.save(update_fields=["mora", "mora_perdonada"])
+    from core.bitacora import anotar
+
+    anotar("cuota.mora", f"Mora de {cuota.concepto} de {cuota.inscripcion.quien} perdonada (S/ {antes - cuota.mora:.2f})"
+           + (f" · {m}" if (m := " ".join(str(motivo or "").split())[:200]) else ""),
+           objeto=cuota.inscripcion, usuario=usuario)
     _revisar_terminada(cuota.inscripcion)
 
 

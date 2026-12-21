@@ -168,6 +168,7 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Ficha clínica, clases con cupo y garantías** – Funciones apagadas: alergias, antecedentes y notas por atención (con permiso propio); clases con días, hora, cupo y asistencia; días de garantía en las órdenes y orden de garantía sin cobro
 - [x] **Metas, clientes y antigüedad de deudas** – Meta de ventas del mes con lo que falta por día; ingresos que suman las cuotas cobradas; mejores clientes, nuevos y los que volvieron; deudas por antigüedad (0–30, 31–60, 61–90, +90 días) de clientes y proveedores; desde los reportes se abren las ventas de un día, una categoría, un cliente o una persona
 - [x] **Controles del dinero (revisión QA)** – Devolver o anular una venta al fiado respeta lo que se debe y lo pagado; límite general de fiado; un cajón, un turno; no sale de caja más efectivo del que hay; cierre ciego también en Ventas; sueldo hasta el último día de quien se va; precios especiales en cuotas y pedidos con permiso y bitácora; servicios «ya cobrados» con motivo y supervisor
+- [x] **Rastro y bloqueos (revisión QA, 2.ª parte)** – Bitácora de contraseñas, sueldos, moras, platos quitados y precios importados; anular una compra devuelve el costo; plato quitado ya preparado sale del stock; horario de reservas por internet; DNI incompleto no se emite; impresión solo de lo que uno puede ver
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

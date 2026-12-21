@@ -37,6 +37,17 @@ class ReservaForm(forms.Form):
 
 
 class ConfigForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["desde"].required = self.fields["hasta"].required = False  # sin reservas por internet no se muestran
+
+    def clean_desde(self):
+        return self.cleaned_data.get("desde") or self.instance.desde
+
+    def clean_hasta(self):
+        return self.cleaned_data.get("hasta") or self.instance.hasta
+
     class Meta:
         model = Config
-        fields = ["antes", "tolerancia", "duracion"]
+        fields = ["antes", "tolerancia", "duracion", "desde", "hasta"]
+        widgets = {"desde": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"), "hasta": forms.TimeInput(attrs={"type": "time"}, format="%H:%M")}

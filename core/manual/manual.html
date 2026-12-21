@@ -3591,7 +3591,9 @@ sola</strong>: el cliente puede seguir pidiendo.</p>
 sin más.</li>
 <li><strong>Quitar un plato ya enviado</strong> a cocina: pide un motivo
 y, según el rol, la autorización de un supervisor. La cocina ve que se
-canceló.</li>
+canceló y queda en la Bitácora con su valor. Si cocina ya lo tenía
+<strong>listo</strong>, se gastó: sale del stock (con lo que lleva) como
+merma. Lo mismo al anular una cuenta con platos enviados.</li>
 <li><strong>Cambiar de mesa</strong>: en la cuenta, menú ⋮ →
 <strong>Juntar o cambiar mesa</strong> → pestaña <strong>Cambiarse de
 mesa</strong>: el grupo se muda y la cuenta va con él.</li>
@@ -4530,8 +4532,9 @@ por hacer</strong>, escribe su número (por ejemplo
 listo. Adjunta ahí el PDF de la boleta o factura.</li>
 </ol>
 <p>Si te equivocaste, <strong>Deshacer</strong> la regresa a «por
-hacer». La lista también se baja en Excel. Si la venta se anula, sale de
-la lista.</p>
+hacer». Marcar y deshacer quedan en la Bitácora. La lista también se
+baja en Excel. Si la venta se anula, sale de la lista. La ve quien puede
+ver las ventas (Cajero y Administración).</p>
 </section>
 </section>
 <section id="s-14" class="level1">
@@ -5434,7 +5437,8 @@ monto fijo a cada cuota atrasada</td>
 </tbody>
 </table></div>
 <p>La mora se puede quitar en cada cuota (menú ⋮ → Quitar la mora) y ya
-no vuelve a ponerse.</p>
+no vuelve a ponerse. El motivo es opcional; quién la quitó y cuánto se
+perdonó quedan en la Bitácora.</p>
 </section>
 <section id="s-15-9" class="level2">
 <h2>15.9 Reporte</h2>
@@ -5943,12 +5947,14 @@ alt="La página para reservar mesa, en el celular del cliente." />
 <figcaption aria-hidden="true">La página para reservar mesa, en el
 celular del cliente.</figcaption>
 </figure>
-<p>Para evitar abusos: se reserva con <strong>al menos una hora</strong>
-de anticipación y hasta <strong>14 días</strong> adelante, hasta 30
-personas, y desde una misma conexión se aceptan como máximo 5 pedidos
-por hora. Si el negocio tiene Citas y Reservas, la página pregunta
-primero qué quiere hacer. Si se apaga la función, la página deja de
-existir.</p>
+<p>Por internet solo se piden horas dentro del <strong>horario de
+reservas</strong> (de fábrica, de 12:00 a 22:00; se cambia en Reservas →
+⚙ Configurar). Para evitar abusos: se reserva con <strong>al menos una
+hora</strong> de anticipación y hasta <strong>14 días</strong> adelante,
+hasta 30 personas, y desde una misma conexión se aceptan como máximo 5
+pedidos por hora. Si el negocio tiene Citas y Reservas, la página
+pregunta primero qué quiere hacer. Si se apaga la función, la página
+deja de existir.</p>
 </section>
 </section>
 <section id="s-17" class="level1">
@@ -6437,7 +6443,10 @@ alt="Subió el costo: el precio sugerido para no perder ganancia." />
 no perder ganancia.</figcaption>
 </figure>
 <p>Una compra mal registrada <strong>se anula</strong> con motivo
-(devuelve el stock y anula sus pagos); nunca se borra.</p>
+(devuelve el stock y anula sus pagos); nunca se borra. Si la compra
+cambió el costo del producto, el costo vuelve al de antes. Si después ya
+entró otra compra del mismo producto, el sistema no lo adivina: te avisa
+qué productos revisar en su ficha.</p>
 </section>
 <section id="s-18-3" class="level2">
 <h2>18.3 Por pagar</h2>
@@ -6867,12 +6876,15 @@ registro de todo lo delicado que se hizo en el sistema, con fecha,
 usuario y desde dónde: anulaciones de ventas, compras, pagos y gastos;
 cambios de precio y de costo; descuentos, precios cambiados al vender y
 cortesías; diferencias de caja, cajas cerradas por otra persona, cajas
-reabiertas, salidas agregadas y conteos corregidos; ajustes y mermas de
-stock; cambios de límite de crédito y deudas incobrables; conciliaciones
-y cobros que no llegaron; usuarios, roles, permisos, módulos y
-configuración; ingresos de Administración, bloqueos por intentos
-fallidos y cambios del código del celular. Las ventas normales no se
-anotan: ya están en Ventas.</p>
+reabiertas, salidas agregadas y conteos corregidos; ajustes, mermas e
+ingresos a mano de stock; precios y costos cambiados al importar un
+Excel; platos quitados después de enviarlos a cocina; moras perdonadas y
+cuotas exoneradas; sueldos y comisiones del personal; boletas por hacer
+marcadas o deshechas; cambios de límite de crédito y deudas incobrables;
+conciliaciones y cobros que no llegaron; usuarios, roles, permisos,
+módulos y configuración; cambios de contraseña; ingresos de
+Administración, bloqueos por intentos fallidos y cambios del código del
+celular. Las ventas normales no se anotan: ya están en Ventas.</p>
 <figure>
 <img src="/static/manual/capturas/76_bitacora.jpg" width="760" height="1645" loading="lazy"
 alt="Bitácora: cada acción delicada con quién, cuándo y el detalle." />

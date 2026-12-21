@@ -210,7 +210,10 @@ def registrar_abono(cliente, monto, metodo, usuario, nota="", referencia=""):
         raise ClienteError("Monto no válido.")
     if monto <= 0:
         raise ClienteError("El monto debe ser mayor que cero.")
-    if metodo not in MetodoPago.values or metodo in (MetodoPago.CREDITO, MetodoPago.ADELANTO):
+    from core.models import Ajustes
+    from ventas.models import NO_ES_DINERO
+
+    if metodo not in MetodoPago.values or metodo in NO_ES_DINERO or metodo not in Ajustes.cargar().metodos_aceptados:
         raise ClienteError("Método de pago no válido.")
     from ventas.servicios import falta_operacion
 

@@ -152,10 +152,11 @@ def registrar_compra(usuario, proveedor, items, documento=Compra.Documento.FACTU
     if documento == Compra.Documento.FACTURA:
         base = (total / (1 + _igv_pct() / 100)).quantize(C2)
         igv = total - base
-    if numero and Compra.objects.filter(proveedor=proveedor, documento=documento, serie=serie, numero=numero, anulada=False).exists():
-        raise CompraError(f"Ya se registró {Compra.Documento(documento).label.lower()} {serie}-{numero} de {proveedor}.")
     try:
         with transaction.atomic():
+            Proveedor.objects.select_for_update().get(pk=proveedor.pk)  # dos personas con la misma factura a la vez: una espera
+            if numero and Compra.objects.filter(proveedor=proveedor, documento=documento, serie=serie, numero=numero, anulada=False).exists():
+                raise CompraError(f"Ya se registró {Compra.Documento(documento).label.lower()} {serie}-{numero} de {proveedor}.")
             sesion = None
             if pago == "caja":
                 sesion = SesionCaja.abierta_de(usuario)
@@ -258,9 +259,23 @@ def anular_compra(compra, usuario, motivo):
             raise CompraError("Tiene pagos fuera de caja: anúlalos primero en Gastos.")
         if c.devoluciones.filter(anulada=False).exists():
             raise CompraError("Tiene devoluciones al proveedor: anúlalas primero.")
+        revisar = []
         for i in c.items.select_related("variante__producto").filter(variante__isnull=False):
             mover_stock(i.variante, -i.cantidad, MovimientoStock.Tipo.ANULACION_COMPRA, usuario, nota=f"Anulación: {motivo}"[:200],
                         referencia=c.referencia)
+            if i.costo_antes is not None and i.costo_unitario != i.costo_antes:
+                # el costo vuelve al de antes si después no entró otra compra con costo; si entró, que se revise a mano
+                ultima = (MovimientoStock.objects.filter(variante=i.variante, tipo=MovimientoStock.Tipo.INGRESO, costo_unitario__isnull=False)
+                          .order_by("-fecha", "-id").first())
+                if ultima is not None and ultima.referencia == c.referencia:
+                    from productos.models import Variante
+                    from productos.recetas import recalcular_usando
+
+                    Variante.objects.filter(pk=i.variante_id).update(costo=i.costo_antes)
+                    recalcular_usando([i.variante.producto_id])
+                else:
+                    revisar.append(i.variante.nombre_completo)
+        c.revisar_costo = revisar
         c.anulada, c.anulada_en, c.anulada_por, c.motivo_anulacion = True, timezone.now(), usuario, motivo
         c.save(update_fields=["anulada", "anulada_en", "anulada_por", "motivo_anulacion"])
         from core.bitacora import anotar

@@ -32,7 +32,7 @@
     {% endif %}
     {% if v.comprobante_por_hacer %}
     <div class="alert alert-warning py-2 small d-flex align-items-center gap-2"><i class="bi bi-receipt fs-5"></i>
-      <div>Pidió <strong>{{ v.get_pide_comprobante_display|lower }}</strong>: hazla aparte y anota su número en <a href="{% url 'ventas:por_hacer' %}" class="alert-link">Boletas y facturas por hacer</a>.</div></div>
+      <div>Pidió <strong>{{ v.get_pide_comprobante_display|lower }}</strong>: hazla aparte y anota su número en {% if P.ventas_ver %}<a href="{% url 'ventas:por_hacer' %}" class="alert-link">Boletas y facturas por hacer</a>{% else %}«Boletas y facturas por hacer»{% endif %}.</div></div>
     {% elif v.comprobante_aparte %}
     <div class="alert alert-light border py-2 small"><i class="bi bi-check2-circle text-success"></i> {{ v.get_pide_comprobante_display }} {{ v.comprobante_aparte }} hecha aparte.</div>
     {% endif %}

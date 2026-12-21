@@ -241,11 +241,12 @@ def leer(archivo):
 
 
 @transaction.atomic
-def importar(filas, usuario):
+def importar(filas, usuario, cambios=None):
     """Guarda las filas ya revisadas (sin errores). Devuelve (creados, actualizados)."""
     creados = actualizados = 0
     categorias = {}
     productos = {}
+    cambios = [] if cambios is None else cambios  # precio o costo de lo que ya existía: «nombre: precio S/ a → S/ b» (bitácora)
     for f in filas:
         cat = None
         if f["categoria"]:
@@ -257,6 +258,12 @@ def importar(filas, usuario):
         precio = Decimal(f["precio"])
         costo = Decimal(f["costo"]) if f["costo"] is not None else None
         variante = Variante.objects.select_related("producto").filter(pk=f["variante_id"]).first() if f["variante_id"] else None
+        if variante is not None:
+            antes_p, antes_c = variante.precio_venta, variante.costo_efectivo
+            if antes_p != precio:
+                cambios.append(f"{variante.nombre_completo}: precio S/ {antes_p:.2f} → S/ {precio:.2f}")
+            if costo is not None and antes_c is not None and antes_c != costo:
+                cambios.append(f"{variante.nombre_completo}: costo S/ {antes_c:.2f} → S/ {costo:.2f}")
         clave_p = f["nombre"].lower()
         prod = variante.producto if variante else productos.get(clave_p) or Producto.objects.filter(nombre__iexact=f["nombre"]).first()
         nuevo_producto = prod is None

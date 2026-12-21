@@ -508,11 +508,14 @@ def con_paquete(request, pk):
         messages.error(request, "Ya no tiene un paquete vigente con sesiones para ese servicio.")
         return redirect("citas:por_cobrar")
     try:
-        usar_sesion(insc, request.user, f"{c.servicio_nombre} · {c.profesional.nombre}")
+        with transaction.atomic():  # doble clic: la segunda vez la cita ya está cobrada y no se usa otra sesión
+            if not list(Cita.objects.select_for_update(of=("self",)).filter(pk=c.pk, cobrada=False)):
+                raise CobranzaError("Ese servicio ya se pagó.")
+            usar_sesion(insc, request.user, f"{c.servicio_nombre} · {c.profesional.nombre}")
+            marcar_cobradas([c.pk])
     except CobranzaError as e:
         messages.error(request, str(e))
     else:
-        marcar_cobradas([c.pk])
         quedan = insc.quedan - 1
         messages.success(request, f"{c.servicio_nombre}: se usó una sesión del paquete. Le queda{'' if quedan == 1 else 'n'} {quedan}.")
     return redirect("citas:por_cobrar")

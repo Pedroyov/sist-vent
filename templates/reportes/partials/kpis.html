@@ -12,5 +12,6 @@
   <div class="col-6 col-lg-3"><div class="card h-100 mb-0"><ul class="list-group list-group-flush small">
     {% for m in r.metodos %}<li class="list-group-item d-flex py-1"><span>{{ m.metodo }}</span><span class="ms-auto fw-semibold">{{ m.total|soles }}</span></li>
     {% empty %}<li class="list-group-item text-body-secondary">Sin ventas</li>{% endfor %}
+    {% if r.propinas %}<li class="list-group-item d-flex py-1 text-body-secondary"><span>de eso, propinas</span><span class="ms-auto">{{ r.propinas|soles }}</span></li>{% endif %}
   </ul></div></div>
 </div>

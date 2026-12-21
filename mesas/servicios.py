@@ -419,8 +419,28 @@ def quitar(item, usuario, motivo="", puede_anular=False):
     motivo = " ".join(str(motivo or "").split())[:200]
     if not motivo:
         raise MesaError("Indica por qué se quita (ej.: el cliente cambió de pedido).")
-    item.anulado, item.motivo_anulacion, item.anulado_por = True, motivo, usuario
-    item.save(update_fields=["anulado", "motivo_anulacion", "anulado_por"])
+    with transaction.atomic():
+        item.anulado, item.motivo_anulacion, item.anulado_por = True, motivo, usuario
+        item.save(update_fields=["anulado", "motivo_anulacion", "anulado_por"])
+        _quitado(item, usuario, motivo)
+
+
+def _quitado(item, usuario, motivo):
+    """Un plato que ya se envió a cocina y se quita: a la bitácora. Si cocina ya lo tenía listo, se gastó: sale del stock
+    (con sus insumos) como merma, para que el inventario lo sepa."""
+    from core.bitacora import anotar
+
+    preparado = bool(item.listo_en or item.servido_en)
+    if preparado:
+        from productos.models import MovimientoStock
+        from productos.servicios import consumo, mover_stock
+
+        for vs, q in consumo(item.variante, item.cantidad, item.opciones):
+            mover_stock(vs, -q, MovimientoStock.Tipo.SALIDA, usuario, nota=f"Plato quitado ya preparado: {motivo}"[:200],
+                        referencia=item.cuenta.titulo[:60])
+    anotar("mesa.quitado", f"{item.cuenta.titulo}: {item.cantidad.normalize():f} × {item.descripcion} (S/ {item.subtotal:.2f}) quitado "
+           f"después de enviarlo a cocina{' (ya preparado: salió del stock)' if preparado else ''} · {motivo}"[:300],
+           objeto=item.cuenta, usuario=usuario, despues={"valor": item.subtotal, "preparado": preparado})
 
 
 def cortesia(item, autoriza, motivo, cantidad=None, quitar=False):
@@ -556,10 +576,14 @@ def anular_cuenta(cuenta, usuario, motivo="", puede_anular=False):
             raise MesaError("Ya se enviaron productos a cocina: solo alguien con permiso puede anular la cuenta.")
         if not str(motivo or "").strip():
             raise MesaError("Indica el motivo.")
-    cuenta.estado = Cuenta.Estado.ANULADA
-    cuenta.cerrada_en = timezone.now()
-    cuenta.motivo_anulacion = str(motivo or "Mesa liberada sin consumo").strip()[:200]
-    cuenta.save(update_fields=["estado", "cerrada_en", "motivo_anulacion"])
+    with transaction.atomic():
+        enviados = list(cuenta.items.filter(anulado=False, enviado_en__isnull=False).select_related("variante__producto"))
+        cuenta.estado = Cuenta.Estado.ANULADA
+        cuenta.cerrada_en = timezone.now()
+        cuenta.motivo_anulacion = str(motivo or "Mesa liberada sin consumo").strip()[:200]
+        cuenta.save(update_fields=["estado", "cerrada_en", "motivo_anulacion"])
+        for it in enviados:
+            _quitado(it, usuario, cuenta.motivo_anulacion)
 
 
 def reabrir_por_anulacion(venta):

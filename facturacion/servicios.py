@@ -130,8 +130,9 @@ def _revisar_cliente(sol):
             raise ComprobanteError("Para la factura escribe la razón social.")
         if not sol["direccion"]:
             raise ComprobanteError("Para la factura escribe la dirección fiscal del cliente.")
-    elif sol["doc"] and tipo_documento(sol["doc"]) == "1" and len(sol["doc"]) != 8:
-        raise ComprobanteError("El DNI tiene 8 dígitos.")
+    elif sol["doc"] and sol["doc"].isdigit() and (len(sol["doc"]) < 8 or len(sol["doc"]) == 10):
+        # un DNI con un dígito de menos (o de más) no debe salir como carné de extranjería (que tiene 9 o 12)
+        raise ComprobanteError("El DNI tiene 8 dígitos (el RUC, 11). Revisa el número.")
     elif sol["doc"] and not sol["nombre"]:
         raise ComprobanteError("Escribe el nombre del cliente junto con su documento.")
 
@@ -327,7 +328,8 @@ def nota_credito_parcial(original, lineas_devueltas, motivo, usuario):
     `lineas_devueltas` = [(VentaItem, cantidad, importe)]; el importe ya trae su parte del descuento."""
     config = Config.cargar()
     serie = serie_para(original.origen, "serie_nc_factura" if original.tipo == Comprobante.Tipo.FACTURA else "serie_nc_boleta", config)
-    tasa = original.igv_pct / Decimal("100") if config.afectacion == Config.Afectacion.GRAVADO else Decimal("0")
+    afectacion = next((x.get("afectacion") for x in original.detalle or [] if not x.get("anticipo")), None) or config.afectacion
+    tasa = original.igv_pct / Decimal("100") if afectacion == Config.Afectacion.GRAVADO else Decimal("0")  # la del comprobante que corrige
     detalle = []
     for i, cantidad, importe in lineas_devueltas:
         if importe <= 0:
@@ -339,14 +341,14 @@ def nota_credito_parcial(original, lineas_devueltas, motivo, usuario):
         detalle.append({"descripcion": i.descripcion[:250], "codigo": i.variante.codigo or "", "unidad": unidad,
                         "cantidad": f"{cantidad.normalize():f}", "precio_unitario": f"{precio:f}",
                         "valor_unitario": f"{(precio / (1 + tasa)).quantize(Decimal('0.0000000001')):f}",
-                        "subtotal": f"{sub:.2f}", "igv": f"{t - sub:.2f}", "total": f"{t:.2f}", "afectacion": config.afectacion})
+                        "subtotal": f"{sub:.2f}", "igv": f"{t - sub:.2f}", "total": f"{t:.2f}", "afectacion": afectacion})
     if not detalle:
         return None
     campos = {k: getattr(original, k) for k in ("cliente_tipo_doc", "cliente_doc", "cliente_nombre", "cliente_direccion", "igv_pct")}
     return Comprobante.objects.create(venta=original.venta, tipo=Comprobante.Tipo.NOTA_CREDITO, serie=serie, numero=_numerar(serie),
                                       fecha=timezone.localdate(), modifica=original, motivo=(motivo or "Devolución por ítem")[:200],
                                       tipo_nota=7, detalle=detalle, proveedor=config.proveedor, usuario=usuario,
-                                      **campos, **_totales(detalle, config.afectacion))
+                                      **campos, **_totales(detalle, afectacion))
 
 
 def plan_cuotas(monto, primera, n=1, cada_dias=30):
@@ -413,11 +415,8 @@ def enviar_seguro(c):
         log.exception("Error al enviar %s", c)
         Comprobante.objects.filter(pk=c.pk).update(mensaje="Error inesperado al enviar; se reintentará.")
     c.refresh_from_db()
-    if c.estado != Comprobante.Estado.PENDIENTE:  # el proveedor respondió: hay conexión, se aprovecha para los atrasados
-        try:
-            reenviar_pendientes(limite=3, excluir=c.pk)
-        except Exception:  # noqa: BLE001
-            log.exception("Error al reenviar pendientes")
+    if c.estado not in POR_ENVIAR:  # hay internet: de paso van 2 atrasados como mucho (con más, el cajero esperaría).
+        reenviar_pendientes(limite=2, excluir=c.pk)  # El resto lo reenvía la tarea programada o el botón Reenviar.
     return c
 
 
@@ -434,7 +433,7 @@ def atrasados(minutos=60):
 
 def reenviar_pendientes(limite=30, excluir=None):
     """Pendientes y enviados sin respuesta: se intentan de nuevo (los más antiguos primero). Devuelve (ok, fallidos).
-    Corre solo con `python manage.py reenviar_comprobantes` (tarea programada) y después de cada envío que sí tuvo respuesta."""
+    Corre con `python manage.py reenviar_comprobantes` (tarea programada) y, de 2 en 2, después de cada envío que sí tuvo respuesta."""
     ok = mal = 0
     for c in Comprobante.objects.filter(estado__in=POR_ENVIAR).exclude(pk=excluir).order_by("id")[:limite]:
         try:

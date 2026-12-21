@@ -38,9 +38,11 @@ def enviar(usuario, items, nota="", puede_cambiar_precio=False):
             it["precio"] = None
     _, total = armar_lineas(items, puede_cambiar_precio=puede_cambiar_precio)
     hoy = timezone.localdate()
-    with transaction.atomic():
-        ultimo = (PedidoCaja.objects.select_for_update().filter(fecha=hoy).aggregate(n=Max("numero"))["n"] or 0)
-        return PedidoCaja.objects.create(fecha=hoy, numero=ultimo + 1, vendedor=usuario, items=items, total=total,
+    from .models import Correlativo
+
+    with transaction.atomic():  # el número del día sale de un contador bloqueado: dos vendedoras a la vez no lo repiten
+        numero = Correlativo.siguiente(f"pedido_caja:{hoy:%Y%m%d}")
+        return PedidoCaja.objects.create(fecha=hoy, numero=numero, vendedor=usuario, items=items, total=total,
                                          nota=" ".join(str(nota or "").split())[:120])
 
 
@@ -58,10 +60,13 @@ def buscar(texto):
 
 
 def cancelar(pedido, usuario):
-    if pedido.estado != PedidoCaja.Estado.PENDIENTE:
-        raise VentaInvalida(f"El pedido {pedido.codigo} ya está {pedido.get_estado_display().lower()}.")
-    pedido.estado, pedido.cerrado_por, pedido.cerrado_en = PedidoCaja.Estado.CANCELADO, usuario, timezone.now()
-    pedido.save(update_fields=["estado", "cerrado_por", "cerrado_en"])
+    with transaction.atomic():  # bloqueado: si caja lo está cobrando en este momento, no queda «cancelado» con su venta
+        pedido = PedidoCaja.objects.select_for_update().get(pk=pedido.pk)
+        if pedido.estado != PedidoCaja.Estado.PENDIENTE:
+            raise VentaInvalida(f"El pedido {pedido.codigo} ya está {pedido.get_estado_display().lower()}.")
+        pedido.estado, pedido.cerrado_por, pedido.cerrado_en = PedidoCaja.Estado.CANCELADO, usuario, timezone.now()
+        pedido.save(update_fields=["estado", "cerrado_por", "cerrado_en"])
+    return pedido
 
 
 def cobrado(pedido_id, venta, usuario):

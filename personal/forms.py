@@ -28,7 +28,7 @@ class PersonaForm(forms.ModelForm):
 
         usados = Persona.objects.exclude(pk=self.instance.pk).exclude(usuario=None).values_list("usuario_id", flat=True)
         User = get_user_model()
-        self.fields["usuario"].queryset = User.objects.filter(is_active=True).exclude(pk__in=usados).order_by("first_name", "username")
+        self.fields["usuario"].queryset = User.objects.filter(is_active=True, is_superuser=False).exclude(pk__in=usados).order_by("first_name", "username")
         self.fields["usuario"].label_from_instance = lambda u: f"{u.get_full_name() or u.username} ({u.username})"
         self.fields["usuario"].empty_label = "Sin usuario (no entra al sistema)"
         self.fields["orden"].label = "Orden en las listas"

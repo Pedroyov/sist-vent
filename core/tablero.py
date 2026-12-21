@@ -67,7 +67,7 @@ class Tablero:
             self._porciones()
         if puede(self.user, "facturacion.ver"):
             self._facturacion()
-        elif puede(self.user, "ventas.vender", "ventas.ver"):
+        elif puede(self.user, "ventas.ver"):
             self._por_hacer()
         if puede(self.user, "compras.ver"):
             self._compras()

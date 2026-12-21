@@ -575,6 +575,13 @@ def movimiento(request, pk):
             lote = {"codigo": d.get("lote"), "vence": d.get("vence")} if op == "ING" and d.get("vence") else None
             mov = mover_stock(v, cantidad, op, request.user, d["nota"], d.get("costo_unitario") if op == "ING" else None,
                               d["referencia"], lote=lote)
+            if op == "ING":  # entra stock sin compra: que quede quién y con qué costo (cambia el costo promedio)
+                from core.bitacora import anotar
+
+                anotar("stock.ingreso", f"{v.nombre_completo}: +{cantidad.normalize():f} a mano"
+                       + (f" a S/ {d['costo_unitario']:.2f}" if d.get("costo_unitario") is not None else "")
+                       + (f" · {d['referencia']}" if d["referencia"] else ""), objeto=v, usuario=request.user,
+                       despues={"cantidad": cantidad, "costo": d.get("costo_unitario"), "saldo": v.stock})
         if mov is None:
             messages.info(request, "El stock ya era ese; no se registró nada.")
         else:
@@ -764,15 +771,20 @@ def importar(request):
         if not puede(request.user, "productos.stock"):
             for f in filas:
                 f["stock"] = None
+        if not puede(request.user, "productos.costos"):  # quien no ve costos tampoco los cambia por Excel
+            for f in filas:
+                f["costo"] = None
         try:
-            creados, actualizados = excel.importar(filas, request.user)
+            cambios = []
+            creados, actualizados = excel.importar(filas, request.user, cambios)
         except ValueError as e:
             messages.error(request, f"No se importó nada: {e}")
             return redirect("productos:importar")
         from core.bitacora import anotar
 
-        anotar("productos.importados", f"Importación de Excel: {creados} productos nuevos y {actualizados} actualizados",
-               despues={"nuevos": creados, "actualizados": actualizados})
+        anotar("productos.importados", f"Importación de Excel: {creados} productos nuevos y {actualizados} actualizados"
+               + (f"; {len(cambios)} cambios de precio o costo" if cambios else ""),
+               despues={"nuevos": creados, "actualizados": actualizados, "cambios": cambios[:500]})
         messages.success(request, f"Importación lista: {creados} nuevos y {actualizados} actualizados.")
         return redirect("productos:lista")
 

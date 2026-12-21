@@ -16,6 +16,9 @@ class VentaInvalida(Exception):
     pass
 
 
+TOPE = Decimal("9999999")  # S/ y unidades: más que esto es un error de tipeo (y no entra en la base de datos)
+
+
 def _dec(valor, campo, minimo=CERO):
     try:
         d = Decimal(str(valor).strip())
@@ -23,6 +26,8 @@ def _dec(valor, campo, minimo=CERO):
         raise VentaInvalida(f"{campo}: no es un número válido.")
     if not d.is_finite() or d < minimo:
         raise VentaInvalida(f"{campo}: valor no permitido.")
+    if d > TOPE:
+        raise VentaInvalida(f"{campo}: el número es demasiado grande. Revisa si se escribió de más.")
     return d
 
 
@@ -128,6 +133,8 @@ def armar_lineas(items, desde_pedido=False, cliente_id=None, puede_cambiar_preci
 
     aplicar(lineas)  # promociones (2×1, %, precio especial): rebajan el importe de la línea
     subtotal = sum((l["importe"] for l in lineas), CERO)
+    if subtotal > TOPE:
+        raise VentaInvalida("El total es demasiado grande. Revisa las cantidades.")
     return lineas, subtotal
 
 

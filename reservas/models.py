@@ -4,7 +4,7 @@ Una reserva es un nombre, un celular, día, hora y cuántas personas; la mesa es
 reservada se ve como «Reservada» un rato antes (Config.antes) y, cuando llegan, la reserva abre la cuenta de la mesa.
 Si pasa la tolerancia y no llegaron, la mesa vuelve a verse libre y la reserva queda como atrasada (luego «No vino»).
 """
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -26,6 +26,9 @@ class Config(models.Model):
     duracion = models.PositiveSmallIntegerField(
         "cuánto dura una reserva", default=120, validators=[MinValueValidator(30), MaxValueValidator(360)],
         help_text="Minutos que ocupa la mesa. Sirve para avisar si dos reservas de la misma mesa se cruzan.")
+    desde = models.TimeField("reservas por internet desde", default=time(12, 0),
+                             help_text="La primera hora que se puede pedir por internet.")
+    hasta = models.TimeField("hasta", default=time(22, 0), help_text="La última hora que se puede pedir por internet.")
 
     class Meta:
         verbose_name = "configuración de reservas"

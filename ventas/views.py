@@ -470,21 +470,25 @@ def texto_comprobante(venta, numero=""):
             f"por S/ {venta.total} de *{Ajustes.cargar().nombre_mostrar}*. ¡Gracias por tu compra!")
 
 
-@permiso_requerido("ventas.vender", "ventas.ver")
+@permiso_requerido("ventas.ver")
 def por_hacer(request):
     """Las ventas cobradas como nota de venta en las que el cliente pidió boleta o factura: se hacen aparte, se anota el
     número y se le mandan por WhatsApp."""
     if request.method == "POST":
         v = get_object_or_404(Venta, pk=entero(request.POST.get("venta")), pide_comprobante__in=("B", "F"))
         numero = " ".join(request.POST.get("numero", "").split()).upper()[:30]
+        from core.bitacora import anotar
+
         if request.POST.get("accion") == "deshacer":
             Venta.objects.filter(pk=v.pk).update(comprobante_aparte="", comprobante_aparte_en=None, comprobante_aparte_por=None)
+            anotar("venta.comprobante_aparte", f"Venta {v.numero_str}: se deshizo «{v.comprobante_aparte}» (vuelve a por hacer)", objeto=v)
             messages.info(request, f"La venta {v.numero_str} volvió a «por hacer».")
             return redirect(f"{reverse('ventas:por_hacer')}?ver=hechos")
         if not numero:
             messages.error(request, "Escribe el número de la boleta o factura que hiciste (ej.: B001-123).")
             return redirect("ventas:por_hacer")
         Venta.objects.filter(pk=v.pk).update(comprobante_aparte=numero, comprobante_aparte_en=timezone.now(), comprobante_aparte_por=request.user)
+        anotar("venta.comprobante_aparte", f"Venta {v.numero_str}: {v.get_pide_comprobante_display().lower()} {numero} hecha aparte", objeto=v)
         messages.success(request, f"{v.get_pide_comprobante_display()} {numero} anotada.")
         return redirect(f"{reverse('ventas:por_hacer')}?ver=hechos&enviar={v.pk}")
     hechos = request.GET.get("ver") == "hechos"

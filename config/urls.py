@@ -18,7 +18,7 @@ urlpatterns = [
     path("ingresar/codigo/", seg.ingresar_codigo, name="ingresar_codigo"),
     path("cuenta/seguridad/", seg.seguridad, name="seguridad"),
     path("salir/", auth_views.LogoutView.as_view(), name="logout"),
-    path("cuenta/contrasena/", auth_views.PasswordChangeView.as_view(), name="password_change"),
+    path("cuenta/contrasena/", seg.CambiarClave.as_view(), name="password_change"),
     path("cuenta/contrasena/listo/", auth_views.PasswordChangeDoneView.as_view(), name="password_change_done"),
     path("productos/", include("productos.urls")),
     path("personal/", include("personal.urls")),

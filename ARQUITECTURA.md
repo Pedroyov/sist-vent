@@ -539,6 +539,19 @@ Revisión completa de 15 módulos: Claude Doc «Revisión QA para producción».
 - **Administración:** `UsuarioForm.clean` exige 10 caracteres según los roles **elegidos** (y contraseña nueva al dar Administración); con «Código por correo», correo obligatorio para Administración, `DatosNegocioForm.clean_codigo_ingreso` no deja encenderlo si falta alguno, y en el ingreso sin correo no se entra (salvo el superusuario). El RUC del negocio se valida con su dígito (`ruc_valido`).
 - Pruebas: `ventas/tests_lote12.py` y ajustes en las de caja, clientes, citas, encargos, personal, compras y seguridad.
 
+## Correcciones de la revisión QA (lote 13, 21/12)
+
+Los defectos medios y bajos de la misma revisión:
+
+- **Bitácora** (acciones nuevas): `usuario.contrasena` (`core.views_seguridad.CambiarClave`), `personal.pago` (sueldo, cada cuánto, comisión, pago por entrega en la ficha), `venta.comprobante_aparte` (Boletas por hacer: marcar y deshacer), `mesa.quitado`, `stock.ingreso` (ingresos manuales), `cuota.mora` (motivo opcional). Dar un rol desde Personal anota `usuario.modificado`; importar productos anota los precios y costos que cambió.
+- **Mesas** (`mesas.servicios._quitado`): quitar un plato enviado o anular una cuenta con platos enviados va a la bitácora con su valor; si ya estaba listo o servido, sale del stock como `SALIDA` con `productos.servicios.consumo` (lo mismo que movería la venta).
+- **Compras:** `anular_compra` devuelve el costo (`CompraItem.costo_antes`) si el último ingreso con costo de esa variante es de esta compra; si no, `c.revisar_costo` lista los productos a revisar. `registrar_compra` bloquea al proveedor y revisa el documento repetido dentro de la transacción.
+- **Facturación:** no se emite comprobante de una venta con devoluciones; `emitir_venta` bloquea la venta y vuelve a mirar si ya tiene comprobante. DNI de menos de 8 dígitos o de 10 → error (antes salía como carné de extranjería). La nota de crédito parcial usa la afectación del comprobante original. `enviar_seguro` reenvía como mucho 2 atrasados después de un envío con respuesta (el resto, la tarea programada).
+- **Reservas:** `Config.desde/hasta` (`reservas/0006`, 12:00–22:00) limita las horas de `pedir_en_linea`; `guardar` es atómico y bloquea las mesas antes de revisar choques.
+- **Otros:** pedidos a caja numerados con `Correlativo` del día y `cancelar` con bloqueo; `ventas.servicios._dec` con tope de S/ 9 999 999; Boletas por hacer pide `ventas.ver`; `citas.con_paquete` atómico (doble clic no gasta dos sesiones); `impresion.views.enviar` revisa que quien manda la impresión tenga el permiso de esa pantalla (`permisos` de `permiso_requerido`) y acepta 30 por minuto; abonos solo con los métodos que el negocio acepta; Reportes muestra las propinas bajo los métodos; Personal no ofrece superusuarios para vincular; importar sin `productos.costos` ignora la columna costo.
+- Quedan para otro lote: PE-02 (guardar el % de comisión en cada venta) y CO-04 (leer los ajustes una vez por pedido).
+- Pruebas: `ventas/tests_lote13.py`.
+
 ## Historial
 
 Esta base salió del sistema escolar. El commit `a4337f9 Base inicial` de git guarda las apps del colegio (alumnos, cobranza, asistencia, notas, programación, personal) por si se quiere consultar cómo se hizo algo, por ejemplo los recibos, la caja o los recordatorios por WhatsApp de `cobranza`.

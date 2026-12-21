@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth import login as auth_login
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -174,3 +174,13 @@ def quitar_codigo(request, pk):
     messages.success(request, f"Listo. {u.get_full_name() or u.username} tendrá que activar el código de nuevo"
                      + (" al ingresar." if df.obligatorio(u) else " si quiere usarlo."))
     return redirect("core:usuario_lista")
+
+
+class CambiarClave(PasswordChangeView):
+    """Cambiar la propia contraseña (la de Django), y que quede en la bitácora como cuando la cambia Administración."""
+
+    def form_valid(self, form):
+        respuesta = super().form_valid(form)
+        u = self.request.user
+        anotar("usuario.contrasena", f"{u.get_full_name() or u.username} cambió su contraseña", objeto=u, usuario=u)
+        return respuesta
