@@ -51,11 +51,15 @@ def cargar_citas():
     semana[5] = ("09:00", "15:00", None, None)
     carla = nuevo_prof("Carla", "#d63384", ["Corte de cabello", "Tinte completo"], semana, estilista, 1)
     ana = nuevo_prof("Ana", "#6f42c1", ["Manicure", "Pedicure"], {d: v for d, v in semana.items() if d != 0}, orden=2)
-    rosa = nuevo_prof("Rosa", "#20c997", [], {d: ("10:00", "20:00", "14:00", "15:00") for d in range(6)}, orden=3)
-    luis = nuevo_prof("Luis", "#0d6efd", ["Corte de cabello", "Corte + barba", "Perfilado de barba", "Corte clásico caballero",
+    rosa = nuevo_prof("Milagros", "#20c997", [], {d: ("10:00", "20:00", "14:00", "15:00") for d in range(6)}, orden=3)
+    barbero, _ = User.objects.get_or_create(username="barbero", defaults={"first_name": "Diego", "last_name": "Torres Paz"})
+    barbero.set_password("demo1234")
+    barbero.save()
+    barbero.groups.add(Group.objects.get(name=PROFESIONAL))
+    luis = nuevo_prof("Diego", "#0d6efd", ["Corte de cabello", "Corte + barba", "Perfilado de barba", "Corte clásico caballero",
                                          "Corte degradado (fade)", "Corte con diseño", "Afeitado clásico con toalla caliente",
                                          "Arreglo de barba con navaja", "Camuflaje de canas", "Tinte de barba"],
-                      {d: ("11:00", "21:00", "15:00", "16:00") for d in range(1, 7)}, orden=4)
+                      {d: ("11:00", "21:00", "15:00", "16:00") for d in range(1, 7)}, barbero, 4)
     from decimal import Decimal
 
     from core.models import Ajustes
@@ -114,7 +118,7 @@ def cargar_citas():
             pasada = desde + 45 < min_ahora
             estado = Cita.Estado.ATENDIDA if pasada else rnd.choice([Cita.Estado.CONFIRMADA, Cita.Estado.CONFIRMADA, Cita.Estado.PENDIENTE])
             agendar_en(p, hoy, desde, estado)
-    # Los últimos atendidos de hoy todavía no se cobran, y un cliente sin cita que avisó Luis
+    # Los últimos atendidos de hoy todavía no se cobran, y un cliente sin cita que avisó Diego
     for c in Cita.objects.filter(fecha=hoy, estado=Cita.Estado.ATENDIDA).order_by("-fin")[:2]:
         c.cobrada = False
         c.save(update_fields=["cobrada"])

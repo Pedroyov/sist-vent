@@ -24,7 +24,14 @@ USUARIOS = [
     ("cajero", "Luis", "Ramos Torres", CAJERO, False),
     ("vendedor", "Ana", "Flores Díaz", VENDEDOR, False),
     ("cocina", "Pedro", "Huamán Ríos", COCINA, False),
+    ("tecnico", "Marco", "Salas Vega", VENDEDOR, False),
 ]
+# Solo los usuarios que ese negocio usa (el mozo, el repartidor, la estilista y el barbero los crea cada módulo)
+POR_RUBRO = {
+    Rubro.RESTAURANTE: {"vendedor", "cocina"},
+    Rubro.TIENDA: {"vendedor"}, Rubro.ROPA: {"vendedor"}, Rubro.LIBRERIA: {"vendedor"}, Rubro.PANADERIA: {"vendedor"},
+    Rubro.TALLER: {"tecnico"}, Rubro.PELUQUERIA: set(), Rubro.ACADEMIA: set(),
+}
 
 
 class Command(BaseCommand):
@@ -86,7 +93,8 @@ class Command(BaseCommand):
         a.save()
 
         User = get_user_model()
-        for usuario, nombres, apellidos, rol, superusuario in USUARIOS:
+        usuarios = [x for x in USUARIOS if x[0] in ("admin", "gerente", "cajero") or x[0] in POR_RUBRO.get(rubro, set())]
+        for usuario, nombres, apellidos, rol, superusuario in usuarios:
             u, _ = User.objects.get_or_create(username=usuario)
             u.first_name, u.last_name = nombres, apellidos
             u.is_superuser = u.is_staff = superusuario
@@ -180,5 +188,5 @@ class Command(BaseCommand):
             PuntoCaja.objects.get_or_create(nombre="Barra", defaults={"orden": 20, "serie_boleta": "B002", "serie_nc_boleta": "BC02"})
             SesionCaja.objects.filter(estado=SesionCaja.Estado.ABIERTA, punto__isnull=True).update(punto=principal)
         self.stdout.write(self.style.SUCCESS(
-            f"Datos de ejemplo listos ({a.get_rubro_display()}, {n} productos, {nv} ventas). Usuarios: {', '.join(x[0] for x in USUARIOS)}"
-            f"{', mozo' if rubro == Rubro.RESTAURANTE else ''}{', estilista' if rubro == Rubro.PELUQUERIA else ''} (clave {CLAVE})."))
+            f"Datos de ejemplo listos ({a.get_rubro_display()}, {n} productos, {nv} ventas). Usuarios: "
+            f"{', '.join(User.objects.filter(is_active=True).order_by('id').values_list('username', flat=True))} (clave {CLAVE})."))
