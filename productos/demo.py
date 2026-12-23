@@ -8,10 +8,10 @@ from .servicios import asegurar_variante_unica, generar_variantes, leer_linea_op
 
 NEGOCIOS = {
     Rubro.TIENDA: ("Bodega Doña Rosa", "Todo lo que necesitas, cerca de ti"),
-    Rubro.RESTAURANTE: ("Pollería El Buen Sabor", "Sabor de casa"),
+    Rubro.RESTAURANTE: ("Pollería El Buen Sabor", "Sabor de casa, jugos y helados"),
     Rubro.ROPA: ("Moda Urbana", "Viste a tu estilo"),
     Rubro.LIBRERIA: ("Librería El Estudiante", "Todo para el cole y la oficina"),
-    Rubro.PELUQUERIA: ("Estilo & Belleza", "Peluquería y spa"),
+    Rubro.PELUQUERIA: ("Estilo & Belleza", "Peluquería, barbería y spa"),
     Rubro.ACADEMIA: ("Centro Vida Activa", "Gimnasio, natación e idiomas"),
     Rubro.PANADERIA: ("Panadería Santa Rosa", "Pan caliente y tortas por encargo"),
     Rubro.TALLER: ("TecniFix", "Servicio técnico, costura y lavandería"),
@@ -100,7 +100,23 @@ CATALOGOS = {
         ("Postres", "Arroz con leche", "5.00", "1.50", None, "UND", "", None),
         ("Postres", "Suspiro a la limeña", "9.00", "3.00", None, "UND", "", None),
         ("Postres", "Picarones", "12.00", "3.50", None, "UND", "", None),
-        ("Postres", "Helado de lúcuma", "8.00", "3.00", None, "UND", "", None),
+        ("Jugos y batidos", "Jugo de papaya", "7.00", "2.00", None, "UND", "", ("Vaso, Jarra 1 L", "", "7, 18")),
+        ("Jugos y batidos", "Jugo de piña", "7.00", "2.00", None, "UND", "", ("Vaso, Jarra 1 L", "", "7, 18")),
+        ("Jugos y batidos", "Jugo de naranja", "8.00", "2.50", None, "UND", "", ("Vaso, Jarra 1 L", "", "8, 20")),
+        ("Jugos y batidos", "Jugo de fresa con leche", "9.00", "3.00", None, "UND", "", ("Vaso, Jarra 1 L", "", "9, 22")),
+        ("Jugos y batidos", "Surtido", "9.00", "3.00", None, "UND", "", ("Vaso, Jarra 1 L", "", "9, 22")),
+        ("Jugos y batidos", "Jugo especial con maca", "10.00", "3.50", None, "UND", "", None),
+        ("Jugos y batidos", "Batido de plátano y fresa", "10.00", "3.50", None, "UND", "", None),
+        ("Jugos y batidos", "Frappé de café", "12.00", "3.50", None, "UND", "", None),
+        ("Jugos y batidos", "Limonada frozen", "9.00", "2.00", None, "UND", "", None),
+        ("Heladería", "Helado artesanal", "5.00", "1.80", None, "UND", "", ("1 bola, 2 bolas, 3 bolas", "", "5, 9, 12")),
+        ("Heladería", "Helado de lúcuma", "8.00", "3.00", None, "UND", "", None),
+        ("Heladería", "Cono de helado", "4.00", "1.30", None, "UND", "", None),
+        ("Heladería", "Copa sundae", "12.00", "4.00", None, "UND", "", None),
+        ("Heladería", "Banana split", "16.00", "5.50", None, "UND", "", None),
+        ("Heladería", "Milkshake", "12.00", "4.00", None, "UND", "", ("", "Vainilla, Chocolate, Fresa, Lúcuma")),
+        ("Heladería", "Raspadilla", "5.00", "1.00", None, "UND", "", None),
+        ("Heladería", "Helado en pote 1 L", "25.00", "10.00", 8, "UND", "", None),
         ("Extras", "Porción de papas fritas", "8.00", "2.50", None, "UND", "", None),
         ("Extras", "Porción de arroz", "5.00", "1.00", None, "UND", "", None),
         ("Extras", "Taper para llevar", "1.00", "0.40", 200, "UND", "", None),
@@ -193,6 +209,23 @@ CATALOGOS = {
         ("Productos de venta", "Gel fijador 250 g", "15.00", "8.00", 10, "UND", "", None),
         ("Productos de venta", "Esmalte de uñas", "12.00", "6.00", 20, "UND", "", None),
         ("Productos de venta", "Tratamiento de keratina para casa", "65.00", "38.00", 3, "UND", "", None),
+        ("Barbería", "Corte clásico caballero", "25.00", None, None, "SRV", "", 30),
+        ("Barbería", "Corte degradado (fade)", "30.00", None, None, "SRV", "", 40),
+        ("Barbería", "Corte con diseño", "35.00", None, None, "SRV", "", 45),
+        ("Barbería", "Afeitado clásico con toalla caliente", "25.00", None, None, "SRV", "", 30),
+        ("Barbería", "Arreglo de barba con navaja", "20.00", None, None, "SRV", "", 25),
+        ("Barbería", "Camuflaje de canas", "40.00", None, None, "SRV", "", 30),
+        ("Barbería", "Tinte de barba", "30.00", None, None, "SRV", "", 30),
+        ("Barbería", "Tratamiento anticaída", "60.00", None, None, "SRV", "", 45),
+        ("Barbería", "Limpieza facial caballero", "45.00", None, None, "SRV", "", 40),
+        ("Para caballeros", "Pomada para cabello", "30.00", "16.00", 8, "UND", "", ("", "Brillo, Mate")),
+        ("Para caballeros", "Polvo texturizante", "35.00", "18.00", 5, "UND", "", None),
+        ("Para caballeros", "Aceite para barba 30 ml", "35.00", "17.00", 6, "UND", "", None),
+        ("Para caballeros", "Bálsamo para barba", "32.00", "16.00", 5, "UND", "", None),
+        ("Para caballeros", "Shampoo para barba", "28.00", "14.00", 4, "UND", "", None),
+        ("Para caballeros", "Shampoo anticaída 400 ml", "42.00", "24.00", 6, "UND", "", None),
+        ("Para caballeros", "After shave", "30.00", "15.00", 4, "UND", "", None),
+        ("Para caballeros", "Peine de madera para barba", "15.00", "6.00", 10, "UND", "", None),
     ],
     Rubro.ACADEMIA: [
         ("Bebidas", "Agua San Luis sin gas 625 ml", "2.00", "0.90", 40, "UND", "", None),
@@ -288,6 +321,20 @@ def _opciones_restaurante():
             "Ceviche": ["Picante"], "Leche de tigre": ["Picante"], "Jalea mixta": ["Picante", "Cremas"],
             "Arroz chaufa": ["Adicionales"], "Tallarines verdes con bistec": ["Adicionales"],
             "Menú ejecutivo": ["Adicionales"], "Menú económico": ["Adicionales"], **{n: ["Temperatura"] for n in frias}}
+    # heladería y juguería: sabores, toppings y azúcar (solo en la demo)
+    extra = [("Sabores", 1, 3, ["Vainilla", "Chocolate", "Fresa", "Lúcuma", "Chirimoya", "Maracuyá", "Ron con pasas"]),
+             ("Toppings", 0, 3, ["Chispas de chocolate|1", "Fudge|1.50", "Barquillo|1", "Gomitas|1", "Crema chantilly|1.50"]),
+             ("Azúcar", 1, 1, ["Normal*", "Poca", "Sin azúcar"])]
+    for i, (nombre, mn, mx, ops) in enumerate(extra):
+        g = GrupoOpciones.objects.create(nombre=nombre, minimo=mn, maximo=mx, orden=500 + i * 10)
+        for j, linea in enumerate(ops):
+            n, pr, defecto = leer_linea_opcion(linea)
+            Opcion.objects.create(grupo=g, nombre=n, precio=pr, orden=j, por_defecto=defecto)
+        grupos[nombre] = g
+    usos.update({"Helado artesanal": ["Sabores", "Toppings"], "Cono de helado": ["Sabores"], "Copa sundae": ["Sabores", "Toppings"],
+                 "Banana split": ["Toppings"], "Raspadilla": ["Sabores"],
+                 **{n: ["Azúcar"] for n in ("Jugo de papaya", "Jugo de piña", "Jugo de naranja", "Jugo de fresa con leche", "Surtido",
+                                            "Jugo especial con maca", "Batido de plátano y fresa", "Frappé de café", "Limonada frozen")}})
     for nombre, gs in usos.items():
         p = Producto.objects.filter(nombre=nombre).first()
         if p:

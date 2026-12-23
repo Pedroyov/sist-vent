@@ -52,7 +52,9 @@ def cargar_citas():
     carla = nuevo_prof("Carla", "#d63384", ["Corte de cabello", "Tinte completo"], semana, estilista, 1)
     ana = nuevo_prof("Ana", "#6f42c1", ["Manicure", "Pedicure"], {d: v for d, v in semana.items() if d != 0}, orden=2)
     rosa = nuevo_prof("Rosa", "#20c997", [], {d: ("10:00", "20:00", "14:00", "15:00") for d in range(6)}, orden=3)
-    luis = nuevo_prof("Luis", "#0d6efd", ["Corte de cabello", "Corte + barba"],
+    luis = nuevo_prof("Luis", "#0d6efd", ["Corte de cabello", "Corte + barba", "Perfilado de barba", "Corte clásico caballero",
+                                         "Corte degradado (fade)", "Corte con diseño", "Afeitado clásico con toalla caliente",
+                                         "Arreglo de barba con navaja", "Camuflaje de canas", "Tinte de barba"],
                       {d: ("11:00", "21:00", "15:00", "16:00") for d in range(1, 7)}, orden=4)
     from decimal import Decimal
 
