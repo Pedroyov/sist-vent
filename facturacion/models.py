@@ -103,6 +103,8 @@ class Comprobante(models.Model):
     venta = models.ForeignKey("ventas.Venta", on_delete=models.PROTECT, related_name="comprobantes", null=True, blank=True)
     adelanto = models.ForeignKey("encargos.Adelanto", on_delete=models.PROTECT, related_name="comprobantes", null=True, blank=True,
                                  help_text="Comprobante del adelanto de un pedido u orden (anticipo), sin venta todavía.")
+    pago_cuota = models.ForeignKey("cobranzas.Pago", on_delete=models.PROTECT, related_name="comprobantes", null=True, blank=True,
+                                   help_text="Comprobante de un pago de cuotas (mensualidades de Cobranzas).")
     tipo = models.CharField(max_length=2, choices=Tipo.choices)
     serie = models.CharField(max_length=4)
     numero = models.PositiveIntegerField()
@@ -168,8 +170,8 @@ class Comprobante(models.Model):
 
     @property
     def origen(self):
-        """La venta o el adelanto del comprobante (para la serie de su caja)."""
-        return self.venta or self.adelanto
+        """La venta, el adelanto o el pago de cuotas del comprobante (para la serie de su caja)."""
+        return self.venta or self.adelanto or self.pago_cuota
 
     @property
     def es_anticipo(self):

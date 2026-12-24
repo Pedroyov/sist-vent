@@ -525,6 +525,10 @@ panadería)</td>
 peluquería no tiene cocina ni mozo. En <strong>Personal</strong> está
 también el cajero, con su sueldo de ejemplo, para ver <strong>Pagos al
 personal</strong>; la gerente es la dueña y no figura ahí.</p>
+<p>La demo de <strong>academia o gimnasio</strong> es un gimnasio con
+unos 100 socios: planes mensual, estudiante, trimestral, anual y paquete
+de clases; morosos, ingresos del día y de las últimas semanas, clases
+grupales con sus instructores y venta de suplementos.</p>
 <p>La demo de <strong>restaurante</strong> trae además jugos y batidos y
 una heladería (helados por bolas con sabores y toppings, copas,
 milkshakes, raspadilla). La de <strong>peluquería</strong> trae también
@@ -5388,14 +5392,34 @@ lo que debe y el cobro.</figcaption>
 <li>Marca o desmarca las cuotas que paga; el monto se calcula solo.</li>
 <li>Si paga solo una parte, baja el monto: se aplica primero a la cuota
 más antigua y la cuota queda “Pagó S/ …”.</li>
+<li>Si el negocio usa Facturación electrónica, elige
+<strong>Recibo</strong>, <strong>Boleta</strong> o
+<strong>Factura</strong> (viene marcado lo que pusiste en Facturación →
+Al cobrar, proponer). El DNI y el nombre del socio ya vienen; para la
+factura escribe el RUC, la razón social y la dirección.</li>
 <li>Elige <strong>cómo paga</strong> (efectivo, Yape, Plin, tarjeta,
 transferencia), escribe una nota u operación si quieres y pulsa
-<strong>Cobrar</strong>. Se imprime el <strong>recibo</strong>.</li>
+<strong>Cobrar</strong>. Se imprime el <strong>recibo</strong> o, con
+boleta o factura, el comprobante electrónico con su QR.</li>
 </ol>
 <p>El cobro entra a <strong>tu caja abierta</strong>: en Mi caja aparece
 como “Cuotas y mensualidades” y el efectivo suma al cuadre. Sin caja
-abierta no se puede cobrar (igual que en una venta). El recibo es
-interno (no es boleta electrónica).</p>
+abierta no se puede cobrar (igual que en una venta). El
+<strong>recibo</strong> es interno (no es comprobante para SUNAT); la
+<strong>boleta</strong> o <strong>factura</strong> se envía a SUNAT como
+en una venta, con una línea por cada cuota pagada (por ejemplo,
+«Mensualidad dic. 2026 - Mensual libre»). Si no se puede emitir (por
+ejemplo, una factura sin RUC), el cobro no se registra y te dice qué
+falta. Las boletas de cuotas aparecen en Comprobantes, en el reporte de
+IGV y en el Excel para el contador (marcadas como «Cuota»). Al
+<strong>anular un recibo</strong> que tenía boleta o factura, sale sola
+su <strong>nota de crédito</strong>.</p>
+<figure>
+<img src="/static/manual/capturas/230_cuota_boleta.jpg" width="760" height="682" loading="lazy"
+alt="Cobrar una mensualidad con boleta: el DNI y el nombre del socio ya vienen." />
+<figcaption aria-hidden="true">Cobrar una mensualidad con boleta: el DNI
+y el nombre del socio ya vienen.</figcaption>
+</figure>
 </section>
 <section id="s-15-5" class="level2">
 <h2>15.5 En la cuenta de cada persona</h2>

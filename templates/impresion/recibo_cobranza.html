@@ -1,24 +1,50 @@
 {% extends "impresion/base.html" %}
-{% load sis %}
-{% block titulo %}Recibo {{ p.numero }}{% endblock %}
+{% load sis fe %}
+{% block titulo %}{% if cp %}{{ cp.numero_str }}{% else %}Recibo {{ p.numero }}{% endif %}{% endblock %}
 {% block contenido %}
 <div class="c"><span class="grande">{{ NEGOCIO_NOMBRE }}</span><br>{% if NEGOCIO.ruc %}RUC {{ NEGOCIO.ruc }}<br>{% endif %}{% if NEGOCIO.direccion %}{{ NEGOCIO.direccion }}<br>{% endif %}
-  <span class="b">RECIBO DE PAGO {{ p.numero }}</span><br>{{ p.fecha|date:"d/m/Y H:i" }}</div>
+  {% if cp %}{% if NEGOCIO.razon_social %}{{ NEGOCIO.razon_social }}<br>{% endif %}{% else %}<span class="b">RECIBO DE PAGO {{ p.numero }}</span><br>{{ p.fecha|date:"d/m/Y H:i" }}{% endif %}</div>
 {% if p.anulado %}<div class="c b">*** ANULADO ***</div>{% endif %}
 <div class="linea"></div>
+{% if cp %}
+{% if cp.prueba %}<div class="sello">PRUEBA - SIN VALOR TRIBUTARIO</div>{% endif %}
+<div class="c b">{{ cp.nombre_impreso }}<br><span class="grande">{{ cp.numero_str }}</span></div>
+<div>Fecha: {{ p.fecha|date:"d/m/Y H:i" }}</div>
+<div>{% if cp.cliente_tipo_doc == "6" %}RUC{% elif cp.cliente_tipo_doc == "1" %}DNI{% else %}Doc.{% endif %}: {{ cp.cliente_doc|default:"-" }}</div>
+<div>{% if cp.tipo == "01" %}Razón social{% else %}Cliente{% endif %}: {{ cp.cliente_nombre|default:p.cliente.nombre }}</div>
+{% if cp.cliente_direccion %}<div>Dirección: {{ cp.cliente_direccion }}</div>{% endif %}
+<div class="small">Recibo interno {{ p.numero }}</div>
+{% else %}
 <div>Cliente: {{ p.cliente.nombre }}</div>
 {% if p.cliente.numero_documento %}<div>{{ p.cliente.documento }}</div>{% endif %}
+{% endif %}
 <div class="linea"></div>
 <table>
   {% for d in detalles %}<tr><td>{{ d.cuota.concepto }}{% if d.cuota.inscripcion.alumno %} - {{ d.cuota.inscripcion.alumno }}{% endif %}<br><small>{{ d.cuota.inscripcion.plan.nombre }}{% if d.monto < d.cuota.total %} (a cuenta){% endif %}</small></td><td class="r">{{ d.monto }}</td></tr>{% endfor %}
 </table>
 <div class="linea"></div>
 <table>
-  <tr class="grande"><td>PAGÓ S/</td><td class="r">{{ p.monto }}</td></tr>
+  {% if cp %}
+  {% if cp.gravada %}<tr><td>Op. gravada</td><td class="r">{{ cp.gravada }}</td></tr>{% endif %}
+  {% if cp.exonerada %}<tr><td>Op. exonerada</td><td class="r">{{ cp.exonerada }}</td></tr>{% endif %}
+  {% if cp.inafecta %}<tr><td>Op. inafecta</td><td class="r">{{ cp.inafecta }}</td></tr>{% endif %}
+  <tr><td>IGV {{ cp.igv_pct|floatformat:"-1" }}%</td><td class="r">{{ cp.igv }}</td></tr>
+  {% endif %}
+  <tr class="grande"><td>{% if cp %}TOTAL S/{% else %}PAGÓ S/{% endif %}</td><td class="r">{{ p.monto }}</td></tr>
   <tr><td>{{ p.get_metodo_display }}</td><td class="r">{{ p.usuario|nombre }}</td></tr>
   {% if queda %}<tr><td>Queda por pagar</td><td class="r">{{ queda }}</td></tr>{% endif %}
 </table>
 {% if p.nota %}<div>{{ p.nota }}</div>{% endif %}
 <div class="linea"></div>
+{% if cp %}
+<div class="c">{{ cp.qr|qr_svg }}</div>
+<div class="c small">Representación impresa de la {{ cp.get_tipo_display|lower }}.{% if not cp.prueba %} Consulte en www.sunat.gob.pe{% endif %}</div>
+{% if cp.hash %}<div class="c small">Hash: {{ cp.hash }}</div>{% endif %}
+{% if cp.estado == "PEN" %}<div class="c small">Pendiente de envío a SUNAT</div>{% endif %}
+{% for n in cp.notas.all %}<div class="c b">ANULADA CON NOTA DE CRÉDITO {{ n.numero_str }}</div>{% endfor %}
+<div class="linea"></div>
+<div class="c">{{ NEGOCIO.nota_ticket|default:"¡Gracias!" }}</div>
+{% else %}
 <div class="c">Recibo interno. {{ NEGOCIO.nota_ticket|default:"¡Gracias!" }}</div>
+{% endif %}
 {% endblock %}

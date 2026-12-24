@@ -43,11 +43,9 @@ def _encargo(request, pk, accion):
 
 def _comp_post(request, pagos=None):
     """La solicitud de comprobante desde el formulario (comp_tipo, comp_doc…), con las mismas reglas que al vender."""
-    from facturacion.servicios import preparar
+    from facturacion.servicios import desde_formulario
 
-    comp = {"tipo": request.POST.get("comp_tipo") or "N", "doc": request.POST.get("comp_doc", ""),
-            "nombre": request.POST.get("comp_nombre", ""), "direccion": request.POST.get("comp_direccion", "")}
-    return preparar({"comprobante": comp, "pagos": pagos or []})
+    return desde_formulario(request.POST, pagos)
 
 
 def _comp_inicial(e=None):
@@ -60,9 +58,9 @@ def _comp_inicial(e=None):
         c = next((c for a in e.adelantos.all() if not a.anulado for c in a.comprobantes.all() if not c.es_nota), None)
         if c:
             return "F" if c.tipo == "01" else "B"
-    from facturacion.models import Config
+    from facturacion.servicios import propuesta
 
-    return Config.cargar().por_defecto
+    return propuesta()
 
 
 def _metodos():

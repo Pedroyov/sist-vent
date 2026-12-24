@@ -566,6 +566,12 @@ Medido con una base de un año de una tienda (1 500 productos, 2 000 clientes, ~
 - **Sin cambio:** Finanzas sigue en ~1.2 s (360 consultas); guardar los meses cerrados podría mostrar cifras viejas si se anula algo antiguo, así que se dejó así. «Días y horas» solo era lento en SQLite (agrupar por hora); en PostgreSQL tarda 0.3 s.
 - Pruebas: `ventas/tests_lote14.py`.
 
+## Boleta de las cuotas y demo de gimnasio (24/12)
+
+- **Comprobante de cuotas (CB-R1):** `Comprobante.pago_cuota` (FK a `cobranzas.Pago`, `facturacion/0008`); `origen` = venta, adelanto o pago de cuotas (la serie sale de su caja). `facturacion.servicios.crear_de_cuotas(pago, sol, usuario)`: una línea «ZZ» por cada `PagoCuota` (concepto, plan, alumno, «a cuenta»), con la afectación del negocio y `igv_de_ventas`; se llama dentro de `cobranzas.servicios.cobrar(..., comprobante=sol)` (si falla, el cobro no queda). `anular_pago` llama a `anular_de_cuotas` (nota de crédito por cada comprobante vigente, en `p._notas`). `desde_formulario(post)` y `propuesta()` sirven para los adelantos de pedidos y para las cuotas (antes vivían en `encargos.views`). El recibo impreso (`impresion/recibo_cobranza.html`) se vuelve la representación impresa con QR si hay comprobante. Comprobantes enlaza a la cuenta del socio y el Excel del contador marca «Cuota».
+- **Demo ACA = gimnasio:** `cobranzas/demo.py` crea 5 planes de gimnasio y ~100 socios (nombres al azar fijo), sus pagos (algunos deben), 4 bajas, ingresos de las últimas dos semanas en horas realistas y 7 clases con dos instructores; ventas de 35 días (para comparar periodos). La demo ACA apaga Citas (el plan Total lo trae).
+- `productos/tests_promociones.test_horario_dias_y_fechas` usaba «hoy − 30 días» y dejaba de pasar con el tiempo: ahora usa una fecha fija.
+
 ## Historial
 
 Esta base salió del sistema escolar. El commit `a4337f9 Base inicial` de git guarda las apps del colegio (alumnos, cobranza, asistencia, notas, programación, personal) por si se quiere consultar cómo se hizo algo, por ejemplo los recibos, la caja o los recordatorios por WhatsApp de `cobranza`.

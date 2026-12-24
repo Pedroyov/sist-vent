@@ -1,12 +1,12 @@
-{% comment %}Boleta o factura (facturación electrónica) o lo que pidió el cliente (sin el módulo). Variables: prefijo (para los ids), tipo_inicial ("N", "B" o "F"), nombre_inicial.{% endcomment %}
+{% comment %}Boleta o factura (facturación electrónica) o lo que pidió el cliente (sin el módulo). Variables: prefijo (para los ids), tipo_inicial ("N", "B" o "F"), nombre_inicial, doc_inicial, texto_interno (en vez de «Nota de venta»).{% endcomment %}
 <div class="comp-box" data-prefijo="{{ prefijo }}">
   <div class="btn-group btn-group-sm w-100 mb-2" role="group" aria-label="Comprobante">
-    <input type="radio" class="btn-check" name="comp_tipo" value="N" id="{{ prefijo }}-n" {% if tipo_inicial == "N" %}checked{% endif %}><label class="btn btn-outline-secondary" for="{{ prefijo }}-n">Nota de venta</label>
+    <input type="radio" class="btn-check" name="comp_tipo" value="N" id="{{ prefijo }}-n" {% if tipo_inicial == "N" %}checked{% endif %}><label class="btn btn-outline-secondary" for="{{ prefijo }}-n">{{ texto_interno|default:"Nota de venta" }}</label>
     <input type="radio" class="btn-check" name="comp_tipo" value="B" id="{{ prefijo }}-b" {% if tipo_inicial == "B" %}checked{% endif %}><label class="btn btn-outline-secondary" for="{{ prefijo }}-b">Boleta</label>
     <input type="radio" class="btn-check" name="comp_tipo" value="F" id="{{ prefijo }}-f" {% if tipo_inicial == "F" %}checked{% endif %}><label class="btn btn-outline-secondary" for="{{ prefijo }}-f">Factura</label>
   </div>
   <div class="comp-datos row g-2 {% if tipo_inicial == 'N' %}d-none{% endif %}">
-    <div class="col-5"><input name="comp_doc" class="form-control form-control-sm" maxlength="11" inputmode="numeric" placeholder="DNI o RUC" aria-label="DNI o RUC"></div>
+    <div class="col-5"><input name="comp_doc" class="form-control form-control-sm" maxlength="11" inputmode="numeric" value="{{ doc_inicial|default:'' }}" placeholder="DNI o RUC" aria-label="DNI o RUC"></div>
     <div class="col-7"><input name="comp_nombre" class="form-control form-control-sm" maxlength="150" value="{{ nombre_inicial|default:'' }}" placeholder="Nombre o razón social" aria-label="Nombre o razón social"></div>
     <div class="col-12 comp-dir d-none"><input name="comp_direccion" class="form-control form-control-sm" maxlength="200" placeholder="Dirección fiscal" aria-label="Dirección fiscal"></div>
   </div>

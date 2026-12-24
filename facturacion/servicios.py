@@ -99,6 +99,19 @@ def preparar(datos):
     return sol
 
 
+def desde_formulario(post, pagos=None):
+    """La solicitud de comprobante de un formulario normal (comp_tipo, comp_doc, comp_nombre, comp_direccion), con las mismas
+    reglas que al vender. La usan los adelantos de pedidos y el cobro de cuotas."""
+    comp = {"tipo": post.get("comp_tipo") or "N", "doc": post.get("comp_doc", ""), "nombre": post.get("comp_nombre", ""),
+            "direccion": post.get("comp_direccion", "")}
+    return preparar({"comprobante": comp, "pagos": pagos or []})
+
+
+def propuesta():
+    """Qué comprobante marcar de entrada en un cobro: el que el negocio puso en Facturación (N sin el módulo)."""
+    return Config.cargar().por_defecto if activo() else "N"
+
+
 def _celular(datos):
     from core.utils import numero_whatsapp
 
@@ -330,6 +343,41 @@ def crear_anticipo(adelanto, sol, usuario):
         proveedor=config.proveedor, usuario=usuario, **_totales(detalle))
 
 
+def crear_de_cuotas(pago, sol, usuario):
+    """Boleta o factura por un pago de cuotas (mensualidades, matrículas): una línea por cada cuota pagada, como servicio, con la
+    afectación del negocio. Dentro de la transacción del cobro: si no se puede emitir, el cobro tampoco queda."""
+    if not sol or sol.get("tipo") not in ("B", "F") or sol.get("aparte"):
+        return None
+    config = Config.cargar()
+    if not config.lista:
+        raise ComprobanteError("La facturación no está configurada (falta la ruta o el token del proveedor).")
+    tipo_doc = tipo_documento(sol["doc"])
+    if sol["tipo"] == "B" and _r(pago.monto) > LIMITE_BOLETA_SIN_DNI and tipo_doc == "-":
+        raise ComprobanteError(f"Para una boleta de más de S/ {LIMITE_BOLETA_SIN_DNI:.0f} se necesita el DNI del cliente.")
+    pct = config.igv_de_ventas(timezone.localdate(pago.fecha))
+    detalle = []
+    for d in pago.detalles.select_related("cuota__inscripcion__plan").order_by("id"):
+        q = d.cuota
+        texto = f"{q.concepto} - {q.inscripcion.plan.nombre}" + (f" ({q.inscripcion.alumno})" if q.inscripcion.alumno else "")
+        if d.monto < q.total:
+            texto += " (a cuenta)"
+        detalle.append(_linea(texto, "", "ZZ", Decimal("1"), _r(d.monto), config.afectacion, pct))
+    if not detalle:
+        return None
+    serie = serie_para(pago, "serie_factura" if sol["tipo"] == "F" else "serie_boleta", config)
+    return Comprobante.objects.create(
+        pago_cuota=pago, tipo=Comprobante.Tipo.FACTURA if sol["tipo"] == "F" else Comprobante.Tipo.BOLETA, serie=serie,
+        numero=_numerar(serie), fecha=timezone.localdate(pago.fecha), cliente_tipo_doc=tipo_doc, cliente_doc=sol["doc"],
+        cliente_nombre=sol["nombre"], cliente_direccion=sol["direccion"], igv_pct=pct, detalle=detalle,
+        proveedor=config.proveedor, usuario=usuario, **_totales(detalle))
+
+
+def anular_de_cuotas(pago, usuario, motivo):
+    """Al anular un recibo de cuotas: nota de crédito para su boleta o factura vigente."""
+    return [nota_credito(c, motivo, usuario) for c in pago.comprobantes.filter(tipo__in=[Comprobante.Tipo.BOLETA, Comprobante.Tipo.FACTURA])
+            if vigente(c)]
+
+
 def anular_anticipo(adelanto, usuario, motivo):
     """Al anular o devolver un adelanto: nota de crédito para su comprobante vigente."""
     return [nota_credito(c, motivo, usuario) for c in adelanto.comprobantes.filter(tipo__in=[Comprobante.Tipo.BOLETA, Comprobante.Tipo.FACTURA])
@@ -379,7 +427,8 @@ def nota_credito(original, motivo, usuario):
     serie = serie_para(original.origen, "serie_nc_factura" if original.tipo == Comprobante.Tipo.FACTURA else "serie_nc_boleta", config)
     campos = {k: getattr(original, k) for k in ("cliente_tipo_doc", "cliente_doc", "cliente_nombre", "cliente_direccion", "igv_pct",
                                                 "gravada", "exonerada", "inafecta", "igv", "icbper", "total", "detalle")}
-    return Comprobante.objects.create(venta=original.venta, adelanto=original.adelanto, tipo=Comprobante.Tipo.NOTA_CREDITO, serie=serie,
+    return Comprobante.objects.create(venta=original.venta, adelanto=original.adelanto, pago_cuota=original.pago_cuota,
+                                      tipo=Comprobante.Tipo.NOTA_CREDITO, serie=serie,
                                       numero=_numerar(serie), fecha=timezone.localdate(), modifica=original,
                                       motivo=(motivo or "Anulación de la operación")[:200],
                                       proveedor=config.proveedor, usuario=usuario, **campos)

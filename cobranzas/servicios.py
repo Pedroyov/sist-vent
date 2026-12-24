@@ -294,9 +294,10 @@ def pendientes(cliente):
             .annotate(falta=PENDIENTE).filter(falta__gt=0).select_related("inscripcion__plan").order_by("vence", "numero", "id"))
 
 
-def cobrar(cliente, cuotas_ids, monto, metodo, usuario, nota="", referencia=""):
+def cobrar(cliente, cuotas_ids, monto, metodo, usuario, nota="", referencia="", comprobante=None):
     """Registra un pago y lo reparte entre las cuotas elegidas, empezando por la más antigua.
-    Puede ser menos que el total (pago a cuenta). El dinero entra a la caja abierta de quien cobra."""
+    Puede ser menos que el total (pago a cuenta). El dinero entra a la caja abierta de quien cobra.
+    `comprobante` (facturacion.servicios.desde_formulario): boleta o factura del pago; queda en `pago._comprobante`."""
     from caja.servicios import CajaError, sesion_para_vender
     from core.models import Ajustes
     from ventas.models import MetodoPago
@@ -343,6 +344,10 @@ def cobrar(cliente, cuotas_ids, monto, metodo, usuario, nota="", referencia=""):
             resto -= aplica
         for insc in {c.inscripcion for c in cuotas}:
             _revisar_terminada(insc)
+        if comprobante:
+            from facturacion.servicios import crear_de_cuotas
+
+            pago._comprobante = crear_de_cuotas(pago, comprobante, usuario)  # si falla, el cobro tampoco queda
     return pago
 
 
@@ -373,6 +378,9 @@ def anular_pago(pago, usuario, motivo):
         from core.bitacora import anotar
 
         anotar("cuota.pago_anulado", f"Recibo {p.numero} de {p.cliente} por S/ {p.monto:.2f} anulado: {motivo}", objeto=p, usuario=usuario)
+        from facturacion.servicios import anular_de_cuotas
+
+        p._notas = anular_de_cuotas(p, usuario, motivo)  # su boleta o factura, con nota de crédito
         for i in insc:
             _revisar_terminada(i)
     return p

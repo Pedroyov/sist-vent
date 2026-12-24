@@ -132,23 +132,35 @@ def cuenta(request, pk):
         "cfg": cfg, "usa_ingreso": aj.usa_ingreso,
         "c": c, "inscripciones": inscripciones, "pendientes": pend, "hoy": hoy,
         "total": sum((q.falta for q in pend), CERO), "vencido": sum((q.falta for q in pend if q.vence < hoy), CERO),
-        "pagos": c.pagos_cobranza.select_related("usuario").prefetch_related("detalles__cuota")[:30],
+        "pagos": c.pagos_cobranza.select_related("usuario").prefetch_related("detalles__cuota", "comprobantes")[:30],
         "metodos": [(k, v) for k, v in MetodoPago.choices if k in aceptados and k not in NO_ES_DINERO],
         "wa": enlace_whatsapp(c, wa_cuotas, hoy) if wa_cuotas else "",
         "planes_activos": Plan.objects.filter(activo=True).exists(),
+        **_comprobante_inicial(),
     })
+
+
+def _comprobante_inicial():
+    """Boleta o factura al cobrar cuotas: solo con el módulo de facturación; viene marcado lo que el negocio puso por defecto."""
+    from facturacion.servicios import activo, propuesta
+
+    return {"con_comprobante": activo(), "comp_inicial": propuesta()}
 
 
 @permiso_requerido("cobranzas.cobrar")
 @require_POST
 def cobrar_vista(request, pk):
+    from facturacion.servicios import ComprobanteError, activo, desde_formulario, enviar_seguro
+
     c = get_object_or_404(Cliente, pk=pk)
     try:
+        sol = desde_formulario(request.POST) if activo() else None
         p = cobrar(c, request.POST.getlist("cuota"), request.POST.get("monto"), request.POST.get("metodo"), request.user,
-                   request.POST.get("nota"), request.POST.get("referencia"))
-        messages.success(request, f"Cobrado S/ {p.monto:.2f} (recibo {p.numero}).")
+                   request.POST.get("nota"), request.POST.get("referencia"), comprobante=sol)
+        cp = enviar_seguro(getattr(p, "_comprobante", None))
+        messages.success(request, f"Cobrado S/ {p.monto:.2f} ({f'{cp.get_tipo_display()} {cp.numero_str}' if cp else f'recibo {p.numero}'}).")
         return redirect(reverse("cobranzas:cuenta", args=[pk]) + f"?recibo={p.pk}")
-    except CobranzaError as e:
+    except (CobranzaError, ComprobanteError) as e:
         messages.error(request, str(e))
     return redirect("cobranzas:cuenta", pk=pk)
 
@@ -160,7 +172,8 @@ def recibo(request, pk):
 
     detalles = p.detalles.select_related("cuota__inscripcion__plan")
     queda = sum((q.falta for q in pend(p.cliente)), CERO)
-    return render(request, "impresion/recibo_cobranza.html", {"p": p, "detalles": detalles, "queda": queda})
+    cp = next((x for x in p.comprobantes.all() if not x.es_nota), None)  # su boleta o factura, si se emitió
+    return render(request, "impresion/recibo_cobranza.html", {"p": p, "detalles": detalles, "queda": queda, "cp": cp})
 
 
 @permiso_requerido("cobranzas.gestionar")
@@ -168,8 +181,12 @@ def recibo(request, pk):
 def anular(request, pk):
     p = get_object_or_404(Pago, pk=pk)
     try:
-        anular_pago(p, request.user, request.POST.get("motivo"))
-        messages.success(request, f"Recibo {p.numero} anulado. Las cuotas vuelven a quedar pendientes.")
+        p = anular_pago(p, request.user, request.POST.get("motivo"))
+        from facturacion.servicios import enviar_seguro
+
+        notas = [enviar_seguro(n) for n in getattr(p, "_notas", None) or []]
+        messages.success(request, f"Recibo {p.numero} anulado. Las cuotas vuelven a quedar pendientes."
+                                  + "".join(f" Nota de crédito {n.numero_str}." for n in notas if n))
     except CobranzaError as e:
         messages.error(request, str(e))
     return redirect("cobranzas:cuenta", pk=p.cliente_id)

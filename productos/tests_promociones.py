@@ -1,5 +1,5 @@
 """Promociones: 2×1, % y precio especial, con fechas, días y horario; se aplican solas y no se suman."""
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.contrib.auth.models import Group, User
@@ -66,7 +66,7 @@ class PromocionesTests(TestCase):
 
     def test_horario_dias_y_fechas(self):
         p = Promocion(nombre="Happy hour", tipo="POR", porcentaje=D("20"), hora_desde=time(18), hora_hasta=time(20),
-                      desde=timezone.localdate() - timedelta(days=30))
+                      desde=date(2026, 11, 1))  # una fecha fija: con «hoy − 30 días» la prueba dejaba de pasar sola con el tiempo
         tz = timezone.get_current_timezone()
         lunes = datetime(2026, 11, 23, 19, 0, tzinfo=tz)
         self.assertTrue(p.vigente(lunes))

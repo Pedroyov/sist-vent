@@ -1,4 +1,5 @@
-"""Planes, inscritos, cuotas y pagos de ejemplo (python manage.py datos_demo --rubro ACA)."""
+"""Gimnasio de ejemplo (python manage.py datos_demo --rubro ACA): planes, unos 100 socios con sus pagos, ingresos de las
+últimas dos semanas y clases grupales con sus instructores."""
 import random
 from datetime import datetime, time, timedelta
 from decimal import Decimal
@@ -8,35 +9,43 @@ from django.utils import timezone
 
 from clientes.models import Cliente
 
-from .models import Config, Cuota, Pago, Plan
-from .servicios import cobrar, inscribir, sumar_meses
+from .models import Asistencia, Config, Cuota, Inscripcion, Pago, Plan
+from .servicios import cobrar, dar_baja, inscribir, sumar_meses
 
 PLANES = [
-    # nombre, precio, frecuencia, cuotas, matrícula, descripción
-    ("Gimnasio mensual", "90", "MEN", 0, "0", "Lunes a sábado, 6 a. m. a 10 p. m."),
-    ("Natación niños", "120", "MEN", 0, "30", "Martes y jueves, 4 p. m."),
-    ("Inglés básico (6 meses)", "150", "MEN", 6, "50", "Sábados, 9 a. m."),
-    ("Taller de vacaciones", "250", "UNI", 0, "0", "Enero y febrero"),
+    # nombre, precio, frecuencia, duración (días), clases, descripción, peso (cuántos socios lo eligen)
+    ("Mensual libre", "100", "MEN", 0, 0, "Lunes a sábado, de 6 a. m. a 10 p. m.; incluye clases grupales", 58),
+    ("Estudiante", "80", "MEN", 0, 0, "Con carné universitario o de instituto; de 6 a. m. a 4 p. m.", 12),
+    ("Trimestral", "270", "TRI", 0, 0, "Tres meses libres (S/ 90 al mes)", 14),
+    ("Anual", "900", "ANU", 0, 0, "Doce meses libres (S/ 75 al mes); 30 días para congelar", 6),
+    ("Paquete 12 clases", "120", "UNI", 30, 12, "Spinning, funcional o baile; vale 30 días", 10),
 ]
 
-PERSONAS = [
-    # cliente, DNI, celular, alumno (vacío = el mismo), plan, meses desde que empezó, cuántas cuotas debe
-    ("Carmen Salazar Ruiz", "41526374", "987120301", "", 0, 5, 0),
-    ("Jorge Villanueva Paz", "42637485", "987120302", "", 0, 3, 1),
-    ("Lucía Fernández Gil", "43748596", "987120303", "", 0, 2, 0),
-    ("Miguel Ángel Ccori", "44859607", "987120304", "", 0, 1, 0),
-    ("Patricia Núñez Vega", "45960718", "987120305", "", 0, 4, 2),
-    ("Raúl Espinoza Lazo", "46071829", "", "", 0, 0, 0),
-    ("Rosa Mamani Cruz", "72345611", "985555666", "Valentina Mamani", 1, 3, 0),
-    ("Rosa Mamani Cruz", "72345611", "985555666", "Thiago Mamani", 1, 3, 1),
-    ("Diego Paredes Soto", "47182930", "987120307", "Camila Paredes", 1, 2, 0),
-    ("Elena Quispe Tito", "48293041", "987120308", "Sebastián Quispe", 1, 1, 1),
-    ("Andrés Rojas Mejía", "49304152", "987120309", "", 2, 4, 0),
-    ("Sofía Huamán León", "40415263", "987120310", "", 2, 3, 2),
-    ("Martín Castro Ibáñez", "41526399", "987120311", "Daniela Castro", 2, 2, 0),
-    ("Gabriela Ortiz Ramos", "42637400", "987120312", "", 2, 0, 0),
-    ("Fernando Díaz Chávez", "43748511", "987120313", "Lucas Díaz", 3, 1, 0),
-]
+NOMBRES = ["Carlos", "Lucía", "Jorge", "María", "Diego", "Valeria", "Luis", "Camila", "José", "Andrea", "Miguel", "Daniela",
+           "Kevin", "Fiorella", "Renzo", "Milagros", "Bruno", "Ximena", "Óscar", "Paola", "Sebastián", "Gianella", "Martín",
+           "Stephanie", "Alonso", "Katherine", "Rodrigo", "Melissa", "Christian", "Nicole", "Franco", "Alessandra", "Piero",
+           "Mariana", "Eduardo", "Rocío", "Gonzalo", "Karla", "Joaquín", "Ana Lucía"]
+APELLIDOS = ["Quispe", "Flores", "Rojas", "Sánchez", "Díaz", "Torres", "Ramírez", "Vargas", "Castillo", "Mendoza", "Chávez",
+             "Gutiérrez", "Espinoza", "Huamán", "Salazar", "Paredes", "Medina", "Vega", "Ríos", "Cárdenas", "Ortiz", "Navarro",
+             "Aguilar", "Silva", "Campos", "Herrera", "Peña", "Zevallos", "Palacios", "Benites"]
+
+
+def _socios(azar, n=100):
+    """Nombres, DNI y celular de ejemplo, sin repetir."""
+    vistos, out = set(), []
+    while len(out) < n:
+        nombre = f"{azar.choice(NOMBRES)} {azar.choice(APELLIDOS)} {azar.choice(APELLIDOS)}"
+        if nombre in vistos:
+            continue
+        vistos.add(nombre)
+        out.append((nombre, f"7{azar.randint(1000000, 9999999)}", f"9{azar.randint(10000000, 99999999)}" if azar.random() < .93 else ""))
+    return out
+
+
+def _hora_de_ir(azar):
+    """La mayoría va temprano o después del trabajo."""
+    franja = azar.choices([(6, 9), (9, 12), (12, 17), (18, 21)], weights=[38, 12, 10, 40])[0]
+    return time(azar.randint(franja[0], franja[1] - 1), azar.randint(0, 59))
 
 
 def cargar_cobranzas():
@@ -46,54 +55,98 @@ def cargar_cobranzas():
     User = get_user_model()
     cajero = User.objects.filter(username="cajero").first() or User.objects.filter(is_superuser=True).first()
     cfg = Config.cargar()
-    cfg.dias_aviso = 5
+    cfg.dias_aviso, cfg.congelar_dias = 5, 30
     cfg.save()
-    planes = [Plan.objects.create(nombre=n, precio=Decimal(p), frecuencia=f, num_cuotas=c, matricula=Decimal(m), descripcion=d, orden=i * 10)
-              for i, (n, p, f, c, m, d) in enumerate(PLANES)]
+    planes = [Plan.objects.create(nombre=n, precio=Decimal(p), frecuencia=f, duracion_dias=dur, clases=cl, descripcion=d, orden=i * 10)
+              for i, (n, p, f, dur, cl, d, _) in enumerate(PLANES)]
+    pesos = [x[-1] for x in PLANES]
     hoy = timezone.localdate()
-    metodos = ["EFE", "EFE", "YAP", "YAP", "PLI", "TAR", "TRA"]
-    for nombre, dni, cel, alumno, plan_i, meses, debe in PERSONAS:
+    ahora = timezone.now()
+    metodos = ["EFE", "EFE", "YAP", "YAP", "YAP", "PLI", "TAR", "TRA"]
+    asistencias = []
+    for k, (nombre, dni, cel) in enumerate(_socios(azar)):
         cliente, _ = Cliente.objects.get_or_create(tipo_documento="DNI", numero_documento=dni, defaults={"nombre": nombre, "telefono": cel})
-        plan = planes[plan_i]
-        inicio = sumar_meses(hoy, -meses, hoy.day) - timedelta(days=azar.randint(0, 12)) if meses else hoy - timedelta(days=azar.randint(0, 3))
-        if dni in ("43748596", "49304152"):  # a estos les vence en dos días (para ver «Vencen pronto»)
-            inicio = sumar_meses(hoy, -meses, hoy.day) + timedelta(days=2)
-        dia = 5 if plan.num_cuotas else None  # el curso cobra los días 5
-        insc = inscribir(cliente, plan, cajero, inicio=inicio, dia_pago=dia, alumno=alumno)
+        plan = azar.choices(planes, weights=pesos)[0]
+        if plan.frecuencia == "UNI":
+            inicio = hoy - timedelta(days=azar.randint(0, 25))
+        elif plan.frecuencia == "ANU":
+            inicio = hoy - timedelta(days=azar.randint(10, 300))
+        elif plan.frecuencia == "TRI":
+            inicio = sumar_meses(hoy, -azar.choice([0, 1, 2, 3, 4, 5]), hoy.day) - timedelta(days=azar.randint(0, 20))
+        else:
+            inicio = sumar_meses(hoy, -azar.randint(0, 14), hoy.day) - timedelta(days=azar.randint(0, 27))
+        if k in (3, 11):  # a estos les vence en dos días (para ver «Vencen pronto»)
+            plan, inicio = planes[0], sumar_meses(hoy, -2, hoy.day) + timedelta(days=2)
+        debe = azar.choices([0, 1, 2], weights=[86, 11, 3])[0] if plan.frecuencia in ("MEN", "TRI") else 0
+        insc = inscribir(cliente, plan, cajero, inicio=inicio)
         vencidas = list(insc.cuotas.filter(vence__lte=hoy).order_by("vence", "numero"))
         a_pagar = vencidas[:max(0, len(vencidas) - debe)]
         for c in a_pagar:
             p = cobrar(cliente, [c.pk], c.total, azar.choice(metodos), cajero)
-            cuando = timezone.make_aware(datetime.combine(c.vence + timedelta(days=azar.randint(0, 3)), time.min)) + timedelta(hours=azar.randint(8, 20), minutes=azar.randint(0, 59))
+            cuando = timezone.make_aware(datetime.combine(c.vence + timedelta(days=azar.randint(0, 3)), _hora_de_ir(azar)))
             if cuando.date() < hoy:  # los pagos de días pasados no van a la caja de hoy
                 Pago.objects.filter(pk=p.pk).update(fecha=cuando, sesion_caja=None)
-        if debe == 1 and plan.precio > 100 and len(vencidas) > len(a_pagar):  # uno pagó una parte
-            c = vencidas[len(a_pagar)]
-            cobrar(cliente, [c.pk], Decimal("50"), "YAP", cajero, nota="A cuenta")
+            elif cuando > ahora:
+                Pago.objects.filter(pk=p.pk).update(fecha=ahora - timedelta(minutes=azar.randint(5, 90)))
+        if debe == 1 and len(vencidas) > len(a_pagar) and azar.random() < .4:  # uno dejó una parte a cuenta
+            cobrar(cliente, [vencidas[len(a_pagar)].pk], Decimal("50"), "YAP", cajero, nota="A cuenta")
+        if k % 23 == 7 and inicio < hoy - timedelta(days=60):  # algunos dejaron de venir
+            dar_baja(insc, cajero, azar.choice(["Se mudó de distrito", "Por trabajo", "Lesión en la rodilla"]))
+            continue
+        # sus ingresos de las últimas dos semanas (la mayoría va 3 o 4 veces por semana; los que deben, menos)
+        veces = azar.choice([2, 3, 3, 4, 4, 5]) if not debe else 1
+        hora = _hora_de_ir(azar)
+        for d in range(14, -1, -1):
+            dia = hoy - timedelta(days=d)
+            if dia < inicio or dia.weekday() == 6 or azar.random() > veces / 6:
+                continue
+            cuando = timezone.make_aware(datetime.combine(dia, hora)) + timedelta(minutes=azar.randint(-25, 25))
+            if cuando >= ahora:
+                continue
+            asistencias.append(Asistencia(inscripcion=insc, usuario=cajero, fecha=cuando, con_permiso=bool(debe and d < 3),
+                                          nota="Paga a la salida" if debe and d < 3 else ""))
+    Asistencia.objects.bulk_create(asistencias)
     return Plan.objects.count()
 
 
 def cargar_clases():
-    """Clases con cupo de ejemplo (gimnasio): horario de la semana y lugares separados hoy."""
+    """Clases grupales con su horario, instructores y lugares separados hoy."""
     from personal.models import Persona
 
     from .clases import marcar, separar
-    from .models import Clase, Inscripcion
+    from .models import Clase
 
     if Clase.objects.exists():
         return
     User = get_user_model()
     quien = User.objects.filter(username="cajero").first() or User.objects.filter(is_superuser=True).first()
     hoy = timezone.localdate()
-    d = hoy.weekday()
-    profe = Persona.objects.filter(activo=True).first()
-    spinning = Clase.objects.create(nombre="Spinning", dias=sorted({d, (d + 2) % 7, (d + 4) % 7}), hora=time(7), cupo=12, instructor=profe)
-    Clase.objects.create(nombre="Funcional", dias=sorted({d, (d + 1) % 7, (d + 3) % 7}), hora=time(19), cupo=15, instructor=profe)
-    Clase.objects.create(nombre="Yoga", dias=sorted({(d + 1) % 7, (d + 5) % 7}), hora=time(8, 30), cupo=10)
-    for i, insc in enumerate(Inscripcion.objects.filter(estado=Inscripcion.Estado.ACTIVA).order_by("pk")[:8]):
-        try:
-            lugar = separar(spinning, hoy, insc, quien)
-            if i < 5:
-                marcar(lugar, quien)
-        except Exception:  # sin cupo o inscripción no válida: sigue con el siguiente
-            pass
+    kevin, _ = Persona.objects.get_or_create(nombre="Kevin Rojas", defaults={"color": "#fd7e14", "orden": 5, "atiende_citas": False,
+                                                                           "sueldo": Decimal("1100")})
+    daniela, _ = Persona.objects.get_or_create(nombre="Daniela Soto", defaults={"color": "#d63384", "orden": 6, "atiende_citas": False,
+                                                                              "sueldo": Decimal("1100")})
+    lmv, mj = [0, 2, 4], [1, 3]
+    clases = [
+        Clase.objects.create(nombre="Spinning", dias=lmv, hora=time(7), duracion=45, cupo=14, instructor=kevin),
+        Clase.objects.create(nombre="Spinning", dias=lmv, hora=time(19), duracion=45, cupo=14, instructor=kevin),
+        Clase.objects.create(nombre="Funcional", dias=mj, hora=time(7), duracion=50, cupo=16, instructor=daniela),
+        Clase.objects.create(nombre="Funcional", dias=mj + [5], hora=time(20), duracion=50, cupo=16, instructor=kevin),
+        Clase.objects.create(nombre="Baile fitness", dias=lmv, hora=time(20), duracion=60, cupo=20, instructor=daniela),
+        Clase.objects.create(nombre="Entrenamiento HIIT", dias=mj, hora=time(19), duracion=40, cupo=12, instructor=kevin),
+        Clase.objects.create(nombre="Yoga", dias=[5], hora=time(9), duracion=60, cupo=12, instructor=daniela),
+    ]
+    activas = list(Inscripcion.objects.filter(estado=Inscripcion.Estado.ACTIVA).order_by("pk"))
+    azar = random.Random(11)
+    ahora = timezone.localtime().time()
+    for c in clases:
+        if hoy.weekday() not in c.dias:
+            continue
+        for i, insc in enumerate(azar.sample(activas, k=min(len(activas), c.cupo - azar.randint(1, 5)))):
+            try:
+                lugar = separar(c, hoy, insc, quien)
+                if c.hora < ahora and i % 6:  # la de la mañana ya pasó: casi todos vinieron
+                    marcar(lugar, quien)
+                    llego = timezone.make_aware(datetime.combine(hoy, c.hora)) - timedelta(minutes=azar.randint(2, 15))
+                    Asistencia.objects.filter(inscripcion=insc, fecha__gte=timezone.now() - timedelta(minutes=5)).update(fecha=llego)
+            except Exception:  # sin cupo, ya entró hoy o no puede: sigue con el siguiente
+                pass

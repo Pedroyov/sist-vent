@@ -46,6 +46,7 @@
           <div class="input-group input-group-lg mb-1"><span class="input-group-text">S/</span>
             <input type="number" name="monto" id="c-monto" class="form-control" step="0.10" min="0.01" inputmode="decimal" required></div>
           <div class="form-text mb-2" id="c-ayuda">Puede pagar una parte: se aplica primero a la cuota más antigua.</div>
+          {% if con_comprobante %}{% include "encargos/partials/comprobante.html" with prefijo="cq" texto_interno="Recibo" tipo_inicial=comp_inicial nombre_inicial=c.nombre doc_inicial=c.numero_documento %}{% endif %}
           <div class="small mb-1">Cómo paga</div>
           <div class="d-flex flex-wrap gap-1 mb-2">
             {% for k, v in metodos %}<input type="radio" class="btn-check" name="metodo" id="m-{{ k }}" value="{{ k }}" {% if forloop.first %}checked{% endif %}>
@@ -54,7 +55,7 @@
           <input type="text" name="referencia" class="form-control form-control-sm mb-2" maxlength="60" autocomplete="off" placeholder="N° de operación (Yape, Plin, tarjeta){% if NEGOCIO.exigir_operacion %}: obligatorio en Yape y Plin{% endif %}" aria-label="N° de operación">
           <input type="text" name="nota" class="form-control form-control-sm mb-2" maxlength="200" placeholder="Nota (opcional)">
           <button class="btn btn-success w-100 btn-lg" id="c-boton"><i class="bi bi-check-lg me-1"></i>Cobrar <span id="c-total"></span></button>
-          <div class="small text-body-secondary mt-1 text-center">El efectivo entra a tu caja abierta. Se imprime el recibo.</div>
+          <div class="small text-body-secondary mt-1 text-center">El efectivo entra a tu caja abierta. Se imprime {% if con_comprobante %}el comprobante{% else %}el recibo{% endif %}.</div>
         </div>
       </form>
       {# Celular: con varias cuotas, el monto y el botón quedaban abajo #}
@@ -153,6 +154,7 @@
           <div class="d-flex gap-2 align-items-start">
             <div class="flex-grow-1" style="min-width: 0">
               <div><span class="fw-semibold">{{ p.numero }}</span> <span class="text-body-secondary">· {{ p.fecha|date:"d/m/Y H:i" }} · {{ p.get_metodo_display }}</span></div>
+              {% for cp in p.comprobantes.all %}<div class="text-body-secondary">{{ cp.get_tipo_display }} {{ cp.numero_str }}{% if cp.enlace_pdf %} · <a href="{{ cp.enlace_pdf }}" target="_blank" rel="noopener">PDF</a>{% endif %}</div>{% endfor %}
               <div class="text-body-secondary">{% for d in p.detalles.all %}{{ d.cuota.concepto }}{% if d.monto != d.cuota.total %} ({{ d.monto|soles }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
                 · {{ p.usuario|nombre }}{% if p.nota %} · {{ p.nota }}{% endif %}</div>
               {% if p.anulado %}<div class="text-danger">Anulado: {{ p.motivo_anulacion }}</div>{% endif %}

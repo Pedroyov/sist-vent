@@ -18,7 +18,7 @@ from .servicios import ComprobanteError, crear, enviar_seguro, reenviar_pendient
 
 @permiso_requerido("facturacion.ver")
 def lista(request):
-    qs = Comprobante.objects.select_related("venta", "adelanto", "modifica").order_by("-id")
+    qs = Comprobante.objects.select_related("venta", "adelanto", "pago_cuota", "modifica").order_by("-id")
     estado, tipo, q = request.GET.get("estado", ""), request.GET.get("tipo", ""), request.GET.get("q", "").strip()
     if estado in Comprobante.Estado.values:
         qs = qs.filter(estado=estado)
@@ -133,7 +133,7 @@ def excel_contador(request):
     except (TypeError, ValueError):
         desde = hoy.replace(day=1)
     hasta = (desde.replace(day=28) + timedelta(days=4)).replace(day=1)
-    comps = list(Comprobante.objects.filter(fecha__gte=desde, fecha__lt=hasta).select_related("venta__cliente", "modifica").order_by("fecha", "serie", "numero"))
+    comps = list(Comprobante.objects.filter(fecha__gte=desde, fecha__lt=hasta).select_related("venta__cliente", "pago_cuota", "modifica").order_by("fecha", "serie", "numero"))
     pend = {}
     for cl in {c.venta.cliente for c in comps if c.al_credito and c.venta_id and c.venta.cliente_id}:
         for d in deudas(cl):
@@ -149,7 +149,7 @@ def excel_contador(request):
         ws.append([c.fecha, c.get_tipo_display(), c.serie, c.numero, c.cliente_tipo_doc, c.cliente_doc, c.cliente_nombre or "CLIENTES VARIOS",
                    float(c.gravada) * signo, float(c.exonerada) * signo, float(c.inafecta) * signo, float(c.igv) * signo, float(c.total) * signo,
                    "Crédito" if c.al_credito else "Contado", c.vence, float(pendiente), c.get_estado_display(),
-                   c.modifica.numero_str if c.modifica_id else "", "Sí" if c.venta_id and c.venta.anulada else ("Anticipo" if c.es_anticipo else "")])
+                   c.modifica.numero_str if c.modifica_id else "", "Sí" if (c.venta_id and c.venta.anulada) or (c.pago_cuota_id and c.pago_cuota.anulado) else ("Anticipo" if c.es_anticipo else ("Cuota" if c.pago_cuota_id else ""))])
     ws2 = wb.create_sheet("Incobrables")
     ws2.append(["Fecha", "Cliente", "Documento", "Monto", "Motivo", "Marcado por"])
     for a in Abono.objects.filter(metodo="INC", anulado=False, **dias("fecha", desde, antes_de=hasta)).select_related("cliente", "usuario"):

@@ -121,7 +121,9 @@ class Command(BaseCommand):
         from ventas.models import Venta
 
         # en restaurante casi todo pasa por las mesas: en el mostrador, pocas ventas por día
-        nv = cargar_ventas(dias=14, por_dia=(3, 7)) if rubro == Rubro.RESTAURANTE else cargar_ventas()
+        nv = (cargar_ventas(dias=14, por_dia=(3, 7)) if rubro == Rubro.RESTAURANTE
+              else cargar_ventas(dias=35, por_dia=(4, 10)) if rubro == Rubro.ACADEMIA  # el gimnasio: un mes, para comparar periodos
+              else cargar_ventas())
         from clientes.demo import cargar_clientes
 
         cargar_clientes()
@@ -159,6 +161,9 @@ class Command(BaseCommand):
 
         aplicar_plan(a, P.TOTAL)
         a.refresh_from_db()
+        if rubro == Rubro.ACADEMIA and "citas" not in a.modulos_inactivos:  # el gimnasio usa clases con cupo, no la agenda de citas
+            a.modulos_inactivos = [*a.modulos_inactivos, "citas"]
+            a.save(update_fields=["modulos_inactivos"])
         from productos.demo import cargar_funciones
 
         cargar_funciones(rubro, User.objects.get(username="admin"))
