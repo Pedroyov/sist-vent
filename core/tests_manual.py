@@ -39,7 +39,8 @@ class ManualPorNegocioTests(TestCase):
         r = self.client.get(reverse("core:manual"))
         for no in ('id="s-8"', 'id="s-10"', 'id="s-11"', 'id="s-5"', 'id="s-4-10"', 'href="#s-8"', 'id="s-3-4"'):
             self.assertNotContains(r, no)
-        for si in ('id="s-15"', 'id="s-6-3"', 'id="s-12"', 'id="s-13-9"', 'id="s-20"'):
+        self.assertNotContains(r, 'id="s-1"')  # la parte 1 (la demo, cómo leer el manual) solo está en el Word
+        for si in ('id="s-2"', 'id="s-15"', 'id="s-6-3"', 'id="s-12"', 'id="s-13-9"', 'id="s-20"'):
             self.assertContains(r, si)
         a = Ajustes.cargar()
         a.modulos_inactivos = ["mesas", "cocina", "reservas", "citas"]
@@ -56,3 +57,16 @@ class ManualPorNegocioTests(TestCase):
         h, i = filtrar(html, indice, {"s-1", "s-2-1"})
         self.assertEqual(h, '<section id="s-2" class="level1"><h1>2</h1><section id="s-2-2" class="level2"><h2>2.2</h2></section></section>')
         self.assertEqual([e["id"] for e in i], ["s-2", "s-2-2"])
+
+
+    def test_capturas_del_rubro(self):
+        from django.conf import settings
+
+        from core.manual_filtro import capturas_del_rubro
+
+        b = settings.STATIC_URL + "manual/capturas/"
+        html = f'<img src="{b}41_vender.jpg" width="760" height="455" loading="lazy"><img src="{b}20_mi_caja.jpg" width="760" height="594">'
+        h = capturas_del_rubro(html, "ACA", {"ACA": {"41_vender": [760, 460]}})
+        self.assertIn(f'src="{b}aca/41_vender.jpg" width="760" height="460"', h)
+        self.assertIn(f'src="{b}20_mi_caja.jpg" width="760" height="594"', h)  # sin la propia: la de siempre
+        self.assertEqual(capturas_del_rubro(html, "TIE", {"ACA": {"41_vender": [1, 1]}}), html)

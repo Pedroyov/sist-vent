@@ -886,5 +886,189 @@
 "nivel": 2,
 "texto": "20.4 Problemas frecuentes"
 }
+],
+"por_rubro": {
+"ACA": {
+"02_inicio_gerente": [
+760,
+1111
+],
+"09_usuarios": [
+760,
+568
+],
+"10_roles": [
+760,
+707
+],
+"125_reportes_comparacion": [
+700,
+3466
+],
+"128_ingreso_socios": [
+760,
+1645
+],
+"12_productos_lista": [
+760,
+568
+],
+"136_de_donde_entro": [
+700,
+434
+],
+"164_reportes_lista": [
+760,
+3163
+],
+"165_reportes_ganancia": [
+760,
+4092
+],
+"166_gastos_por_tipo": [
+700,
+1778
+],
+"17_categorias": [
+760,
+568
+],
+"183_margen": [
+760,
+523
+],
+"204_finanzas": [
+760,
+1206
+],
+"206_reportes_inicio": [
+620,
+300
+],
+"209_bienes": [
+760,
+1645
+],
+"20_mi_caja": [
+760,
+568
+],
+"211_bien": [
+760,
+1894
+],
+"215_cumpleanos": [
+760,
+1645
+],
+"21_cerrar_caja": [
+760,
+2650
+],
+"222_reportes_clientes": [
+760,
+852
+],
+"225_ventas_categoria": [
+760,
+347
+],
+"29_ventas_lista": [
+760,
+568
+],
+"30_venta_ticket": [
+760,
+568
+],
+"31_clientes": [
+760,
+568
+],
+"32_cliente_ficha": [
+760,
+568
+],
+"33_comprobantes": [
+760,
+568
+],
+"41_vender": [
+760,
+456
+],
+"42_cobro_vender": [
+760,
+529
+],
+"45_cobranzas_inicio": [
+760,
+1645
+],
+"47_inscribir": [
+760,
+726
+],
+"48_morosos": [
+760,
+1645
+],
+"49_planes": [
+760,
+568
+],
+"50_cobranzas_reporte": [
+760,
+727
+],
+"51_inscritos": [
+760,
+568
+],
+"71_personal_lista": [
+760,
+602
+],
+"76_bitacora": [
+760,
+1645
+],
+"77_pendientes_inicio": [
+700,
+2232
+],
+"83_gastos": [
+760,
+1645
+],
+"84_pagos_personal": [
+760,
+1645
+],
+"85_conciliar": [
+760,
+1645
+],
+"87_dinero_del_dia": [
+760,
+3810
+],
+"88_compras": [
+760,
+1645
+],
+"90_por_pagar": [
+760,
+1645
+],
+"91_reponer": [
+760,
+1645
+],
+"93_reportes_control": [
+700,
+2484
 ]
+}
+}
 }

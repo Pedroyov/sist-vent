@@ -67,10 +67,25 @@ class Command(BaseCommand):
         # así el enlace a una sección («?» de cada pantalla) cae justo ahí y no más arriba
         cuerpo = re.sub(r'src="capturas/([^"]+?)\.\w+"', lambda m: f'src="{settings.STATIC_URL}manual/capturas/{m.group(1)}.jpg"'
                         + self._medidas(estaticos / "capturas" / f"{m.group(1)}.jpg") + ' loading="lazy"', cuerpo)
+        # capturas propias de un rubro (docs/capturas/aca/02_inicio_gerente.png): el sistema las muestra en ese rubro
+        por_rubro = {}
+        for carpeta in sorted(d for d in (origen.parent / "capturas").iterdir() if d.is_dir()):
+            rubro = carpeta.name.upper()
+            for nombre in sorted(usadas):
+                propia = carpeta / nombre
+                if propia.exists():
+                    (estaticos / "capturas" / carpeta.name).mkdir(parents=True, exist_ok=True)
+                    jpg = estaticos / "capturas" / carpeta.name / (Path(nombre).stem + ".jpg")
+                    self._captura(propia, jpg)
+                    from PIL import Image
+
+                    with Image.open(jpg) as im:
+                        por_rubro.setdefault(rubro, {})[Path(nombre).stem] = [im.width, im.height]
         cuerpo = cuerpo.replace("<table>", '<div class="table-responsive"><table class="table table-sm table-bordered">').replace("</table>", "</table></div>")
         (destino / "manual.html").write_text(cuerpo, encoding="utf-8")
-        (destino / "indice.json").write_text(json.dumps({"fecha": fecha, "indice": indice}, ensure_ascii=False, indent=0), encoding="utf-8")
-        self.stdout.write(f"Manual: {len(indice)} secciones, {len(usadas)} capturas.")
+        (destino / "indice.json").write_text(json.dumps({"fecha": fecha, "indice": indice, "por_rubro": por_rubro}, ensure_ascii=False, indent=0), encoding="utf-8")
+        self.stdout.write(f"Manual: {len(indice)} secciones, {len(usadas)} capturas"
+                          + "".join(f", {len(v)} de {k}" for k, v in por_rubro.items()) + ".")
         self._pdf(cuerpo, fecha, estaticos / "manual.pdf", base)
 
     def _medidas(self, archivo):

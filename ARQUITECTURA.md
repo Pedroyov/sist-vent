@@ -615,3 +615,7 @@ El carné (`cobranzas/partials/tarjeta_carne.html` + `estilo_carne.html`, tamañ
 ## Socios más antiguos (24/12)
 
 Alumnos y socios (`cobranzas.views.inscritos`) anota con subconsultas `meses_pagados` (cuotas con monto > 0 pagadas completas) y `total_pagado` (PagoCuota de pagos vigentes) y se ordena con `?orden=antiguos|meses|pagado`; `antiguedad()` da el texto «1 año y 2 meses». El Excel trae esas columnas. En Reportes → Clientes y deudas, con el módulo Cobranzas activo, el nombre en Mejores clientes abre la ficha del cliente (Ventas filtrada salía vacía para quien solo paga cuotas); sin él, sigue abriendo sus ventas del periodo y la columna dice «Pagó».
+
+## Manual: sin la parte 1 y capturas por rubro (24/12)
+
+En el sistema el manual empieza en el capítulo 2 (`CONDICIONES["s-1"] = "nunca"`); el Word la conserva. Capturas por rubro: `docs/capturas/<rubro>/<misma captura>.png` (por ahora `aca/`, 45 del gimnasio). `generar_manual` las convierte a `static/manual/capturas/<rubro>/` y guarda sus medidas en `indice.json` (`por_rubro`); la vista cambia cada captura por la del rubro del negocio si existe (`manual_filtro.capturas_del_rubro`). Para otro rubro: tomar sus capturas con el mismo nombre en `docs/capturas/<rubro>/` y volver a generar.

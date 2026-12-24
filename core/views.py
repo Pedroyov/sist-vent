@@ -151,10 +151,12 @@ def manual(request):
         datos = json.loads((carpeta / "indice.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         contenido, datos = "", {"fecha": "", "indice": []}
-    from .manual_filtro import filtrar, ocultas
+    from .manual_filtro import capturas_del_rubro, filtrar, ocultas
     from .models import Ajustes
 
     # solo lo que el negocio usa: los capítulos de módulos y funciones apagados no salen
-    contenido, indice = filtrar(contenido, datos.get("indice", []), ocultas(Ajustes.cargar(), request.user))
+    ajustes = Ajustes.cargar()
+    contenido, indice = filtrar(contenido, datos.get("indice", []), ocultas(ajustes, request.user))
+    contenido = capturas_del_rubro(contenido, ajustes.rubro, datos.get("por_rubro", {}))  # las capturas de su rubro, si las hay
     return render(request, "core/manual.html", {"contenido": mark_safe(contenido), "indice": indice,  # noqa: S308 (lo genera el sistema)
                                                 "fecha": re.sub(r"\s*\(.*\)\s*$", "", datos.get("fecha", ""))})

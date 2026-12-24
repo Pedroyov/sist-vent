@@ -12,6 +12,8 @@ import re
 RESTAURANTE = "m:mesas|m:delivery"
 
 CONDICIONES = {
+    # 1. Qué es y cómo está organizado: es para quien prueba (la demo, los usuarios de prueba); está en el Word, no aquí
+    "s-1": "nunca",
     # 3. Configuración
     "s-3-2": RESTAURANTE,
     "s-3-4": "su",
@@ -68,6 +70,25 @@ def ocultas(ajustes, user):
 
     activos = modulos_activos(ajustes)
     return {i for i, c in CONDICIONES.items() if not cumple(c, activos, ajustes, user)}
+
+
+def capturas_del_rubro(contenido, rubro, por_rubro):
+    """Cambia cada captura por la de este rubro si existe (generar_manual guarda sus medidas en indice.json)."""
+    from django.conf import settings
+
+    propias = por_rubro.get(rubro) or {}
+    if not propias:
+        return contenido
+    base = re.escape(f"{settings.STATIC_URL}manual/capturas/")
+
+    def cambiar(m):
+        stem = m.group(1)
+        if stem not in propias:
+            return m.group(0)
+        w, h = propias[stem]
+        return f'src="{settings.STATIC_URL}manual/capturas/{rubro.lower()}/{stem}.jpg" width="{w}" height="{h}"'
+
+    return re.sub(rf'src="{base}([\w-]+)\.jpg" width="\d+" height="\d+"', cambiar, contenido)
 
 
 def filtrar(contenido, indice, quitar):
