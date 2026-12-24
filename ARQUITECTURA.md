@@ -591,3 +591,7 @@ Esta base salió del sistema escolar. El commit `a4337f9 Base inicial` de git gu
 ## Manual solo con lo que el negocio usa y gastos del gimnasio (24/12)
 
 `core/manual_filtro.py`: `CONDICIONES` une cada sección del manual («s-8», «s-4-10») con el módulo o función que la hace aparecer; la vista `core:manual` quita del HTML y del índice las secciones de lo apagado (sigue a lo encendido, no al rubro). Si se agrega un capítulo de un módulo o función, agregarlo en `CONDICIONES`. «Descargar PDF» (el del manual completo) se cambió por «Imprimir o guardar PDF», que imprime solo lo visible. `generar_manual` no ponía id a las secciones cuyo `<section>` pandoc partía en dos líneas (la 13.9): corregido. Demo de gimnasio: proveedores y compras propios (`compras.demo._compras_gimnasio`), gastos del mes pasado y de este fuera de caja con su tipo (`caja.demo.cargar_gastos`; desactiva «Gas» y «Empaques», agrega «Publicidad y redes»); `cargar_ventas(gastos=False)` para no mezclar los gastos genéricos.
+
+## Detalle de la comisión en Gastos (24/12)
+
+La fila «Comisión de tarjeta, Yape o POS» de Gastos lleva a `?motivo=comisiones`, que muestra en el panel de la derecha lo cobrado por cada medio, su % y la comisión (`ventas.conciliacion.comisiones`), con enlace a Datos del negocio → Cobro (`#cobro`). Antes la fila no filtraba nada. Además, los enlaces de las filas perdían el periodo elegido (`filtro|urlencode` sobre un diccionario daba «{}»): ahora usan `filtro_qs`.

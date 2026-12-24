@@ -44,6 +44,19 @@ class ComisionesTests(TestCase):
         self.assertContains(r, "te depositan")
         self.assertContains(r, "193.00")
 
+    def test_al_tocar_la_comision_en_gastos_sale_su_detalle(self):
+        a = Ajustes.cargar()
+        a.comisiones_cobro = {"TAR": "3.5"}
+        a.save()
+        self.client.force_login(self.jefe)
+        r = self.client.get(reverse("caja:gastos") + "?p=hoy")
+        self.assertContains(r, "?p=hoy&motivo=comisiones")  # el enlace conserva el periodo
+        r = self.client.get(reverse("caja:gastos") + "?p=hoy&motivo=comisiones")
+        self.assertContains(r, "200.00")  # lo cobrado con tarjeta
+        self.assertContains(r, "3.50 %")
+        self.assertContains(r, "7.00")
+        self.assertContains(r, "#cobro")
+
     def test_se_configura_en_datos_del_negocio(self):
         self.client.force_login(self.jefe)
         r = self.client.get(reverse("core:datos_negocio"))

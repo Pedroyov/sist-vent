@@ -223,7 +223,7 @@ def gastos(desde, hasta):
     com = comisiones(desde, hasta)
     if com["total"]:
         filas.append({"clave": COMISIONES_COBRO, "categoria": COMISIONES_COBRO, "etiqueta": "Comisión de tarjeta, Yape o POS",
-                      "clase": K.VARIABLE, "filtro": "", "total": com["total"], "n": com["n"]})
+                      "clase": K.VARIABLE, "filtro": "motivo=comisiones", "total": com["total"], "n": com["n"]})
     filas.sort(key=lambda f: -f["total"])
     for f in filas:
         f["clase_txt"] = K(f["clase"]).label if f["clase"] else ("" if f["categoria"] in NO_SON_GASTO_DEL_PERIODO else "Sin tipo")

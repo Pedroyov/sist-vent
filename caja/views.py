@@ -1,4 +1,5 @@
 from decimal import Decimal, InvalidOperation
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -243,7 +244,15 @@ def lista_gastos(request):
     from .models import TipoGasto
     from .servicios import CON_TIPO
 
+    comisiones = None
+    if motivo == "comisiones":  # no son salidas registradas: se calculan con el % de cada método sobre lo cobrado
+        from ventas.conciliacion import comisiones as calcular_comisiones
+        from ventas.models import MetodoPago
+
+        c = calcular_comisiones(desde, hasta)
+        comisiones = {"total": c["total"], "metodos": [{"nombre": MetodoPago(m).label, **d} for m, d in c["por_metodo"].items()]}
     return render(request, "caja/gastos.html", {
+        "comisiones": comisiones, "filtro_qs": urlencode(filtro),
         "desde": desde, "hasta": hasta, "atajo": atajo, "atajos": ATAJOS, "g": gastos(desde, hasta),
         "pagina": Paginator(qs, 50).get_page(request.GET.get("page")), "query": query, "motivo": motivo, "tipo": tipo,
         "motivos": [(c.value, c.label.split(" (")[0]) for c in C], "persona": persona, "filtro": filtro,

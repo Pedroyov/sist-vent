@@ -46,7 +46,7 @@
       <div class="card-footer small text-body-secondary">
         {% if g.fuera %}{{ g.fuera|soles }} se pagaron fuera de caja.<br>{% endif %}
         {% if g.retiros %}Retiros del dueño: {{ g.retiros|soles }} (no son gasto).<br>{% endif %}
-        La ganancia real está en <a href="{% url 'reportes:seccion' 'ganancia' %}?{{ filtro|urlencode }}">Reportes → Gastos y ganancia</a>.
+        La ganancia real está en <a href="{% url 'reportes:seccion' 'ganancia' %}?{{ filtro_qs }}">Reportes → Gastos y ganancia</a>.
       </div>
     </div>
   </div>
@@ -61,7 +61,19 @@
           {% if tipo %}<input type="hidden" name="tipo" value="{{ tipo }}">{% endif %}
         </form>
       </div>
-      {% if pagina.object_list %}
+      {% if comisiones %}
+      <div class="card-body">
+        <p class="small mb-2">No es un pago que alguien registró: es lo que se queda el banco, el POS o Yape de lo que cobraste por esos medios,
+          con el porcentaje que pusiste en <a href="{% url 'core:datos_negocio' %}#cobro">Datos del negocio → Cobro</a>.</p>
+        <table class="table table-sm mb-0">
+          <thead><tr class="small text-body-secondary"><th>Medio</th><th class="text-end">Cobrado</th><th class="text-end">%</th><th class="text-end">Comisión</th></tr></thead>
+          <tbody>{% for m in comisiones.metodos %}<tr><td>{{ m.nombre }} <span class="small text-body-secondary">({{ m.n }})</span></td>
+            <td class="text-end">{{ m.cobrado|soles }}</td><td class="text-end">{{ m.pct|floatformat:"-2" }} %</td><td class="text-end fw-semibold">{{ m.comision|soles }}</td></tr>{% endfor %}</tbody>
+          <tfoot><tr class="fw-bold"><td colspan="3">Total</td><td class="text-end">{{ comisiones.total|soles }}</td></tr></tfoot>
+        </table>
+        <a href="?{{ filtro_qs }}" class="small d-inline-block mt-2">Ver todos los gastos</a>
+      </div>
+      {% elif pagina.object_list %}
       <div class="table-responsive"><table class="table table-sm align-middle mb-0">
         <tbody>
           {% for m in pagina.object_list %}
