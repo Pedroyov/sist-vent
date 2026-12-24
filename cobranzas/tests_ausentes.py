@@ -128,3 +128,63 @@ class RolesGimnasioTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertNotContains(r, reverse("cobranzas:morosos"))
         self.assertContains(self.client.get("/"), reverse("cobranzas:clases"))
+
+
+class CarneTests(TestCase):
+    """El carné a la vista, «Mi carné» por enlace y la puerta que deja entrar sola al que está al día."""
+
+    def setUp(self):
+        a = Ajustes.cargar()
+        a.modulos_inactivos, a.funciones_inactivas = [], []
+        a.save()
+        self.hoy = timezone.localdate()
+        self.jefe = User.objects.create_user("jefe2", password="x")
+        self.jefe.groups.add(Group.objects.get(name="Administración"))
+        self.plan = Plan.objects.create(nombre="Mensual", precio=D("100"))
+        self.cli = Cliente.objects.create(nombre="Ana Ruiz", telefono="987654321")
+        self.ana = inscribir(self.cli, self.plan, self.jefe, inicio=self.hoy)
+        self.client.force_login(self.jefe)
+
+    def _pagar(self, insc):
+        from caja.servicios import abrir
+
+        from .servicios import cobrar
+
+        abrir(self.jefe, D("0"))
+        c = insc.cuotas.first()
+        cobrar(insc.cliente, [c.pk], c.total, "EFE", self.jefe)
+
+    def test_carne_visible_y_mi_carne(self):
+        from .servicios import token_mi_carne
+
+        r = self.client.get(reverse("cobranzas:cuenta", args=[self.cli.pk]))
+        self.assertContains(r, "Enviar por WhatsApp")
+        self.assertContains(r, "https://wa.me/51987654321")
+        self.assertContains(r, reverse("mi_carne", args=[token_mi_carne(self.ana)]))
+        self.assertContains(self.client.get(reverse("clientes:detalle", args=[self.cli.pk])), reverse("cobranzas:carne", args=[self.ana.pk]))
+        self.assertContains(self.client.get(reverse("cobranzas:carne", args=[self.ana.pk])), "<svg")
+        self.client.logout()
+        url = reverse("mi_carne", args=[token_mi_carne(self.ana)])
+        r = self.client.get(url)
+        self.assertContains(r, "Ana Ruiz")
+        self.assertContains(r, "<svg")
+        self.assertNotContains(r, "987654321")
+        self.assertEqual(self.client.get(url[:-3] + "xx/").status_code, 404)  # firma mal: no existe
+        otro = f"{self.ana.pk + 1}-{token_mi_carne(self.ana).split('-', 1)[1]}"
+        self.assertEqual(self.client.get(reverse("mi_carne", args=[otro])).status_code, 404)
+
+    def test_escanear_al_dia_entra_solo(self):
+        from .servicios import codigo_carne
+
+        url = reverse("cobranzas:ingreso") + "?q=" + codigo_carne(self.ana)
+        r = self.client.get(url)  # aún no paga: no entra solo, sale para decidir
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(self.ana.asistencias.exists())
+        self._pagar(self.ana)
+        r = self.client.get(url, follow=True)
+        self.assertContains(r, "Bienvenido, Ana Ruiz")
+        self.assertEqual(self.ana.asistencias.count(), 1)
+        self.client.get(url)  # escanear de nuevo el mismo día no cuenta otra vez
+        self.assertEqual(self.ana.asistencias.count(), 1)
+        self.client.get(reverse("cobranzas:ingreso") + "?q=Ana")  # buscando por nombre no entra solo
+        self.assertEqual(self.ana.asistencias.count(), 1)

@@ -595,3 +595,7 @@ Esta base salió del sistema escolar. El commit `a4337f9 Base inicial` de git gu
 ## Detalle de la comisión en Gastos (24/12)
 
 La fila «Comisión de tarjeta, Yape o POS» de Gastos lleva a `?motivo=comisiones`, que muestra en el panel de la derecha lo cobrado por cada medio, su % y la comisión (`ventas.conciliacion.comisiones`), con enlace a Datos del negocio → Cobro (`#cobro`). Antes la fila no filtraba nada. Además, los enlaces de las filas perdían el periodo elegido (`filtro|urlencode` sobre un diccionario daba «{}»): ahora usan `filtro_qs`.
+
+## Carné del socio y entrada al escanear (24/12)
+
+El carné (`cobranzas/partials/tarjeta_carne.html` + `estilo_carne.html`, tamaño tarjeta con logo y color del negocio) se ve en la cuenta de Mensualidades (antes estaba en el menú ⋮) y con un botón en la ficha del cliente. `cobranzas.views.datos_carne` arma QR, estado de hoy, enlace y WhatsApp. «Mi carné» (`/mi-carne/<id>-<firma>/`, vista pública `cobranzas.views.mi_carne`, `token_mi_carne` con `Signer(salt="mi-carne")`) muestra nombre, plan, estado y QR, sin DNI ni celular; 404 si la firma no coincide o el Control de ingreso está apagado; de baja no muestra el QR. En Ingreso, si lo buscado es un código de carné válido y `entra_solo(e)` (puede entrar, no en tolerancia, no entró hoy), se registra en el GET (el código va firmado) y se muestra «Bienvenido» 5 s. La demo pone «Cliente desde» en la fecha de la primera inscripción.

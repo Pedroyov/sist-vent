@@ -3,6 +3,7 @@
 {% block title %}{{ c.nombre }} · Cobranzas{% endblock %}
 {% block page_title %}{{ c.nombre }}{% endblock %}
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li><li class="breadcrumb-item active">{{ c.nombre|truncatechars:30 }}</li>{% endblock %}
+{% block extra_css %}{% include "cobranzas/partials/estilo_carne.html" %}{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap gap-2 mb-3">
   {% if wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-outline-success"><i class="bi bi-whatsapp me-1"></i>Recordar</a>{% endif %}
@@ -71,6 +72,20 @@
     <div class="small-box text-bg-success mb-3"><div class="inner"><h3>Al día</h3><p class="mb-0">No debe ninguna cuota.</p></div><i class="small-box-icon bi bi-check-circle"></i></div>
     {% endif %}
 
+    {% for i in inscripciones %}{% if i.carne %}
+    <div class="card mb-3">
+      <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0"><i class="bi bi-person-vcard me-1"></i> Carné{% if inscripciones|length > 1 %} · {{ i.plan.nombre }}{% endif %}</h3>
+        <span class="badge text-bg-{{ i.carne.e.color }} ms-auto">{{ i.carne.e.titulo }}</span></div>
+      <div class="card-body">
+        {% include "cobranzas/partials/tarjeta_carne.html" with n=NEGOCIO i=i.carne.i qr=i.carne.qr codigo=i.carne.codigo %}
+        <div class="d-flex gap-2 mt-3">
+          <a href="{% url 'cobranzas:carne' i.pk %}" class="btn btn-outline-primary flex-fill"><i class="bi bi-printer me-1"></i>Imprimir</a>
+          <a href="{{ i.carne.wa }}" target="_blank" rel="noopener" class="btn btn-success flex-fill"><i class="bi bi-whatsapp me-1"></i>Enviar por WhatsApp</a>
+        </div>
+      </div>
+    </div>
+    {% endif %}{% endfor %}
+
   </div>
 
   <div class="col-lg-7">
@@ -88,7 +103,6 @@
           <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="dropdown" aria-label="Opciones"><i class="bi bi-three-dots-vertical"></i></button>
           <ul class="dropdown-menu dropdown-menu-end">
             <li><a class="dropdown-item" href="{% url 'cobranzas:editar_inscripcion' i.pk %}"><i class="bi bi-pencil me-1"></i>Editar precio, día o alumno</a></li>
-            {% if usa_ingreso %}<li><a class="dropdown-item" href="{% url 'cobranzas:carne' i.pk %}" data-imprimir="{% url 'cobranzas:carne' i.pk %}"><i class="bi bi-person-vcard me-1"></i>Carné con QR</a></li>{% endif %}
             {% if i.puede_congelar %}<li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#m-congelar" data-url="{% url 'cobranzas:congelar' i.pk %}" data-nombre="{{ i.quien }}" data-usados="{{ i.congelo }}"><i class="bi bi-snow me-1"></i>Congelar</button></li>{% endif %}
             {% if i.activa and i.plan.es_indefinido %}<li><form method="post" action="{% url 'cobranzas:accion_inscripcion' i.pk 'adelantar' %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-fast-forward me-1"></i>Adelantar un periodo</button></form></li>{% endif %}
             {% if i.estado == "BAJ" %}<li><form method="post" action="{% url 'cobranzas:accion_inscripcion' i.pk 'reactivar' %}">{% csrf_token %}<button class="dropdown-item"><i class="bi bi-arrow-counterclockwise me-1"></i>Reactivar</button></form></li>

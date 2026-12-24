@@ -82,6 +82,7 @@ def cargar_cobranzas():
         if dejo:
             plan, inicio, debe = planes[0], sumar_meses(hoy, -6, hoy.day) - timedelta(days=k % 20), 2
         insc = inscribir(cliente, plan, cajero, inicio=inicio)
+        Cliente.objects.filter(pk=cliente.pk).update(creado=timezone.make_aware(datetime.combine(min(inicio, hoy), time(9))))  # «Cliente desde»
         vencidas = list(insc.cuotas.filter(vence__lte=hoy).order_by("vence", "numero"))
         a_pagar = vencidas[:max(0, len(vencidas) - debe)]
         for c in a_pagar:

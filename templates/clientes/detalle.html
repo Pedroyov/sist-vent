@@ -73,6 +73,7 @@
         <div><div class="fw-semibold">Cobranzas</div><div class="small text-body-secondary">{% if inscripciones %}{{ inscripciones|join:", " }}{% else %}No está inscrito en ningún plan{% endif %}</div></div>
         {% if cuotas_debe %}<strong class="ms-auto text-danger text-nowrap">Debe {{ cuotas_debe|soles }}</strong>{% else %}<i class="bi bi-chevron-right ms-auto"></i>{% endif %}</div>
     </a>
+    {% for i in carnes %}<a href="{% url 'cobranzas:carne' i.pk %}" class="btn btn-outline-primary w-100 mb-3"><i class="bi bi-person-vcard me-1"></i>Carné{% if carnes|length > 1 %} · {{ i.plan.nombre }}{% endif %}</a>{% endfor %}
     {% endif %}
     {% if pendientes and con_plazo %}
     <div class="card mb-3 {% if vencido %}border-danger{% endif %}">

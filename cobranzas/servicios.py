@@ -706,6 +706,30 @@ def codigo_carne(insc):
     return f"SOCIO-{insc.pk}-{Signer(salt='carne').signature(str(insc.pk))[:8]}"
 
 
+def token_mi_carne(insc):
+    """Lo que va en el enlace «Mi carné» (público, sin usuario): <id>-<firma>. No se puede adivinar el de otro socio."""
+    from django.core.signing import Signer
+
+    return f"{insc.pk}-{Signer(salt='mi-carne').signature(str(insc.pk))[:12]}"
+
+
+def por_token_mi_carne(token):
+    import re
+
+    m = re.fullmatch(r"(\d+)-([\w-]{12})", str(token or ""))
+    if not m:
+        return None
+    insc = Inscripcion.objects.filter(pk=int(m.group(1))).select_related("cliente", "plan").first()
+    return insc if insc and token_mi_carne(insc) == token else None
+
+
+def entra_solo(e, hoy=None):
+    """Al escanear el carné en la puerta, ¿se registra el ingreso sin pulsar nada? Solo si está al día (no en tolerancia
+    ni vencido) y no entró ya hoy."""
+    hoy = hoy or timezone.localdate()
+    return e["puede"] and not e["hoy_entro"] and (e["hasta"] is None or e["hasta"] >= hoy)
+
+
 def por_codigo(texto):
     """La inscripción de un código de carné leído con la cámara o el lector (o None)."""
     import re

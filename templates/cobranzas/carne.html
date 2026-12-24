@@ -1,13 +1,31 @@
-{% extends "impresion/base.html" %}
-{% load sis %}
-{% block titulo %}Carné de {{ i.quien }}{% endblock %}
-{% block contenido %}
-<div class="c"><span class="grande">{{ NEGOCIO_NOMBRE }}</span><br><span class="b">CARNÉ DE SOCIO</span></div>
-<div class="linea"></div>
-<div class="c"><span class="grande">{{ i.quien }}</span><br>{{ i.plan.nombre }}<br>Desde {{ i.inicio|date:"d/m/Y" }}</div>
-<div class="c" style="margin-top: 6px">{{ qr }}</div>
-<div class="c"><small>{{ codigo }}</small></div>
-<div class="linea"></div>
-<div class="c">Muéstralo al entrar.</div>
-{% endblock %}
-{% block volver %}<a href="{% url 'cobranzas:cuenta' i.cliente_id %}">Volver</a>{% endblock %}
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carné de {{ i.quien }}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/adminlte/adminlte.min.css' %}">
+  {% include "cobranzas/partials/estilo_carne.html" %}
+  <style>
+    body { background: var(--bs-tertiary-bg); }
+    .hoja { max-width: 26rem; margin: 0 auto; padding: 1.5rem 1rem; }
+    @page { size: A4; margin: 15mm; }
+    @media print { body { background: #fff; } .no-print { display: none !important; } .hoja { padding: 0; margin: 0; max-width: none; } }
+  </style>
+</head>
+<body>
+<div class="hoja">
+  {% include "cobranzas/partials/tarjeta_carne.html" with n=NEGOCIO %}
+  <div class="no-print mt-3">
+    <div class="d-grid gap-2">
+      <button class="btn btn-primary btn-lg" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimir</button>
+      {% if wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-success btn-lg"><i class="bi bi-whatsapp me-1"></i>Enviar por WhatsApp</a>{% endif %}
+      <a href="{% url 'cobranzas:cuenta' i.cliente_id %}" class="btn btn-outline-secondary">Volver</a>
+    </div>
+    <p class="small text-body-secondary mt-3 mb-0">Se imprime en tamaño tarjeta (85.6 × 54 mm) en una hoja A4: recórtalo por la línea y plastifícalo.
+      Por WhatsApp le llega un enlace con su carné para mostrarlo en el celular.</p>
+  </div>
+</div>
+</body>
+</html>

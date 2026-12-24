@@ -1,0 +1,17 @@
+{# El carné del socio: tamaño tarjeta (85.6 × 54 mm al imprimir), con logo y color del negocio. Recibe n (el negocio) y los datos de cobranzas.views.datos_carne #}
+<div class="carne" style="--color: {{ n.color|default:'#0d6efd' }}">
+  <div class="carne-cab">
+    {% if n.tiene_logo %}<img src="{{ n.logo_url }}" alt="">{% endif %}
+    <span>{{ n.nombre_mostrar }}</span>
+  </div>
+  <div class="carne-cuerpo">
+    <div class="carne-datos">
+      <div class="carne-titulo">Socio</div>
+      <div class="carne-nombre">{{ i.quien }}</div>
+      <div class="carne-plan">{{ i.plan.nombre }}</div>
+      <div class="carne-desde">Desde {{ i.inicio|date:"d/m/Y" }}</div>
+    </div>
+    <div class="carne-qr">{{ qr }}</div>
+  </div>
+  <div class="carne-pie">{{ codigo }}</div>
+</div>

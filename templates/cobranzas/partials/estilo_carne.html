@@ -1,0 +1,19 @@
+<style>
+  .carne { width: 100%; max-width: 22rem; aspect-ratio: 85.6 / 54; background: #fff; color: #212529; border-radius: .9rem; overflow: hidden;
+           box-shadow: 0 .25rem 1rem rgba(0,0,0,.12); display: flex; flex-direction: column; border: 1px solid #dee2e6; margin: 0 auto; }
+  .carne-cab { background: var(--color); color: #fff; display: flex; align-items: center; gap: .5rem; padding: .45rem .8rem; font-weight: 600; font-size: .95rem; }
+  .carne-cab img { height: 1.6rem; max-width: 4rem; object-fit: contain; background: #fff; border-radius: .25rem; padding: 1px; }
+  .carne-cuerpo { flex: 1; display: flex; align-items: center; gap: .6rem; padding: .4rem .8rem; min-height: 0; }
+  .carne-datos { flex: 1; min-width: 0; }
+  .carne-titulo { font-size: .65rem; letter-spacing: .08em; text-transform: uppercase; color: var(--color); font-weight: 700; }
+  .carne-nombre { font-size: 1.05rem; font-weight: 700; line-height: 1.15; }
+  .carne-plan { font-size: .85rem; }
+  .carne-desde { font-size: .72rem; color: #6c757d; }
+  .carne-qr { flex: 0 0 38%; display: flex; justify-content: center; }
+  .carne-qr svg { width: 100%; height: auto; max-height: 100%; }
+  .carne-pie { font-size: .6rem; color: #6c757d; text-align: right; padding: 0 .8rem .3rem; font-family: monospace; }
+  @media print {
+    .carne { width: 85.6mm; max-width: none; height: 54mm; box-shadow: none; border: .3mm dashed #999; border-radius: 3mm;
+             -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>

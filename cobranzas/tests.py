@@ -391,7 +391,7 @@ class GimnasioTests(Base):
         self.client.post(reverse("cobranzas:ingreso_registrar", args=[insc.pk]), {"permitir": "1", "nota": "paga luego"})
         self.assertTrue(insc.asistencias.get().con_permiso)
         self.assertContains(self.client.get(reverse("cobranzas:carne", args=[insc.pk])), "<svg")
-        self.assertContains(self.client.get(reverse("cobranzas:cuenta", args=[self.ana.pk])), "Carné con QR")
+        self.assertContains(self.client.get(reverse("cobranzas:cuenta", args=[self.ana.pk])), reverse("cobranzas:carne", args=[insc.pk]))
         a = Ajustes.cargar()
         a.funciones_inactivas = ["ingreso"]
         a.save()

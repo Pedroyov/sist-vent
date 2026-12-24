@@ -1,0 +1,16 @@
+{% extends "publico/base.html" %}
+{% block title %}Mi carné{% endblock %}
+{% block content %}
+{% include "cobranzas/partials/estilo_carne.html" %}
+{% if i.estado == "BAJ" %}
+<div class="alert alert-secondary text-center">La membresía de {{ i.quien }} no está activa. Escríbenos para volver.</div>
+{% else %}
+{% include "cobranzas/partials/tarjeta_carne.html" with n=negocio %}
+<div class="text-center mt-3">
+  <span class="badge fs-6 text-bg-{{ e.color }}">{{ e.titulo }}</span>
+  {% if e.detalle %}<div class="small text-body-secondary mt-1">{{ e.detalle }}</div>{% endif %}
+</div>
+<p class="small text-body-secondary text-center mt-3 mb-0">Muestra este código al entrar. Para tenerlo a la mano, agrégalo a la pantalla de inicio de tu celular
+  (Chrome: menú ⋮ → <em>Agregar a la pantalla principal</em>; iPhone: Compartir → <em>Agregar a inicio</em>).</p>
+{% endif %}
+{% endblock %}

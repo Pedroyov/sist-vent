@@ -193,7 +193,11 @@ def _cobranzas(user, c):
     from cobranzas.models import Inscripcion
     from cobranzas.servicios import pendientes
 
-    return {"inscripciones": [str(i) for i in c.inscripciones.filter(estado=Inscripcion.Estado.ACTIVA).select_related("plan", "cliente")],
+    from core.models import Ajustes
+
+    activas = list(c.inscripciones.filter(estado=Inscripcion.Estado.ACTIVA).select_related("plan", "cliente"))
+    return {"inscripciones": [str(i) for i in activas],
+            "carnes": activas if Ajustes.cargar().usa_ingreso else [],  # con Control de ingreso: el carné a un toque
             "cuotas_debe": pendientes(c).aggregate(t=Sum("falta"))["t"] or 0}
 
 

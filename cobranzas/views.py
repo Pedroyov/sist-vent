@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 
 from clientes.models import Cliente
 from clientes.servicios import ClienteError, resolver_cliente
+from core.models import Ajustes
 from core.permisos import permiso_requerido, puede
 from core.utils import dias
 
@@ -21,7 +22,7 @@ from .models import CERO, Asistencia, Config, Congelamiento, Cuota, Inscripcion,
 from .servicios import (CobranzaError, adelantar, agrupar_por_cliente, al_dia, anular_pago, cambiar_precio, cobrar, codigo_carne,
                         congelar, dar_baja, descongelar, dias_congelados, enlace_whatsapp, estado_ingreso, exonerar, inscribir,
                         para_ingreso, pendientes, por_codigo, por_vencer, quitar_mora, reactivar, registrar_ingreso, resumen, usar_sesion,
-                        vencidas, ya_no_vienen, baja_por_ausencia)
+                        vencidas, ya_no_vienen, baja_por_ausencia, entra_solo)
 
 BC = ("Cobranzas", "cobranzas:inicio")
 
@@ -128,6 +129,8 @@ def cuenta(request, pk):
             i.puede_congelar = (cfg.congelar_dias and i.estado != Inscripcion.Estado.BAJA
                                 and not (i.plan.frecuencia == Plan.Frecuencia.UNICO and not i.plan.duracion_dias))
             i.congelo = dias_congelados(x, hoy.year)
+            if aj.usa_ingreso and i.estado != Inscripcion.Estado.BAJA:
+                i.carne = datos_carne(request, x, 120)
     return render(request, "cobranzas/cuenta.html", {
         "cfg": cfg, "usa_ingreso": aj.usa_ingreso,
         "c": c, "inscripciones": inscripciones, "pendientes": pend, "hoy": hoy,
@@ -495,6 +498,16 @@ def ingreso(request):
         insc = por_codigo(q)
         if insc:
             encontrados = list(para_ingreso(Inscripcion.objects.filter(pk=insc.pk)))
+            e = estado_ingreso(encontrados[0], hoy, cfg)
+            # carné escaneado y al día: entra sin pulsar nada (el código va firmado: no se puede inventar)
+            if entra_solo(e, hoy) and puede(request.user, "cobranzas.ingreso"):
+                try:
+                    registrar_ingreso(encontrados[0], request.user)
+                    request.session["entro"] = {"quien": insc.quien, "titulo": e["titulo"], "detalle": e["detalle"],
+                                                "color": e["color"]}
+                    return redirect("cobranzas:ingreso")
+                except CobranzaError:
+                    pass
         elif len(q) >= 2:
             qs = Inscripcion.objects.exclude(estado=Inscripcion.Estado.BAJA)
             for palabra in q.split():
@@ -505,9 +518,23 @@ def ingreso(request):
             i.e = estado_ingreso(i, hoy, cfg)
     hoy_qs = Asistencia.objects.filter(**dias("fecha", hoy, hoy))
     return render(request, "cobranzas/ingreso.html", {
+        "entro": request.session.pop("entro", None) if not q else None,
         "q": q, "encontrados": encontrados, "hoy": hoy, "n_hoy": hoy_qs.count(),
         "ultimos": hoy_qs.select_related("inscripcion__cliente", "inscripcion__plan", "usuario")[:15],
     })
+
+
+def mi_carne(request, token):
+    """«Mi carné»: la página pública (sin usuario) que el socio abre desde el enlace de WhatsApp y muestra en la puerta."""
+    from django.http import Http404
+
+    from .servicios import por_token_mi_carne
+
+    insc = por_token_mi_carne(token)
+    if insc is None or not _ingreso_activo():
+        raise Http404
+    insc = para_ingreso(Inscripcion.objects.filter(pk=insc.pk)).get()
+    return render(request, "cobranzas/mi_carne.html", {**datos_carne(request, insc, 200), "negocio": Ajustes.cargar()})
 
 
 @permiso_requerido("cobranzas.ingreso")
@@ -545,11 +572,23 @@ def sesion(request, pk):
 
 @permiso_requerido("cobranzas.ver")
 def carne(request, pk):
-    """El carné para imprimir o mostrar en el celular: nombre, plan y el QR para entrar."""
+    """El carné para imprimir (tamaño tarjeta, con logo y color del negocio) o mandar por WhatsApp."""
+    insc = get_object_or_404(para_ingreso(Inscripcion.objects.all()), pk=pk)
+    return render(request, "cobranzas/carne.html", datos_carne(request, insc))
+
+
+def datos_carne(request, insc, tam=150):
+    """Lo que muestra el carné (impreso, en la cuenta y en «Mi carné»): QR, estado de hoy, enlace y WhatsApp."""
+    from core.utils import enlace_whatsapp as wa
     from core.utils import qr_svg
 
-    insc = get_object_or_404(Inscripcion.objects.select_related("cliente", "plan"), pk=pk)
-    return render(request, "cobranzas/carne.html", {"i": insc, "qr": qr_svg(codigo_carne(insc), 170), "codigo": codigo_carne(insc)})
+    from .servicios import token_mi_carne
+
+    url = request.build_absolute_uri(reverse("mi_carne", args=[token_mi_carne(insc)]))
+    texto = (f"Hola {insc.quien.split()[0]}, este es tu carné de {Ajustes.cargar().nombre_mostrar}: {url} "
+             "Muéstralo al entrar. Puedes agregarlo a la pantalla de inicio de tu celular.")
+    return {"i": insc, "qr": qr_svg(codigo_carne(insc), tam), "codigo": codigo_carne(insc), "e": estado_ingreso(insc),
+            "url": url, "wa": wa(insc.cliente.telefono, texto) or wa(None, texto)}
 
 
 @permiso_requerido("cobranzas.inscribir")

@@ -5,6 +5,7 @@ from django.urls import include, path
 
 from core import views_seguridad as seg
 from citas import publico as citas_publico
+from cobranzas import views as cobranzas_views
 from core import publico
 from productos import carta as carta_views
 from reservas import publico as reservas_publico
@@ -34,7 +35,8 @@ urlpatterns = [
     path("compras/", include("compras.urls")),
     path("encargos/", include("encargos.urls")),
     path("impresion/", include("impresion.urls")),
-    path("carta/", carta_views.carta, name="carta"),  # carta digital: pública, sin usuario
+    path("carta/", carta_views.carta, name="carta"),
+    path("mi-carne/<str:token>/", cobranzas_views.mi_carne, name="mi_carne"),  # carné del socio: público, con enlace firmado  # carta digital: pública, sin usuario
     path("reservar/", publico.reservar, name="reservar"),  # reservar por internet: público, sin usuario
     path("reservar/cita/", citas_publico.pedir, name="pedir_cita"),
     path("reservar/mesa/", reservas_publico.pedir, name="pedir_mesa"),
