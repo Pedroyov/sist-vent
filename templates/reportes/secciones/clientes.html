@@ -7,8 +7,8 @@
 </div>
 <div class="card mb-3">
   <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-trophy me-1"></i> Mejores clientes</h3></div>
-  {% if cli.top %}<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th class="ps-3">Cliente</th><th class="text-end">Compró</th><th class="text-end">Veces</th><th class="text-end pe-3 d-none d-sm-table-cell">Última vez</th></tr></thead>
-    <tbody>{% for f in cli.top %}<tr><td class="ps-3">{% if P.ventas_ver %}<a href="{% url 'ventas:lista' %}?cliente={{ f.cliente.pk }}&desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}" class="text-body">{{ f.cliente.nombre }}</a>{% else %}{{ f.cliente.nombre }}{% endif %}{% if f.nuevo %} <span class="badge text-bg-success">nuevo</span>{% endif %}
+  {% if cli.top %}<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th class="ps-3">Cliente</th><th class="text-end">Pagó</th><th class="text-end">Veces</th><th class="text-end pe-3 d-none d-sm-table-cell">Última vez</th></tr></thead>
+    <tbody>{% for f in cli.top %}<tr><td class="ps-3">{% if P.mod_cobranzas and P.clientes_ver or not P.ventas_ver and P.clientes_ver %}<a href="{% url 'clientes:detalle' f.cliente.pk %}" class="text-body">{{ f.cliente.nombre }}</a>{% elif P.ventas_ver %}<a href="{% url 'ventas:lista' %}?cliente={{ f.cliente.pk }}&desde={{ desde|date:'Y-m-d' }}&hasta={{ hasta|date:'Y-m-d' }}" class="text-body">{{ f.cliente.nombre }}</a>{% else %}{{ f.cliente.nombre }}{% endif %}{% if f.nuevo %} <span class="badge text-bg-success">nuevo</span>{% endif %}
       <div class="hbarra mt-1" style="max-width: 260px"><div style="width: {{ f.pct|stringformat:'.1f' }}%"></div></div></td>
       <td class="text-end fw-semibold text-nowrap">{{ f.total|soles }}</td><td class="text-end">{{ f.n }}</td><td class="text-end pe-3 small d-none d-sm-table-cell">{{ f.ultima|date:"d/m/Y" }}</td></tr>{% endfor %}</tbody></table></div>
   {% if cli.n > cli.top|length %}<div class="card-footer small text-body-secondary">Y {{ cli.n|add:"-20" }} más: el Excel los trae a todos.</div>{% endif %}

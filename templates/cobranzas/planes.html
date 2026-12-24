@@ -17,6 +17,7 @@
       <div style="min-width: 0">
         <div class="fw-semibold">{{ p.nombre }}{% if not p.activo %} <span class="badge text-bg-secondary">Desactivado</span>{% endif %}</div>
         <div class="small text-body-secondary">{{ p.resumen }}{% if p.matricula %} · matrícula {{ p.matricula|soles }}{% endif %}{% if p.descripcion %} · {{ p.descripcion }}{% endif %}</div>
+        {% if p.promo_pct %}<span class="badge {% if p.promo_vigente %}text-bg-success{% else %}text-bg-light border{% endif %}"><i class="bi bi-tag me-1"></i>{{ p.promo_texto }}{% if not p.promo_vigente %} (no vigente){% endif %}</span>{% endif %}
       </div>
       <span class="ms-auto badge text-bg-light border">{{ p.activos }} inscrito{{ p.activos|pluralize }}</span>
     </a>

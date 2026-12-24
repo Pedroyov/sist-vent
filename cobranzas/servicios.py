@@ -88,6 +88,14 @@ def total_cuotas(plan):
     return plan.num_cuotas or None
 
 
+def monto_cuota(insc, k, precio=None):
+    """Lo que vale la cuota k: su precio, con el descuento de la promoción si es de sus primeras cuotas."""
+    precio = insc.precio if precio is None else precio
+    if insc.promo_pct and 1 <= k <= insc.promo_meses:
+        return (precio * (100 - insc.promo_pct) / 100).quantize(Decimal("0.01"))
+    return precio
+
+
 def generar(insc, hoy=None, extra=0, desde=None):
     """Crea las cuotas que faltan: todas si el plan tiene un número fijo; si no tiene fin, las que ya vencieron o
     vencen pronto (según los días de aviso) y `extra` más para pagar por adelantado. Con `desde`, la primera cuota nueva
@@ -110,7 +118,8 @@ def generar(insc, hoy=None, extra=0, desde=None):
             break
         if tope is None and k > 1 and vence > hasta:
             extra -= 1
-        nuevas.append(Cuota(inscripcion=insc, numero=k, concepto=concepto_cuota(insc, k, vence), vence=vence, monto=insc.precio))
+        nuevas.append(Cuota(inscripcion=insc, numero=k, concepto=concepto_cuota(insc, k, vence), vence=vence, monto=monto_cuota(insc, k),
+                            nota=f"Promoción {insc.promo_pct}%" if monto_cuota(insc, k) != insc.precio else ""))
         k += 1
         if len(nuevas) > 400:  # por si acaso (una inscripción semanal muy antigua)
             break
@@ -157,9 +166,13 @@ def inscribir(cliente, plan, usuario, inicio=None, precio=None, dia_pago=None, a
     repetida = Inscripcion.objects.filter(cliente=cliente, plan=plan, alumno=alumno, estado=Inscripcion.Estado.ACTIVA).first()
     if repetida:
         raise CobranzaError(f"{repetida.quien} ya está inscrito en {plan.nombre}.")
+    # promoción para nuevos: solo si nunca estuvo inscrito en este plan (los que vuelven no) y es pago recurrente o en cuotas
+    nuevo = not Inscripcion.objects.filter(cliente=cliente, plan=plan, alumno=alumno).exists()
+    promo = plan.promo_vigente() and nuevo
     with transaction.atomic():
         insc = Inscripcion.objects.create(cliente=cliente, plan=plan, precio=precio, inicio=inicio,
-                                          dia_pago=dia_pago or inicio.day, alumno=alumno, nota=str(nota or "")[:200], usuario=usuario)
+                                          dia_pago=dia_pago or inicio.day, alumno=alumno, nota=str(nota or "")[:200], usuario=usuario,
+                                          promo_pct=plan.promo_pct if promo else 0, promo_meses=plan.promo_meses if promo else 0)
         if precio != plan.precio:
             from core.bitacora import anotar
 
@@ -182,8 +195,11 @@ def cambiar_precio(insc, precio, usuario=None, anotar_cambio=True):
                    objeto=insc, usuario=usuario, antes={"precio": insc.precio}, despues={"precio": precio})
         insc.precio = precio
         insc.save(update_fields=["precio"])
-        n = (insc.cuotas.filter(numero__gt=0, pagado=0, anulada=False, vence__gte=timezone.localdate())
-             .update(monto=precio))
+        n = 0
+        for q in insc.cuotas.filter(numero__gt=0, pagado=0, anulada=False, vence__gte=timezone.localdate()):
+            q.monto = monto_cuota(insc, q.numero)  # las de la promoción siguen con su descuento
+            q.save(update_fields=["monto"])
+            n += 1
     return n
 
 
@@ -704,6 +720,20 @@ def codigo_carne(insc):
     from django.core.signing import Signer
 
     return f"SOCIO-{insc.pk}-{Signer(salt='carne').signature(str(insc.pk))[:8]}"
+
+
+def texto_recibo(pago, nombre_negocio):
+    """El recibo como mensaje de WhatsApp: qué cuotas pagó, cuánto, cómo y el enlace de su boleta o factura si hay."""
+    lineas = [f"*{nombre_negocio}*", f"Recibo {pago.numero} · {timezone.localtime(pago.fecha):%d/%m/%Y %H:%M}", ""]
+    for d in pago.detalles.all():
+        i = d.cuota.inscripcion
+        lineas.append(f"{d.cuota.concepto} · {i.plan.nombre}" + (f" ({i.alumno})" if i.alumno else "") + f": S/ {d.monto:.2f}")
+    lineas += ["", f"*Pagó: S/ {pago.monto:.2f}* ({pago.get_metodo_display()})"]
+    cp = next((c for c in pago.comprobantes.all() if not c.es_nota and c.enlace_pdf), None)
+    if cp:
+        lineas += ["", f"Tu {cp.get_tipo_display().lower()} {cp.numero_str}: {cp.enlace_pdf}"]
+    lineas += ["", "¡Gracias!"]
+    return "\n".join(lineas)
 
 
 def token_mi_carne(insc):

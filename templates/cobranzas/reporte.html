@@ -13,7 +13,7 @@
   <div class="col-6 col-lg-3"><div class="small-box text-bg-success mb-0 h-100"><div class="inner"><h3>{{ total|soles }}</h3><p class="mb-0">Cobrado ({{ n_pagos }} recibo{{ n_pagos|pluralize }})</p></div><i class="small-box-icon bi bi-cash-coin"></i></div></div>
   <div class="col-6 col-lg-3"><div class="small-box text-bg-light border mb-0 h-100"><div class="inner"><h3>{% if porcentaje is not None %}{{ porcentaje }} %{% else %}—{% endif %}</h3>
     <p class="mb-0">De lo que vencía este mes ({{ emitido|soles }}) ya se pagó {{ cobrado_emitido|soles }}</p></div><i class="small-box-icon bi bi-pie-chart"></i></div></div>
-  <div class="col-6 col-lg-3"><div class="small-box text-bg-light border mb-0 h-100"><div class="inner"><h3>{{ nuevos }}</h3><p class="mb-0">Inscripcion{{ nuevos|pluralize:"es" }} nueva{{ nuevos|pluralize }}</p></div><i class="small-box-icon bi bi-person-plus"></i></div></div>
+  <div class="col-6 col-lg-3"><div class="small-box text-bg-light border mb-0 h-100"><div class="inner"><h3>{{ nuevos }}</h3><p class="mb-0">Inscripcion{{ nuevos|pluralize:"es" }} nueva{{ nuevos|pluralize }}</p>{% if promo_n %}<p class="small mb-0">Promoción: {{ promo_n }} socio{{ promo_n|pluralize }}, {{ promo_monto|soles }} menos este mes</p>{% endif %}</div><i class="small-box-icon bi bi-person-plus"></i></div></div>
   <div class="col-6 col-lg-3"><div class="small-box text-bg-light border mb-0 h-100"><div class="inner"><h3>{{ bajas }}</h3><p class="mb-0">Baja{{ bajas|pluralize }}</p></div><i class="small-box-icon bi bi-person-x"></i></div></div>
 </div>
 <div class="row g-3">

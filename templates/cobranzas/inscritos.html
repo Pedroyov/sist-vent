@@ -12,26 +12,30 @@
 <div class="card mb-4">
   <div class="card-header">
     <form class="row g-2" method="get">
-      <div class="col-md-6"><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
+      <div class="col-md-4"><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
         <input type="search" name="q" value="{{ f.q }}" class="form-control" placeholder="Nombre, alumno, DNI o celular"></div></div>
+      <div class="col-6 col-md-3"><select name="orden" class="form-select" onchange="this.form.submit()" aria-label="Ordenar">
+        {% for k, v in ordenes %}<option value="{{ k }}" {% if f.orden == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
       <div class="col-6 col-md-3"><select name="plan" class="form-select" onchange="this.form.submit()" aria-label="Plan">
         <option value="">Todos los planes</option>{% for p in planes %}<option value="{{ p.pk }}" {% if f.plan == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.nombre }}</option>{% endfor %}</select></div>
-      <div class="col-6 col-md-3"><select name="estado" class="form-select" onchange="this.form.submit()" aria-label="Estado">
+      <div class="col-6 col-md-2"><select name="estado" class="form-select" onchange="this.form.submit()" aria-label="Estado">
         {% for k, v in estados %}<option value="{{ k }}" {% if f.estado == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
     </form>
   </div>
   {% if pagina.object_list %}
   <div class="table-responsive">
     <table class="table table-hover align-middle mb-0">
-      <thead><tr><th class="ps-3">Inscrito</th><th class="d-none d-md-table-cell">Plan</th><th class="d-none d-sm-table-cell">Celular</th><th class="text-end pe-3">Debe</th></tr></thead>
+      <thead><tr><th class="ps-3">Inscrito</th><th class="d-none d-md-table-cell">Plan</th><th class="d-none d-sm-table-cell">Socio hace</th><th class="text-end d-none d-sm-table-cell">Pagó</th><th class="text-end pe-3">Debe</th></tr></thead>
       <tbody>
         {% for i in pagina.object_list %}
         <tr onclick="location.href='{% url 'cobranzas:cuenta' i.cliente_id %}'" style="cursor: pointer">
           <td class="ps-3"><a href="{% url 'cobranzas:cuenta' i.cliente_id %}" class="fw-semibold text-body text-decoration-none">{{ i.quien }}</a>
             {% if i.alumno %}<div class="small text-body-secondary">paga {{ i.cliente.nombre }}</div>{% endif %}
-            <div class="small text-body-secondary d-md-none">{{ i.plan.nombre }}</div></td>
+            <div class="small text-body-secondary d-md-none">{{ i.plan.nombre }}</div>
+            <div class="small text-body-secondary d-sm-none">{{ i.antiguedad }} · {{ i.meses_pagados }} cuota{{ i.meses_pagados|pluralize }} · {{ i.total_pagado|soles }}</div></td>
           <td class="d-none d-md-table-cell small">{{ i.plan.nombre }}<div class="text-body-secondary">{{ i.precio|soles }} · desde {{ i.inicio|date:"d/m/Y" }}</div></td>
-          <td class="d-none d-sm-table-cell small">{{ i.cliente.telefono|default:"—" }}</td>
+          <td class="d-none d-sm-table-cell small">{{ i.antiguedad }}</td>
+          <td class="text-end d-none d-sm-table-cell small text-nowrap">{{ i.total_pagado|soles }}<div class="text-body-secondary">{{ i.meses_pagados }} cuota{{ i.meses_pagados|pluralize }}</div></td>
           <td class="text-end pe-3 text-nowrap">{% if i.vencido %}<strong class="text-danger">{{ i.debe|soles }}</strong><div class="small text-danger">vencido {{ i.vencido|soles }}</div>
             {% elif i.debe %}{{ i.debe|soles }}{% else %}<span class="badge text-bg-success">Al día</span>{% endif %}</td>
         </tr>

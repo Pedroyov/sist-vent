@@ -81,7 +81,17 @@ class ClientesYAntiguedadTests(TestCase):
         self.client.force_login(self.jefe)
         r = self.client.get(reverse("reportes:seccion", args=["clientes"]), {"p": "hoy"})
         self.assertContains(r, "Mejores clientes")
-        self.assertContains(r, f"?cliente={self.beto.pk}&desde=")
+        from core.models import Ajustes
+
+        a = Ajustes.cargar()
+        a.modulos_inactivos = [m for m in a.modulos_inactivos if m != "cobranzas"]
+        a.save()
+        r = self.client.get(reverse("reportes:seccion", args=["clientes"]), {"p": "hoy"})
+        self.assertContains(r, reverse("clientes:detalle", args=[self.beto.pk]))  # con mensualidades: su ficha (ventas y cuotas)
+        a.modulos_inactivos = [*a.modulos_inactivos, "cobranzas"]
+        a.save()
+        r = self.client.get(reverse("reportes:seccion", args=["clientes"]), {"p": "hoy"})
+        self.assertContains(r, f"?cliente={self.beto.pk}&desde=")  # una tienda: sus ventas del periodo, como siempre
         r = self.client.get(reverse("ventas:lista"), {"cliente": self.beto.pk})
         self.assertContains(r, "Solo las ventas de Beto Nuevo")
 

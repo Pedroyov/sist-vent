@@ -1,6 +1,7 @@
 /* Escanear un código de barras con la cámara (respaldo del lector USB o bluetooth).
    Cualquier <input data-escaner> recibe al lado un botón con una cámara. Al leer un código, lo escribe en el campo y
-   simula un Enter (como hace un lector), así Vender lo agrega al carrito y el formulario de producto lo deja escrito.
+   simula un Enter (como hace un lector), así Vender lo agrega al carrito; en un buscador (Ingreso de socios, toma de
+   inventario, pedidos por cobrar) se busca solo; el formulario de producto lo deja escrito.
    Usa el lector del navegador (BarcodeDetector, Chrome en Android) y, si no hay (iPhone, algunos PC), la librería ZXing
    guardada en el sistema (static/vendor/zxing), que solo se descarga la primera vez que se toca la cámara.
    La cámara solo funciona con https (o en la misma PC con localhost): si no, el botón no aparece. */
@@ -20,7 +21,7 @@
       '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>' +
       '<div class="modal-body p-0 bg-black position-relative"><video playsinline muted class="w-100 d-block" style="max-height: 70vh; object-fit: cover"></video>' +
       '<div class="position-absolute top-50 start-0 end-0 border-top border-2 border-danger opacity-75"></div></div>' +
-      '<div class="modal-footer py-2 justify-content-center small text-body-secondary" id="escaner-aviso">Apunta al código de barras del producto.</div>' +
+      '<div class="modal-footer py-2 justify-content-center small text-body-secondary" id="escaner-aviso"></div>' +
       "</div></div></div>";
     document.body.appendChild(div.firstChild);
     modal = document.getElementById("m-escaner");
@@ -50,8 +51,11 @@
     bootstrap.Modal.getOrCreateInstance(modal).hide();
     input.value = codigo;
     input.dispatchEvent(new Event("input", {bubbles: true}));
-    input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}));
-    input.focus();
+    var atendido = !input.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter", bubbles: true, cancelable: true}));
+    // en un buscador (data-escaner="buscar") se busca solo, como con el Enter de un lector; un formulario lo deja escrito
+    if (input.dataset.escaner === "buscar" && !atendido && input.form) { input.form.requestSubmit ? input.form.requestSubmit() : input.form.submit(); return; }
+    // en el celular no se enfoca: abriría el teclado sin que nadie vaya a escribir
+    if (!window.matchMedia("(pointer: coarse)").matches) input.focus();
   }
 
   function conNativo(input) {
@@ -78,7 +82,7 @@
 
   function abrir(input) {
     crearModal();
-    aviso.textContent = "Apunta al código de barras del producto.";
+    aviso.textContent = input.dataset.escanerAviso || "Apunta al código de barras del producto.";
     bootstrap.Modal.getOrCreateInstance(modal).show();
     navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false}).then(function (stream) {
       video.srcObject = stream;
@@ -114,8 +118,14 @@
     grupo.appendChild(b);
   }
 
-  function buscar() { document.querySelectorAll("input[data-escaner]").forEach(poner); }
+  function buscar() {
+    document.querySelectorAll("input[data-escaner]").forEach(poner);
+    // en el celular, el autofocus de un buscador abre el teclado al cargar (también tras escanear): mejor sin foco
+    if (window.matchMedia("(pointer: coarse)").matches && document.activeElement && document.activeElement.matches("input[data-escaner]")) {
+      document.activeElement.blur();
+    }
+  }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", buscar); else buscar();
   document.addEventListener("htmx:afterSwap", buscar);
-  window.Escaner = {abrir: abrir};
+  window.Escaner = {abrir: abrir, leido: function (input, codigo) { crearModal(); leido(input, codigo); }};  // leido: para probar sin cámara
 })();

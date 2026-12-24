@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, F, Q, Sum
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -131,11 +131,20 @@ def cuenta(request, pk):
             i.congelo = dias_congelados(x, hoy.year)
             if aj.usa_ingreso and i.estado != Inscripcion.Estado.BAJA:
                 i.carne = datos_carne(request, x, 120)
+    from core.utils import enlace_whatsapp as wa
+
+    from .servicios import texto_recibo
+
+    pagos = list(c.pagos_cobranza.select_related("usuario").prefetch_related("detalles__cuota__inscripcion__plan", "comprobantes")[:30])
+    for p in pagos:  # cada recibo se puede mandar por WhatsApp (al celular del cliente, o elegir a quién)
+        t = texto_recibo(p, aj.nombre_mostrar)
+        p.wa = wa(c.telefono, t) or wa(None, t)
     return render(request, "cobranzas/cuenta.html", {
         "cfg": cfg, "usa_ingreso": aj.usa_ingreso,
         "c": c, "inscripciones": inscripciones, "pendientes": pend, "hoy": hoy,
         "total": sum((q.falta for q in pend), CERO), "vencido": sum((q.falta for q in pend if q.vence < hoy), CERO),
-        "pagos": c.pagos_cobranza.select_related("usuario").prefetch_related("detalles__cuota", "comprobantes")[:30],
+        "pagos": pagos, "recien": request.GET.get("recibo", ""),
+        "recien_pago": next((p for p in pagos if str(p.pk) == request.GET.get("recibo") and not p.anulado), None),
         "metodos": [(k, v) for k, v in MetodoPago.choices if k in aceptados and k not in NO_ES_DINERO],
         "wa": enlace_whatsapp(c, wa_cuotas, hoy) if wa_cuotas else "",
         "planes_activos": Plan.objects.filter(activo=True).exists(),
@@ -218,23 +227,52 @@ def inscritos(request):
     for fila in (Cuota.objects.filter(inscripcion__in=qs, anulada=False).annotate(falta=PENDIENTE).filter(falta__gt=0)
                  .values("inscripcion_id").annotate(t=Sum("falta"), v=Sum("falta", filter=Q(vence__lt=hoy)))):
         deuda[fila["inscripcion_id"]] = fila
-    qs = qs.order_by("cliente__nombre", "alumno")
+    # antigüedad, cuotas pagadas y lo pagado en cuotas (subconsultas: sin duplicar filas)
+    from django.db.models import DecimalField, IntegerField, OuterRef, Subquery
+    from django.db.models.functions import Coalesce
+
+    pagadas = (Cuota.objects.filter(inscripcion=OuterRef("pk"), numero__gt=0, anulada=False, monto__gt=0, pagado__gte=F("monto"))
+               .values("inscripcion").annotate(n=Count("id")).values("n"))
+    pagado = (PagoCuota.objects.filter(cuota__inscripcion=OuterRef("pk"), pago__anulado=False)
+              .values("cuota__inscripcion").annotate(t=Sum("monto")).values("t"))
+    qs = qs.annotate(meses_pagados=Coalesce(Subquery(pagadas, output_field=IntegerField()), 0),
+                     total_pagado=Coalesce(Subquery(pagado, output_field=DecimalField(max_digits=12, decimal_places=2)), CERO))
+    orden = request.GET.get("orden", "")
+    qs = qs.order_by(*{"antiguos": ("inicio", "cliente__nombre"), "meses": ("-meses_pagados", "inicio"),
+                       "pagado": ("-total_pagado", "inicio")}.get(orden, ("cliente__nombre", "alumno")))
     if request.GET.get("excel"):
-        return _excel("Inscritos", ["Cliente", "Documento", "Celular", "Alumno o socio", "Plan", "Precio", "Empezó", "Estado", "Debe", "Vencido"],
+        return _excel("Inscritos", ["Cliente", "Documento", "Celular", "Alumno o socio", "Plan", "Precio", "Empezó", "Antigüedad",
+                                    "Cuotas pagadas", "Pagado en cuotas", "Estado", "Debe", "Vencido"],
                       [[i.cliente.nombre, i.cliente.numero_documento, i.cliente.telefono, i.alumno, i.plan.nombre, float(i.precio),
-                        i.inicio, i.get_estado_display(), float(deuda.get(i.pk, {}).get("t") or 0), float(deuda.get(i.pk, {}).get("v") or 0)]
+                        i.inicio, antiguedad(i.inicio, hoy), i.meses_pagados, float(i.total_pagado), i.get_estado_display(),
+                        float(deuda.get(i.pk, {}).get("t") or 0), float(deuda.get(i.pk, {}).get("v") or 0)]
                        for i in qs[:20000]])
     pagina = Paginator(qs, 40).get_page(request.GET.get("page"))
     for i in pagina.object_list:
         d = deuda.get(i.pk, {})
         i.debe, i.vencido = d.get("t") or CERO, d.get("v") or CERO
+        i.antiguedad = antiguedad(i.inicio, hoy)
     query = request.GET.copy()
     query.pop("page", None)
     return render(request, "cobranzas/inscritos.html", {
-        "pagina": pagina, "query": query, "f": {"q": q, "plan": plan, "estado": estado},
+        "pagina": pagina, "query": query, "f": {"q": q, "plan": plan, "estado": estado, "orden": orden},
+        "ordenes": [("", "Por nombre"), ("antiguos", "Más antiguos"), ("meses", "Más cuotas pagadas"), ("pagado", "Más pagado")],
         "planes": Plan.objects.all(),
         "estados": [("ACT", "Activos"), ("TER", "Terminados"), ("BAJ", "De baja"), ("todos", "Todos")],
     })
+
+
+def antiguedad(inicio, hoy):
+    """«1 año y 4 meses», «5 meses», «3 semanas»: desde cuándo es socio."""
+    if inicio > hoy:
+        return "Aún no empieza"
+    meses = (hoy.year - inicio.year) * 12 + hoy.month - inicio.month - (1 if hoy.day < inicio.day else 0)
+    if meses < 1:
+        dias_ = (hoy - inicio).days
+        return "Desde hoy" if dias_ == 0 else (f"{dias_} día{'s' if dias_ != 1 else ''}" if dias_ < 14 else f"{dias_ // 7} semanas")
+    a, m = divmod(meses, 12)
+    partes = ([f"{a} año{'s' if a != 1 else ''}"] if a else []) + ([f"{m} mes{'es' if m != 1 else ''}"] if m else [])
+    return " y ".join(partes)
 
 
 @permiso_requerido("cobranzas.inscribir")
@@ -262,7 +300,14 @@ def nueva_inscripcion(request):
                 cli.save(update_fields=["telefono"])
             insc = inscribir(cli, d["plan"], request.user, d["inicio"], d["precio"], d["dia_pago"], d["alumno"], d["nota"],
                              d["cobrar_matricula"])
-            messages.success(request, f"{insc.quien} inscrito en {insc.plan.nombre}." + (" Ya puedes cobrarle." if puede(request.user, "cobranzas.cobrar") else ""))
+            promo = ""
+            if insc.promo_pct:
+                q = insc.cuotas.filter(numero=1).first()
+                promo = (f" Con la promoción: {'gratis' if insc.promo_pct == 100 else f'{insc.promo_pct}% menos'} "
+                         + ("la primera cuota" if insc.promo_meses == 1 else f"las primeras {insc.promo_meses} cuotas")
+                         + (f" (S/ {q.monto:.2f})" if q and insc.promo_pct < 100 else "") + ".")
+            messages.success(request, f"{insc.quien} inscrito en {insc.plan.nombre}." + promo
+                             + (" Ya puedes cobrarle." if puede(request.user, "cobranzas.cobrar") and insc.cuotas.filter(monto__gt=0).exists() else ""))
             return redirect("cobranzas:cuenta", pk=cli.pk)
         except (ClienteError, CobranzaError) as e:
             f.add_error(None, str(e))
@@ -464,7 +509,9 @@ def reporte(request):
                         ", ".join(f"{d.cuota.concepto} ({d.cuota.inscripcion.quien})" for d in p.detalles.all()),
                         p.get_metodo_display(), float(p.monto), p.usuario.get_full_name() or p.usuario.username]
                        for p in pagos.prefetch_related("detalles__cuota__inscripcion__cliente")])
+    promo = [q for q in cuotas_mes.filter(nota__startswith="Promoción").select_related("inscripcion")]
     return render(request, "cobranzas/reporte.html", {
+        "promo_n": len({q.inscripcion_id for q in promo}), "promo_monto": sum((q.inscripcion.precio - q.monto for q in promo), CERO),
         "desde": desde, "mes": f"{desde:%Y-%m}", "pagos": pagos[:300], "n_pagos": pagos.count(),
         "total": pagos.aggregate(t=Sum("monto"))["t"] or CERO, "por_metodo": por_metodo, "por_plan": por_plan, "por_usuario": por_usuario,
         "emitido": total_mes, "cobrado_emitido": emitido["p"] or CERO,

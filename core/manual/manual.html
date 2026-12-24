@@ -528,6 +528,16 @@ panadería)</td>
 <td>Carlos Rojas</td>
 <td>Repartidor (restaurante y tienda)</td>
 </tr>
+<tr>
+<td>recepcion</td>
+<td>Fiorella Campos</td>
+<td>Recepción (solo en gimnasio)</td>
+</tr>
+<tr>
+<td>instructor</td>
+<td>Kevin Rojas</td>
+<td>Instructor (solo en gimnasio)</td>
+</tr>
 </tbody>
 </table></div>
 <p>Cada demo trae solo los usuarios que ese negocio usa: por ejemplo, la
@@ -538,14 +548,15 @@ personal</strong>; la gerente es la dueña y no figura ahí.</p>
 unos 100 socios: planes mensual, estudiante, trimestral, anual y paquete
 de clases; morosos, ingresos del día y de las últimas semanas, clases
 grupales con sus instructores y venta de suplementos. Trae dos roles
-propios de gimnasio: <strong>cajero</strong> (Luis Ramos) entra con el
-rol <strong>Recepción</strong> (puerta, inscripciones, cuotas y
-mostrador; no fía) e <strong>instructor</strong> (Kevin Rojas) con el
-rol <strong>Instructor</strong> (clases e ingreso; no cobra). También
-trae 3 socios que ya no vienen (15.7), compras a sus proveedores
-(suplementos a crédito, bebidas y accesorios), los gastos del mes
-(alquiler, luz, agua, internet, contador, publicidad, limpieza) y sus
-máquinas en Bienes del negocio con su mantenimiento.</p>
+propios de gimnasio, cada uno con su usuario: <strong>recepcion</strong>
+(Fiorella Campos) con el rol <strong>Recepción</strong> (puerta,
+inscripciones, cuotas y mostrador; no fía) e <strong>instructor</strong>
+(Kevin Rojas) con el rol <strong>Instructor</strong> (clases e ingreso;
+no cobra). El <strong>cajero</strong> (Luis Ramos) sigue con el rol
+Cajero. También trae 3 socios que ya no vienen (15.7), compras a sus
+proveedores (suplementos a crédito, bebidas y accesorios), los gastos
+del mes (alquiler, luz, agua, internet, contador, publicidad, limpieza)
+y sus máquinas en Bienes del negocio con su mantenimiento.</p>
 <p>La demo de <strong>restaurante</strong> trae además jugos y batidos y
 una heladería (helados por bolas con sabores y toppings, copas,
 milkshakes, raspadilla). La de <strong>peluquería</strong> trae también
@@ -5182,8 +5193,9 @@ habían comprado antes) y cuántas ventas se hicieron <strong>sin
 cliente</strong>, con el monto de cada grupo. Debajo, los
 <strong>mejores clientes</strong>: lo que compró cada uno (ventas y
 cuotas pagadas), cuántas veces y la última vez. Al tocar un nombre se
-abren sus ventas del periodo. El Excel trae a todos en la hoja «Clientes
-del periodo».</p>
+abren sus ventas del periodo; si el negocio usa Mensualidades, se abre
+su ficha de cliente, que muestra sus compras y sus mensualidades. El
+Excel trae a todos en la hoja «Clientes del periodo».</p>
 <figure>
 <img src="/static/manual/capturas/222_reportes_clientes.jpg" width="760" height="852" loading="lazy"
 alt="Clientes y deudas: nuevos, los que volvieron, mejores clientes y antigüedad de lo que te deben." />
@@ -5245,7 +5257,7 @@ que los forman, en <strong>Ventas</strong> con el filtro ya puesto:</p>
 </tr>
 <tr>
 <td>Un cliente en <strong>Mejores clientes</strong></td>
-<td>Sus ventas del periodo</td>
+<td>Sus ventas del periodo (con Mensualidades, su ficha)</td>
 </tr>
 <tr>
 <td>Una persona en <strong>Personal</strong></td>
@@ -5359,8 +5371,25 @@ de ese servicio usa una sesión</td>
 <td>Descripción</td>
 <td>Horario, sede o lo que incluye</td>
 </tr>
+<tr>
+<td>Descuento para nuevos (%), en sus primeras cuotas, desde y
+hasta</td>
+<td>Promoción para quien se inscribe <strong>por primera vez</strong> en
+ese plan entre esas fechas: 50 = mitad, 100 = gratis; 1 = solo la
+primera cuota, 3 = las tres primeras. Vacío en las fechas = sin límite.
+0 % = sin promoción</td>
+</tr>
 </tbody>
 </table></div>
+<p><strong>Promociones para nuevos («primer mes gratis», «enero: primer
+mes 50 %»):</strong> se configuran en el plan y se aplican solas al
+inscribir dentro de las fechas: la primera cuota sale con el descuento
+(gratis = S/ 0, y el socio puede entrar sin pagar ese mes) y desde la
+siguiente paga el precio normal. Al inscribir se ve el aviso verde de la
+promoción. No se aplica a quien ya estuvo inscrito en ese plan (aunque
+vuelva tras una baja) y si el dueño cambia la promoción después, los ya
+inscritos conservan la suya. En el <strong>Reporte</strong> del mes sale
+cuántos socios entraron con promoción y cuánto se dejó de cobrar.</p>
 <p>Si cambias el precio de un plan, los que ya están inscritos conservan
 el suyo, salvo que marques <strong>Cobrar el precio nuevo a los
 inscritos</strong> (15.12). Un plan desactivado ya no admite
@@ -5439,6 +5468,14 @@ alt="Cobrar una mensualidad con boleta: el DNI y el nombre del socio ya vienen."
 <figcaption aria-hidden="true">Cobrar una mensualidad con boleta: el DNI
 y el nombre del socio ya vienen.</figcaption>
 </figure>
+<p><strong>Mandar el recibo por WhatsApp:</strong> después de cobrar
+sale arriba «Recibo R-… por S/ …» con el botón <strong>Enviar por
+WhatsApp</strong>: abre el chat del socio con el recibo escrito (qué
+cuotas pagó, cuánto y cómo) y, si se emitió boleta o factura, el enlace
+a su PDF. Cualquier recibo anterior se manda igual desde
+<strong>Pagos</strong> (botón verde junto a la impresora). Si el socio
+no tiene celular registrado, WhatsApp te deja elegir a quién
+mandarlo.</p>
 </section>
 <section id="s-15-5" class="level2">
 <h2>15.5 En la cuenta de cada persona</h2>
@@ -5493,9 +5530,16 @@ plan</strong> y abrir la <strong>Ficha del cliente</strong>.</p>
 <section id="s-15-6" class="level2">
 <h2>15.6 Inscritos</h2>
 <p><strong>Cobranzas → Inscritos</strong> (o “Alumnos y socios”) lista a
-todos con su plan, celular y lo que deben; los vencidos en rojo y “Al
-día” en verde. Se busca por nombre, alumno, DNI o celular, se filtra por
-plan y estado (activos, terminados, de baja) y se exporta a Excel.</p>
+todos con su plan, <strong>desde hace cuánto son socios</strong> («1 año
+y 2 meses»), <strong>cuánto han pagado</strong> en cuotas y cuántas
+cuotas, y lo que deben; los vencidos en rojo y “Al día” en verde. Se
+busca por nombre, alumno, DNI o celular, se filtra por plan y estado
+(activos, terminados, de baja) y se exporta a Excel.</p>
+<p><strong>Ordenar:</strong> por nombre, <strong>Más antiguos</strong>,
+<strong>Más cuotas pagadas</strong> o <strong>Más pagado</strong> (solo
+mensualidades, sin los productos). Sirve para reconocer a los socios
+fieles con un descuento o un regalo. «Mejores clientes» de Reportes
+(14.8), en cambio, suma compras y cuotas de un periodo.</p>
 <figure>
 <img src="/static/manual/capturas/51_inscritos.jpg" width="760" height="619" loading="lazy"
 alt="Lista de inscritos con lo que debe cada uno." />
@@ -5616,9 +5660,11 @@ noviembre (vence el 17), puede entrar hasta el 16 de diciembre. La mora
 no le impide entrar y una cuota exonerada (beca) cuenta como pagada. Un
 pase o paquete sirve los días de su vigencia.</p>
 <ol type="1">
-<li>Escribe su <strong>DNI, nombre o celular</strong>, o lee el
-<strong>QR de su carné</strong> con un lector de códigos (USB o
-bluetooth) o con la <strong>cámara</strong>.</li>
+<li>Escribe su <strong>DNI, nombre o celular</strong> y pulsa
+<strong>Buscar</strong>, o lee el <strong>QR de su carné</strong> con un
+lector de códigos (USB o bluetooth) o con la <strong>cámara</strong>: al
+leerlo busca solo, sin pulsar Buscar. En el celular no se abre el
+teclado al escanear.</li>
 <li><strong>Si leíste el carné y está al día, entra solo:</strong> sale
 en verde «Bienvenido…» y queda registrado, sin pulsar nada; el buscador
 queda listo para el siguiente. Si debe o está en tolerancia, sale su

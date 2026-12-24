@@ -12,10 +12,12 @@ class PlanForm(forms.ModelForm):
 
     class Meta:
         model = Plan
-        fields = ["nombre", "precio", "frecuencia", "num_cuotas", "matricula", "duracion_dias", "clases", "servicio", "descripcion", "activo",
-                  "orden"]
+        fields = ["nombre", "precio", "frecuencia", "num_cuotas", "matricula", "duracion_dias", "clases", "servicio", "descripcion",
+                  "promo_pct", "promo_meses", "promo_desde", "promo_hasta", "activo", "orden"]
         widgets = {"precio": forms.NumberInput(attrs={"step": "0.10", "inputmode": "decimal"}),
-                   "matricula": forms.NumberInput(attrs={"step": "0.10", "inputmode": "decimal"})}
+                   "matricula": forms.NumberInput(attrs={"step": "0.10", "inputmode": "decimal"}),
+                   "promo_desde": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+                   "promo_hasta": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
 
     def clean(self):
         d = super().clean()
@@ -24,6 +26,10 @@ class PlanForm(forms.ModelForm):
             d["clases"] = d.get("clases") or 0
         if d.get("servicio") and not d.get("clases"):
             self.add_error("clases", "Un paquete de sesiones necesita cuántas sesiones trae.")
+        d["promo_pct"] = d.get("promo_pct") or 0
+        d["promo_meses"] = d.get("promo_meses") or 1
+        if d.get("promo_desde") and d.get("promo_hasta") and d["promo_hasta"] < d["promo_desde"]:
+            self.add_error("promo_hasta", "Termina antes de empezar.")
         if d.get("frecuencia") == Plan.Frecuencia.UNICO:
             d["num_cuotas"] = 0
         elif d.get("duracion_dias"):
@@ -50,7 +56,7 @@ class PlanForm(forms.ModelForm):
             self.fields.pop("servicio")
         if not self.instance.pk:  # al crear un plan no hay inscritos
             self.fields.pop("aplicar_inscritos")
-        for c in ("duracion_dias", "clases"):
+        for c in ("duracion_dias", "clases", "promo_pct", "promo_meses"):
             if c in self.fields:
                 self.fields[c].required = False
 

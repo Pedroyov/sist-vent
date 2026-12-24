@@ -5,6 +5,9 @@
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li><li class="breadcrumb-item active">{{ c.nombre|truncatechars:30 }}</li>{% endblock %}
 {% block extra_css %}{% include "cobranzas/partials/estilo_carne.html" %}{% endblock %}
 {% block content %}
+{% if recien_pago %}<div class="alert alert-success d-flex flex-wrap align-items-center gap-2 py-2">
+  <span><i class="bi bi-check-circle me-1"></i>Recibo <strong>{{ recien_pago.numero }}</strong> por {{ recien_pago.monto|soles }}.</span>
+  <a href="{{ recien_pago.wa }}" target="_blank" rel="noopener" class="btn btn-success btn-sm ms-sm-auto"><i class="bi bi-whatsapp me-1"></i>Enviar por WhatsApp</a></div>{% endif %}
 <div class="d-flex flex-wrap gap-2 mb-3">
   {% if wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="btn btn-outline-success"><i class="bi bi-whatsapp me-1"></i>Recordar</a>{% endif %}
   {% if P.cobranzas_inscribir and planes_activos %}<a href="{% url 'cobranzas:inscribir' %}?cliente={{ c.pk }}" class="btn btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Inscribir en otro plan</a>{% endif %}
@@ -177,6 +180,7 @@
               <strong class="{% if p.anulado %}text-decoration-line-through{% endif %}">{{ p.monto|soles }}</strong>
               {% if not p.anulado %}<div class="mt-1">
                 <a href="{% url 'cobranzas:recibo' p.pk %}" data-imprimir="{% url 'cobranzas:recibo' p.pk %}" class="btn btn-sm btn-outline-secondary py-0 px-1" title="Imprimir recibo" aria-label="Imprimir recibo"><i class="bi bi-printer"></i></a>
+                <a href="{{ p.wa }}" target="_blank" rel="noopener" class="btn btn-sm {% if recien == p.pk|stringformat:'s' %}btn-success{% else %}btn-outline-success{% endif %} py-0 px-1" title="Enviar por WhatsApp" aria-label="Enviar por WhatsApp"><i class="bi bi-whatsapp"></i></a>
                 {% if P.cobranzas_gestionar %}<button type="button" class="btn btn-sm btn-outline-danger py-0 px-1" data-bs-toggle="modal" data-bs-target="#m-anular" data-url="{% url 'cobranzas:anular' p.pk %}" data-nombre="{{ p.numero }}" title="Anular" aria-label="Anular"><i class="bi bi-x-lg"></i></button>{% endif %}
               </div>{% endif %}
             </div>

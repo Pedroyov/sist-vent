@@ -24,9 +24,10 @@
     {{ form.alumno|as_crispy_field }}
     <h6 class="text-body-secondary mt-3">Plan</h6>
     <select name="plan" id="id_plan" class="form-select mb-1">
-      {% for p in planes %}<option value="{{ p.pk }}" data-precio="{{ p.precio|stringformat:'.2f' }}" data-frec="{{ p.frecuencia }}" data-matricula="{{ p.matricula|stringformat:'.2f' }}"
+      {% for p in planes %}<option value="{{ p.pk }}" data-precio="{{ p.precio|stringformat:'.2f' }}" data-frec="{{ p.frecuencia }}" data-matricula="{{ p.matricula|stringformat:'.2f' }}" data-promo="{% if p.promo_vigente %}{{ p.promo_texto }} para socios nuevos{% endif %}"
         {% if form.plan.value|stringformat:'s' == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.nombre }} · {{ p.resumen }}{% if p.matricula %} + matrícula S/ {{ p.matricula }}{% endif %}</option>{% endfor %}
     </select>
+    <div class="alert alert-success py-1 px-2 small mb-1 d-none" id="caja-promo"><i class="bi bi-tag me-1"></i><span></span></div>
     <div class="row g-2 mt-1">
       <div class="col-6">{{ form.inicio|as_crispy_field }}</div>
       <div class="col-6">{{ form.precio|as_crispy_field }}</div>
@@ -76,6 +77,9 @@
     precio.placeholder = o.dataset.precio;
     document.getElementById("caja-dia").classList.toggle("d-none", o.dataset.frec !== "MEN");
     document.getElementById("caja-mat").classList.toggle("d-none", !(parseFloat(o.dataset.matricula) > 0));
+    var pr = document.getElementById("caja-promo");
+    pr.classList.toggle("d-none", !o.dataset.promo);
+    pr.querySelector("span").textContent = o.dataset.promo || "";
   }
   plan.addEventListener("change", pintarPlan);
   pintarPlan();

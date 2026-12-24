@@ -83,6 +83,14 @@ class Plan(models.Model):
                                  verbose_name="servicio del paquete",
                                  help_text="Paquete de sesiones: cada cita de este servicio usa una.")
     descripcion = models.CharField("descripción", max_length=200, blank=True, help_text="Horario, sede o lo que incluye.")
+    # Promoción para nuevos: quien se inscribe por primera vez en este plan entre esas fechas paga menos sus primeras cuotas
+    promo_pct = models.PositiveSmallIntegerField(
+        "descuento para nuevos (%)", default=0, validators=[MaxValueValidator(100)],
+        help_text="Para quien se inscribe por primera vez en este plan: 50 = mitad, 100 = gratis. 0 = sin promoción.")
+    promo_meses = models.PositiveSmallIntegerField("en sus primeras cuotas", default=1, validators=[MinValueValidator(1), MaxValueValidator(12)],
+                                                   help_text="1 = solo la primera cuota.")
+    promo_desde = models.DateField("promoción desde", null=True, blank=True, help_text="Vacío = desde ya.")
+    promo_hasta = models.DateField("promoción hasta", null=True, blank=True, help_text="Vacío = sin fin.")
     activo = models.BooleanField(default=True, help_text="Si lo desactivas, ya no se puede inscribir a nadie nuevo (los inscritos siguen).")
     orden = models.PositiveSmallIntegerField(default=0)
 
@@ -105,6 +113,18 @@ class Plan(models.Model):
         if self.clases:
             texto += f" · {self.clases} clase{'s' if self.clases != 1 else ''}"
         return texto
+
+    def promo_vigente(self, fecha=None):
+        fecha = fecha or timezone.localdate()
+        return bool(self.promo_pct) and (not self.promo_desde or self.promo_desde <= fecha) and (not self.promo_hasta or fecha <= self.promo_hasta)
+
+    @property
+    def promo_texto(self):
+        if not self.promo_pct:
+            return ""
+        que = "gratis" if self.promo_pct == 100 else f"{self.promo_pct}%"
+        cuotas = "primera cuota" if self.promo_meses == 1 else f"primeras {self.promo_meses} cuotas"
+        return f"{cuotas.capitalize()} {que}" + (f" hasta el {self.promo_hasta:%d/%m}" if self.promo_hasta else "")
 
     @property
     def es_indefinido(self):
@@ -131,6 +151,9 @@ class Inscripcion(models.Model):
     fin = models.DateField("terminó el", null=True, blank=True)
     motivo_baja = models.CharField(max_length=200, blank=True)
     nota = models.CharField(max_length=200, blank=True)
+    # la promoción con que entró (se guarda: si el plan cambia su promoción después, a él no le cambia)
+    promo_pct = models.PositiveSmallIntegerField("descuento de promoción (%)", default=0, validators=[MaxValueValidator(100)])
+    promo_meses = models.PositiveSmallIntegerField("cuotas con promoción", default=0)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     creado = models.DateTimeField(auto_now_add=True)
 

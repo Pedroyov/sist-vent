@@ -7,7 +7,7 @@
 {% include "cobranzas/partials/menu.html" with activo="ingreso" %}
 <form method="get" class="mb-3" autocomplete="off">
   <div class="input-group input-group-lg">
-    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="DNI, nombre, celular o QR del carné" autofocus data-escaner aria-label="Buscar socio">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="DNI, nombre, celular o QR del carné" autofocus data-escaner="buscar" data-escaner-aviso="Apunta al QR del carné del socio." aria-label="Buscar socio">
     <button class="btn btn-primary">Buscar</button>
   </div>
 </form>

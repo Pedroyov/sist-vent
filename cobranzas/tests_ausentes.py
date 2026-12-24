@@ -188,3 +188,115 @@ class CarneTests(TestCase):
         self.assertEqual(self.ana.asistencias.count(), 1)
         self.client.get(reverse("cobranzas:ingreso") + "?q=Ana")  # buscando por nombre no entra solo
         self.assertEqual(self.ana.asistencias.count(), 1)
+
+
+class PromocionTests(TestCase):
+    """Promoción para nuevos: primer mes 50% o gratis, con fechas; los que vuelven no la tienen."""
+
+    def setUp(self):
+        a = Ajustes.cargar()
+        a.modulos_inactivos, a.funciones_inactivas = [], []
+        a.save()
+        self.hoy = timezone.localdate()
+        self.jefe = User.objects.create_superuser("jefe3", password="x")
+        self.plan = Plan.objects.create(nombre="Mensual", precio=D("100"), promo_pct=50, promo_meses=2,
+                                        promo_desde=self.hoy - timedelta(days=5), promo_hasta=self.hoy + timedelta(days=5))
+
+    def test_primeras_cuotas_con_descuento_y_luego_precio_normal(self):
+        from .servicios import adelantar, cambiar_precio
+
+        ana = inscribir(Cliente.objects.create(nombre="Ana"), self.plan, self.jefe, inicio=self.hoy)
+        adelantar(ana, 3)
+        montos = list(ana.cuotas.order_by("numero").values_list("monto", flat=True))
+        self.assertEqual(montos[:4], [D("50.00"), D("50.00"), D("100"), D("100")])
+        self.assertEqual(ana.cuotas.get(numero=1).nota, "Promoción 50%")
+        cambiar_precio(ana, D("80"))  # con precio especial, la promoción se calcula sobre el nuevo precio
+        self.assertEqual(list(ana.cuotas.order_by("numero").values_list("monto", flat=True))[:3], [D("40.00"), D("40.00"), D("80.00")])
+
+    def test_gratis_entra_sin_pagar(self):
+        from .servicios import estado_ingreso
+
+        self.plan.promo_pct, self.plan.promo_meses = 100, 1
+        self.plan.save()
+        beto = inscribir(Cliente.objects.create(nombre="Beto"), self.plan, self.jefe, inicio=self.hoy)
+        self.assertEqual(beto.cuotas.get(numero=1).monto, D("0.00"))
+        self.assertTrue(estado_ingreso(beto)["puede"])
+
+    def test_fuera_de_fecha_y_los_que_vuelven_no(self):
+        cli = Cliente.objects.create(nombre="Caro")
+        primera = inscribir(cli, self.plan, self.jefe, inicio=self.hoy)
+        dar = __import__("cobranzas.servicios", fromlist=["dar_baja"]).dar_baja
+        dar(primera, self.jefe, "x")
+        otra = inscribir(cli, self.plan, self.jefe, inicio=self.hoy)  # ya estuvo en este plan: sin promoción
+        self.assertEqual((otra.promo_pct, otra.cuotas.get(numero=1).monto), (0, D("100")))
+        self.plan.promo_hasta = self.hoy - timedelta(days=1)
+        self.plan.save()
+        dani = inscribir(Cliente.objects.create(nombre="Dani"), self.plan, self.jefe, inicio=self.hoy)
+        self.assertEqual(dani.cuotas.get(numero=1).monto, D("100"))
+
+    def test_pantallas(self):
+        self.client.force_login(self.jefe)
+        r = self.client.get(reverse("cobranzas:planes"))
+        self.assertContains(r, "Primeras 2 cuotas 50%")
+        r = self.client.post(reverse("cobranzas:plan_editar", args=[self.plan.pk]), {
+            "nombre": "Mensual", "precio": "100", "frecuencia": "MEN", "num_cuotas": "0", "matricula": "0", "descripcion": "",
+            "promo_pct": "100", "promo_meses": "1", "promo_desde": "", "promo_hasta": "", "activo": "on", "orden": "0"})
+        self.assertEqual(r.status_code, 302)
+        self.plan.refresh_from_db()
+        self.assertEqual((self.plan.promo_pct, self.plan.promo_texto), (100, "Primera cuota gratis"))
+        self.assertContains(self.client.get(reverse("cobranzas:inscribir")), "Primera cuota gratis para socios nuevos")
+
+
+class ReciboWhatsappTests(TestCase):
+    def test_recibo_por_whatsapp(self):
+        from caja.servicios import abrir
+
+        from .servicios import cobrar
+
+        a = Ajustes.cargar()
+        a.modulos_inactivos = []
+        a.save()
+        jefe = User.objects.create_superuser("jefe4", password="x")
+        plan = Plan.objects.create(nombre="Mensual", precio=D("100"))
+        cli = Cliente.objects.create(nombre="Eva Paz", telefono="987111222")
+        insc = inscribir(cli, plan, jefe)
+        abrir(jefe, D("0"))
+        p = cobrar(cli, [insc.cuotas.first().pk], D("100"), "YAP", jefe)
+        self.client.force_login(jefe)
+        r = self.client.get(reverse("cobranzas:cuenta", args=[cli.pk]) + f"?recibo={p.pk}")
+        self.assertContains(r, "https://wa.me/51987111222?text=")
+        self.assertContains(r, "Recibo%20" + p.numero)
+        self.assertContains(r, "S/%20100.00")
+        self.assertContains(r, "Enviar por WhatsApp")
+
+
+class AntiguosTests(TestCase):
+    def test_ordenar_por_antiguedad_cuotas_y_pagado(self):
+        from caja.servicios import abrir
+
+        from .servicios import cobrar
+        from .views import antiguedad
+
+        a = Ajustes.cargar()
+        a.modulos_inactivos = []
+        a.save()
+        hoy = timezone.localdate()
+        jefe = User.objects.create_superuser("jefe5", password="x")
+        plan = Plan.objects.create(nombre="Mensual", precio=D("100"))
+        vieja = inscribir(Cliente.objects.create(nombre="Zoila Antigua"), plan, jefe, inicio=sumar_meses(hoy, -14, hoy.day))
+        nueva = inscribir(Cliente.objects.create(nombre="Ana Nueva"), plan, jefe, inicio=hoy - timedelta(days=3))
+        abrir(jefe, D("0"))
+        for q in vieja.cuotas.order_by("numero")[:5]:
+            cobrar(vieja.cliente, [q.pk], q.total, "EFE", jefe)
+        self.assertEqual(antiguedad(sumar_meses(hoy, -14, hoy.day), hoy), "1 año y 2 meses")
+        self.assertEqual(antiguedad(hoy - timedelta(days=3), hoy), "3 días")
+        self.client.force_login(jefe)
+        r = self.client.get(reverse("cobranzas:inscritos") + "?orden=antiguos")
+        self.assertEqual([i.pk for i in r.context["pagina"].object_list], [vieja.pk, nueva.pk])
+        self.assertContains(r, "1 año y 2 meses")
+        r = self.client.get(reverse("cobranzas:inscritos") + "?orden=pagado")
+        i = r.context["pagina"].object_list[0]
+        self.assertEqual((i.pk, i.meses_pagados, i.total_pagado), (vieja.pk, 5, D("500")))
+        self.assertEqual(self.client.get(reverse("cobranzas:inscritos") + "?orden=meses&excel=1").status_code, 200)
+        r = self.client.get(reverse("cobranzas:inscritos"))  # por nombre: Ana primero
+        self.assertEqual(r.context["pagina"].object_list[0].pk, nueva.pk)

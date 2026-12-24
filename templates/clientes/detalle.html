@@ -118,7 +118,8 @@
       {% else %}<div class="card-body small text-body-secondary">Nunca se le fió. Para fiarle, elige «Fiado» al cobrar y selecciona este cliente.</div>{% endif %}
     </div>
     <div class="card mb-3">
-      <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-bag me-1"></i> Últimas compras</h3></div>
+      <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0"><i class="bi bi-bag me-1"></i> Últimas compras</h3>
+        {% if compras and P.ventas_ver %}<a href="{% url 'ventas:lista' %}?cliente={{ c.pk }}" class="ms-auto small">Ver todas</a>{% endif %}</div>
       {% if compras %}
       <ul class="list-group list-group-flush">
         {% for v in compras %}<li class="list-group-item d-flex align-items-center gap-2 {% if v.anulada %}text-body-tertiary text-decoration-line-through{% endif %}">

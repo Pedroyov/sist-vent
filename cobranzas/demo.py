@@ -114,12 +114,15 @@ def cargar_cobranzas():
             asistencias.append(Asistencia(inscripcion=insc, usuario=cajero, fecha=cuando, con_permiso=bool(debe and d < 3),
                                           nota="Paga a la salida" if debe and d < 3 else ""))
     Asistencia.objects.bulk_create(asistencias)
+    # promoción para nuevos (después de inscribir a los de ejemplo, que ya eran socios): primer mes a mitad de precio
+    fin = (hoy.replace(day=1) + timedelta(days=62)).replace(day=1) - timedelta(days=1)  # hasta fin del mes que viene
+    Plan.objects.filter(pk=planes[0].pk).update(promo_pct=50, promo_meses=1, promo_desde=hoy - timedelta(days=7), promo_hasta=fin)
     return Plan.objects.count()
 
 
 def cargar_roles():
     """Roles propios de un gimnasio: Recepción (lo de Cajero, sin fiar) e Instructor (las clases y el ingreso).
-    El cajero de la demo pasa a Recepción y Kevin Rojas entra con su usuario de instructor."""
+    Fiorella atiende la recepción con su usuario (el cajero sigue cobrando en caja) y Kevin Rojas entra como instructor."""
     from django.contrib.auth.models import Group
 
     from core.management.commands.datos_demo import CLAVE
@@ -136,10 +139,12 @@ def cargar_roles():
         PermisosRol.objects.update_or_create(grupo=g, defaults={"descripcion": descripcion, "permisos": permisos})
         roles[nombre] = g
     User = get_user_model()
-    cajero = User.objects.filter(username="cajero").first()
-    if cajero:
-        cajero.groups.clear()
-        cajero.groups.add(roles["Recepción"])
+    r, _ = User.objects.get_or_create(username="recepcion", defaults={"first_name": "Fiorella", "last_name": "Campos Ríos"})
+    r.set_password(CLAVE)
+    r.save()
+    r.groups.add(roles["Recepción"])
+    Persona.objects.get_or_create(usuario=r, defaults={"nombre": "Fiorella Campos", "color": "#20c997", "orden": 21, "atiende_citas": False,
+                                                       "sueldo": Decimal("1100")})
     u, _ = User.objects.get_or_create(username="instructor", defaults={"first_name": "Kevin", "last_name": "Rojas Medina"})
     u.set_password(CLAVE)
     u.save()

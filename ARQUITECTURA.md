@@ -586,7 +586,7 @@ Esta base salió del sistema escolar. El commit `a4337f9 Base inicial` de git gu
 
 ## Roles que el negocio no usa (24/12)
 
-`core.roles.ROL_MODULO` une Mozo, Cocina, Profesional y Repartidor con su módulo. `roles_ocultos()` son los de módulo apagado que ningún usuario activo tiene: no salen en Roles y permisos, en el formulario de usuarios (salvo los que ya tiene el usuario que se edita), en el filtro de Usuarios ni en «Empezar con los permisos de». `core.permisos.PERMISO_FUNCION` oculta los permisos de funciones apagadas (agotados, menú del día, ficha). Al guardar la tabla, lo marcado en lo que no se ve se conserva (antes se perdía lo de los módulos apagados). La demo de gimnasio crea los roles Recepción (lo de Cajero sin fiar ni cobrar deudas; el usuario `cajero` lo tiene) e Instructor (`cobranzas.ingreso`; usuario `instructor`, unido a la persona Kevin Rojas). Quien solo tiene `cobranzas.ingreso` ve Ingreso de socios y Clases en su inicio y en el menú, sin las pestañas que piden `cobranzas.ver`. Las clases del día salen por hora.
+`core.roles.ROL_MODULO` une Mozo, Cocina, Profesional y Repartidor con su módulo. `roles_ocultos()` son los de módulo apagado que ningún usuario activo tiene: no salen en Roles y permisos, en el formulario de usuarios (salvo los que ya tiene el usuario que se edita), en el filtro de Usuarios ni en «Empezar con los permisos de». `core.permisos.PERMISO_FUNCION` oculta los permisos de funciones apagadas (agotados, menú del día, ficha). Al guardar la tabla, lo marcado en lo que no se ve se conserva (antes se perdía lo de los módulos apagados). La demo de gimnasio crea los roles Recepción (lo de Cajero sin fiar ni cobrar deudas; usuario `recepcion`, Fiorella Campos, también en Personal) e Instructor (`cobranzas.ingreso`; usuario `instructor`, unido a la persona Kevin Rojas). Quien solo tiene `cobranzas.ingreso` ve Ingreso de socios y Clases en su inicio y en el menú, sin las pestañas que piden `cobranzas.ver`. Las clases del día salen por hora.
 
 ## Manual solo con lo que el negocio usa y gastos del gimnasio (24/12)
 
@@ -599,3 +599,19 @@ La fila «Comisión de tarjeta, Yape o POS» de Gastos lleva a `?motivo=comision
 ## Carné del socio y entrada al escanear (24/12)
 
 El carné (`cobranzas/partials/tarjeta_carne.html` + `estilo_carne.html`, tamaño tarjeta con logo y color del negocio) se ve en la cuenta de Mensualidades (antes estaba en el menú ⋮) y con un botón en la ficha del cliente. `cobranzas.views.datos_carne` arma QR, estado de hoy, enlace y WhatsApp. «Mi carné» (`/mi-carne/<id>-<firma>/`, vista pública `cobranzas.views.mi_carne`, `token_mi_carne` con `Signer(salt="mi-carne")`) muestra nombre, plan, estado y QR, sin DNI ni celular; 404 si la firma no coincide o el Control de ingreso está apagado; de baja no muestra el QR. En Ingreso, si lo buscado es un código de carné válido y `entra_solo(e)` (puede entrar, no en tolerancia, no entró hoy), se registra en el GET (el código va firmado) y se muestra «Bienvenido» 5 s. La demo pone «Cliente desde» en la fecha de la primera inscripción.
+
+## Promoción para nuevos (24/12)
+
+`Plan.promo_pct`, `promo_meses`, `promo_desde`, `promo_hasta` (migración `cobranzas/0008`). `inscribir` guarda en la inscripción (`Inscripcion.promo_pct`, `promo_meses`) la promoción vigente hoy si el cliente nunca estuvo en ese plan (con el mismo alumno); así un cambio posterior del plan no la toca. `monto_cuota(insc, k)` aplica el descuento a las cuotas 1..promo_meses (nota «Promoción N%»); lo usan `generar` y `cambiar_precio` (que antes ponía el mismo monto a todas). Una cuota de S/ 0 cuenta como pagada para entrar. El reporte del mes suma lo dejado de cobrar (precio − monto de las cuotas con promoción que vencen en el mes). La demo de gimnasio pone «Primera cuota 50%» en Mensual libre hasta fin del mes siguiente.
+
+## Recibos de cuotas por WhatsApp (24/12)
+
+`cobranzas.servicios.texto_recibo(pago, negocio)` arma el mensaje (cuotas, monto, método y enlace al PDF de su boleta o factura). La cuenta de Mensualidades pone `p.wa` en cada pago (botón verde junto a imprimir) y, al volver de cobrar (`?recibo=`), un aviso arriba con **Enviar por WhatsApp**.
+
+## Escanear con la cámara en el celular (24/12)
+
+`static/js/escaner.js`: con `data-escaner="buscar"` (Ingreso de socios, toma de inventario, pedidos por cobrar) el código leído envía el formulario solo, si la pantalla no atendió el Enter (Vender sí lo atiende); con `data-escaner` a secas (campos de producto) solo lo deja escrito. En pantallas táctiles no se enfoca el campo después de leer ni por el `autofocus` al cargar, para que no se abra el teclado. `data-escaner-aviso` cambia el texto de la ventana de la cámara.
+
+## Socios más antiguos (24/12)
+
+Alumnos y socios (`cobranzas.views.inscritos`) anota con subconsultas `meses_pagados` (cuotas con monto > 0 pagadas completas) y `total_pagado` (PagoCuota de pagos vigentes) y se ordena con `?orden=antiguos|meses|pagado`; `antiguedad()` da el texto «1 año y 2 meses». El Excel trae esas columnas. En Reportes → Clientes y deudas, con el módulo Cobranzas activo, el nombre en Mejores clientes abre la ficha del cliente (Ventas filtrada salía vacía para quien solo paga cuotas); sin él, sigue abriendo sus ventas del periodo y la columna dice «Pagó».
