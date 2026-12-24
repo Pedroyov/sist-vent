@@ -63,6 +63,9 @@ MODULOS = [
 MODULOS_BASE = ("config", "productos", "ventas", "personal")
 NECESITA = {m[0]: m[4] for m in MODULOS}
 
+# Permisos que solo tienen sentido con una función encendida (Datos del negocio): con ella apagada no se muestran
+PERMISO_FUNCION = {"productos.agotar": "agotados", "productos.menu": "menu", "clientes.ficha": "ficha"}
+
 # (código, módulo, descripción, roles que lo tienen por defecto)
 # Administración y el superusuario siempre tienen todos.
 PERMISOS = [

@@ -22,6 +22,35 @@ BIENES = {
 }
 
 
+# Gastos de un gimnasio en un mes: (tipo de gasto, detalle, monto, día del mes en que se paga)
+GASTOS_GIMNASIO = [
+    ("Alquiler", "Alquiler del local", "3500", 1), ("Luz", "Luz (Enel)", "680", 8), ("Agua", "Agua (Sedapal)", "140", 8),
+    ("Internet y teléfono", "Internet y celular", "120", 10), ("Contador", "Honorarios del contador", "250", 5),
+    ("Sistemas y suscripciones", "Música del local", "45", 3), ("Publicidad y redes", "Publicidad en Facebook e Instagram", "150", 12),
+    ("Limpieza", "Útiles de limpieza, papel y toallas", "95", 15),
+]
+
+
+def cargar_gastos(rubro, usuario):
+    """Para el gimnasio: sus tipos de gasto (sin los de restaurante) y los gastos del mes pasado y de este, pagados
+    fuera de caja (transferencia o Yape). El mantenimiento de las máquinas va con cada bien (cargar_bienes)."""
+    from .models import MovimientoCaja, TipoGasto
+    from .servicios import gasto_fuera_de_caja
+
+    if rubro != Rubro.ACADEMIA:
+        return
+    TipoGasto.objects.filter(nombre__in=["Gas", "Empaques y descartables"]).update(activo=False)
+    TipoGasto.objects.get_or_create(nombre="Publicidad y redes", defaults={"clase": TipoGasto.Clase.VARIABLE, "orden": 20})
+    hoy = timezone.localdate()
+    pasado = (hoy.replace(day=1) - timedelta(days=1)).replace(day=1)
+    for mes in (pasado, hoy.replace(day=1)):
+        for tipo, detalle, monto, dia in GASTOS_GIMNASIO:
+            fecha = mes.replace(day=dia)
+            if fecha <= hoy:
+                gasto_fuera_de_caja(Decimal(monto), detalle, usuario, MovimientoCaja.Categoria.GASTO, fecha,
+                                    tipo_gasto=TipoGasto.objects.get(nombre=tipo))
+
+
 def cargar_bienes(rubro, usuario):
     from . import bienes as bs
 

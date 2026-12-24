@@ -271,6 +271,10 @@ AYUDA = {
         "Inscribe a alguien nuevo en un plan."], "15.1"),
     "cobranzas:inscritos": ("Inscritos", "Todas las personas inscritas y su situación; se baja en Excel.", [], "15.6"),
     "cobranzas:morosos": ("Morosos", "Quién debe cuotas vencidas, con recordatorio por WhatsApp.", [], "15.7"),
+    "cobranzas:ausentes": ("Ya no vienen", "Socios que no pagan ni vienen hace más de un mes: conviene darlos de baja.", [
+        "Al darlos de baja, los meses que no vino se exoneran; lo demás se sigue debiendo.",
+        "Si vuelve, se reactiva desde su cuenta y empieza de nuevo ese día con el precio actual.",
+        "Los días se cambian en Planes → Avisos y mora («sugerir la baja después de»; 0 = no sugerir)."], "15.7"),
     "cobranzas:planes": ("Planes", "Los planes (mensualidad, curso, membresía) con su precio y cuotas.", [
         "Paquete de sesiones (5 masajes, 10 terapias): pago único, con sesiones y el servicio."], "15.2"),
     "cobranzas:reporte": ("Reporte de cobranzas", "Lo cobrado y lo pendiente del periodo; se imprime o baja en Excel.", [], "15.9"),

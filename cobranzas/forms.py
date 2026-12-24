@@ -58,7 +58,7 @@ class PlanForm(forms.ModelForm):
 class ConfigForm(forms.ModelForm):
     class Meta:
         model = Config
-        fields = ["dias_aviso", "mora_activa", "mora_monto", "dias_gracia", "dias_tolerancia", "congelar_dias"]
+        fields = ["dias_aviso", "dias_baja", "mora_activa", "mora_monto", "dias_gracia", "dias_tolerancia", "congelar_dias"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -66,13 +66,13 @@ class ConfigForm(forms.ModelForm):
 
         if not Ajustes.cargar().usa_ingreso:  # opciones de gimnasio: solo con Control de ingreso
             self.fields.pop("dias_tolerancia")
-        for c in ("dias_tolerancia", "congelar_dias"):
+        for c in ("dias_baja", "dias_tolerancia", "congelar_dias"):
             if c in self.fields:
                 self.fields[c].required = False
 
     def clean(self):
         d = super().clean()
-        for c in ("dias_tolerancia", "congelar_dias"):
+        for c in ("dias_baja", "dias_tolerancia", "congelar_dias"):
             if c in self.fields and d.get(c) is None:
                 d[c] = getattr(self.instance, c)
         return d

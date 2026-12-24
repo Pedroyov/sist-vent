@@ -119,6 +119,14 @@
           </a>
         </li>
         {% endif %}
+        {% if NEGOCIO.usa_clases and P.cobranzas_ingreso and P.mod_cobranzas and not P.cobranzas_ver %}
+        <li class="nav-item">
+          <a href="{% url 'cobranzas:clases' %}" class="nav-link {% if ns == 'cobranzas' and url != 'ingreso' %}active{% endif %}">
+            <i class="nav-icon bi bi-people-fill"></i>
+            <p>Clases</p>
+          </a>
+        </li>
+        {% endif %}
         {% if P.cobranzas_ver %}
         <li class="nav-item">
           <a href="{% url 'cobranzas:inicio' %}" class="nav-link {% if ns == 'cobranzas' and url != 'ingreso' %}active{% endif %}">

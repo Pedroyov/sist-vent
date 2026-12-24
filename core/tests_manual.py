@@ -20,8 +20,39 @@ class ManualTests(TestCase):
         self.assertContains(r, 'id="s-6-3"')  # cada sección con su ancla
         self.assertContains(r, 'href="#s-7-2"')  # el índice
         self.assertContains(r, "buscar-manual")
-        self.assertContains(r, "Descargar PDF")
+        self.assertContains(r, "Imprimir o guardar PDF")
         self.assertContains(self.client.get(reverse("core:inicio")), reverse("core:manual"))  # en el menú del usuario
         self.assertContains(self.client.get(reverse("caja:mi_caja")), reverse("core:manual") + "#s-6-1")
         self.client.logout()
         self.assertEqual(self.client.get(reverse("core:manual")).status_code, 302)
+
+
+class ManualPorNegocioTests(TestCase):
+    """Solo sale lo que el negocio usa: un gimnasio no ve Mesas ni Cocina; si enciende Delivery, aparece."""
+
+    def test_gimnasio(self):
+        Ajustes.objects.update_or_create(pk=1, defaults={"modulos_inactivos": ["mesas", "cocina", "delivery", "reservas", "citas"],
+                                                         "funciones_inactivas": ["menu", "agotados", "combos"]})
+        u = User.objects.create_user("jefe", password="x-clave-123")
+        u.groups.add(Group.objects.get(name="Administración"))
+        self.client.force_login(u)
+        r = self.client.get(reverse("core:manual"))
+        for no in ('id="s-8"', 'id="s-10"', 'id="s-11"', 'id="s-5"', 'id="s-4-10"', 'href="#s-8"', 'id="s-3-4"'):
+            self.assertNotContains(r, no)
+        for si in ('id="s-15"', 'id="s-6-3"', 'id="s-12"', 'id="s-13-9"', 'id="s-20"'):
+            self.assertContains(r, si)
+        a = Ajustes.cargar()
+        a.modulos_inactivos = ["mesas", "cocina", "reservas", "citas"]
+        a.save()
+        self.assertContains(self.client.get(reverse("core:manual")), 'id="s-11"')
+
+    def test_filtrar_respeta_secciones_anidadas(self):
+        from core.manual_filtro import filtrar
+
+        html = ('<section id="s-1" class="level1"><h1>1</h1><section id="s-1-1" class="level2"><h2>1.1</h2></section></section>'
+                '<section id="s-2" class="level1"><h1>2</h1><section id="s-2-1" class="level2"><h2>2.1</h2></section>'
+                '<section id="s-2-2" class="level2"><h2>2.2</h2></section></section>')
+        indice = [{"id": "s-1"}, {"id": "s-1-1"}, {"id": "s-2"}, {"id": "s-2-1"}, {"id": "s-2-2"}]
+        h, i = filtrar(html, indice, {"s-1", "s-2-1"})
+        self.assertEqual(h, '<section id="s-2" class="level1"><h1>2</h1><section id="s-2-2" class="level2"><h2>2.2</h2></section></section>')
+        self.assertEqual([e["id"] for e in i], ["s-2", "s-2-2"])

@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 from core.utils import dias, enlace_whatsapp as _enlace_wa
 
 from django.db import transaction
-from django.db.models import Count, DecimalField, ExpressionWrapper, F, Max, Q, Sum
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Max, Min, Q, Sum
 from django.utils import timezone
 
 from .models import CERO, Asistencia, Config, Congelamiento, Cuota, Inscripcion, Pago, PagoCuota, Plan
@@ -88,9 +88,10 @@ def total_cuotas(plan):
     return plan.num_cuotas or None
 
 
-def generar(insc, hoy=None, extra=0):
+def generar(insc, hoy=None, extra=0, desde=None):
     """Crea las cuotas que faltan: todas si el plan tiene un número fijo; si no tiene fin, las que ya vencieron o
-    vencen pronto (según los días de aviso) y `extra` más para pagar por adelantado. Devuelve cuántas creó."""
+    vencen pronto (según los días de aviso) y `extra` más para pagar por adelantado. Con `desde`, la primera cuota nueva
+    vence ese día en vez de seguir a la anterior (al volver después de una baja). Devuelve cuántas creó."""
     if insc.estado == Inscripcion.Estado.BAJA:
         return 0
     hoy = hoy or timezone.localdate()
@@ -101,7 +102,10 @@ def generar(insc, hoy=None, extra=0):
     nuevas = []
     k = ultima + 1
     while tope is None or k <= tope:
-        vence = insc.inicio if vence is None or insc.plan.frecuencia == Plan.Frecuencia.UNICO else siguiente_vence(insc, vence)
+        if desde is not None:
+            vence, desde = desde, None
+        else:
+            vence = insc.inicio if vence is None or insc.plan.frecuencia == Plan.Frecuencia.UNICO else siguiente_vence(insc, vence)
         if tope is None and k > 1 and vence > hasta and extra <= 0:
             break
         if tope is None and k > 1 and vence > hasta:
@@ -214,15 +218,106 @@ def dar_baja(insc, usuario, motivo=""):
     return n
 
 
-def reactivar(insc):
+NO_VINO = "No vino"
+
+
+def ya_no_vienen(hoy=None):
+    """Mensualidades activas con una cuota vencida hace `dias_baja` días o más, sin pagar nada, y, si se usa Control de
+    ingreso, sin haber entrado desde que venció. Es solo una sugerencia: alguien decide darlos de baja.
+    Devuelve [{"insc", "desde", "deuda", "ultimo"}] del que dejó de venir hace más tiempo al más reciente."""
+    from core.models import Ajustes
+
+    dias = Config.cargar().dias_baja
+    if not dias:
+        return []
+    hoy = hoy or timezone.localdate()
+    limite = hoy - timedelta(days=dias)
+    primeras = (Cuota.objects.filter(inscripcion__estado=Inscripcion.Estado.ACTIVA, inscripcion__plan__num_cuotas=0,
+                                     numero__gt=0, anulada=False, pagado=0)
+                .exclude(inscripcion__plan__frecuencia=Plan.Frecuencia.UNICO)
+                .values("inscripcion").annotate(desde=Min("vence")).filter(desde__lte=limite))
+    desde = {f["inscripcion"]: f["desde"] for f in primeras}
+    if not desde:
+        return []
+    ultimos = {}
+    if Ajustes.cargar().usa_ingreso:
+        ultimos = dict(Asistencia.objects.filter(inscripcion__in=desde).values("inscripcion")
+                       .annotate(u=Max("fecha")).values_list("inscripcion", "u"))
+    salida = []
+    for insc in Inscripcion.objects.filter(pk__in=desde).select_related("cliente", "plan"):
+        u = ultimos.get(insc.pk)
+        ultimo = timezone.localtime(u).date() if u else None
+        if ultimo and ultimo >= desde[insc.pk]:
+            continue  # vino después de que venció: no es que ya no venga, es que no paga
+        deuda = sum((c.pendiente for c in insc.cuotas.filter(anulada=False)), CERO)
+        salida.append({"insc": insc, "desde": desde[insc.pk], "deuda": deuda, "ultimo": ultimo})
+    salida.sort(key=lambda x: x["desde"])
+    return salida
+
+
+def baja_por_ausencia(insc, usuario):
+    """Lo da de baja porque ya no viene: las cuotas que no pagó nada y que vencieron después de la última vez que entró
+    (o todas las que no pagó nada, si no se usa Control de ingreso) se exoneran con motivo «No vino». Lo que pagó en
+    parte y la matrícula se siguen debiendo. Devuelve cuántas cuotas se exoneraron."""
+    from core.models import Ajustes
+
+    if not insc.activa:
+        raise CobranzaError(f"{insc.quien} ya no está activo.")
+    with transaction.atomic():
+        cuotas = insc.cuotas.filter(numero__gt=0, anulada=False, pagado=0, vence__lte=timezone.localdate())
+        if Ajustes.cargar().usa_ingreso:
+            u = insc.asistencias.aggregate(u=Max("fecha"))["u"]
+            if u:
+                cuotas = cuotas.filter(vence__gt=timezone.localtime(u).date())
+        n = 0
+        for c in cuotas:
+            exonerar(c, usuario, NO_VINO)
+            n += 1
+        dar_baja(insc, usuario, "Dejó de venir")
+    return n
+
+
+def tiene_precio_especial(insc):
+    """Si su precio lo puso alguien a mano (descuento o beca): lo dice la última anotación de precio especial."""
+    from core.models import Bitacora
+
+    ultima = (Bitacora.objects.filter(accion="cobranza.precio_especial", objeto_tipo="inscripcion", objeto_id=str(insc.pk))
+              .order_by("-n").values_list("despues", flat=True).first())
+    try:
+        return ultima is not None and Decimal(str(ultima.get("precio"))) == insc.precio
+    except Exception:
+        return False
+
+
+def reactivar(insc, usuario=None):
+    """Vuelve después de una baja. Si el plan no tiene fin (mensualidad), empieza de nuevo desde hoy: no se le cobran
+    los meses que no vino, su día de pago pasa a ser hoy y paga el precio actual del plan, salvo que tenga precio especial
+    o beca. Lo que debía antes de irse se sigue debiendo. Un plan con número fijo de cuotas retoma las que le faltaban."""
     if insc.estado != Inscripcion.Estado.BAJA:
         raise CobranzaError("La inscripción no está de baja.")
+    hoy = timezone.localdate()
     with transaction.atomic():
         insc.estado, insc.fin, insc.motivo_baja = Inscripcion.Estado.ACTIVA, None, ""
-        insc.save(update_fields=["estado", "fin", "motivo_baja"])
-        insc.cuotas.filter(anulada=True, nota=POR_BAJA).update(anulada=False, nota="")
-        generar(insc)
-        _revisar_terminada(insc)
+        if not insc.plan.es_indefinido:
+            insc.save(update_fields=["estado", "fin", "motivo_baja"])
+            insc.cuotas.filter(anulada=True, nota=POR_BAJA).update(anulada=False, nota="")
+            generar(insc)
+            _revisar_terminada(insc)
+            return
+        antes = insc.precio
+        if not (tiene_precio_especial(insc) and insc.precio < insc.plan.precio):
+            insc.precio = insc.plan.precio
+        insc.dia_pago = hoy.day
+        insc.save(update_fields=["estado", "fin", "motivo_baja", "precio", "dia_pago"])
+        # Si ya tenía generada una cuota que vence hoy o después (se fue y volvió el mismo día), esa sigue
+        if insc.cuotas.filter(numero__gt=0, anulada=False, vence__gte=hoy).exists():
+            generar(insc)
+        else:
+            generar(insc, desde=hoy)
+        from core.bitacora import anotar
+
+        anotar("cobranza.reactivar", f"{insc.quien} vuelve a {insc.plan.nombre} desde el {hoy:%d/%m/%Y} a S/ {insc.precio:.2f}",
+               objeto=insc, usuario=usuario, antes={"precio": antes}, despues={"precio": insc.precio, "dia_pago": insc.dia_pago})
 
 
 def adelantar(insc, n=1):

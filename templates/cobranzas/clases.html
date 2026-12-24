@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Clases{% endblock %}
 {% block page_title %}Clases{% endblock %}
-{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li><li class="breadcrumb-item active">Clases</li>{% endblock %}
+{% block breadcrumb %}{% if P.cobranzas_ver %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li>{% endif %}<li class="breadcrumb-item active">Clases</li>{% endblock %}
 {% block content %}
 {% include "cobranzas/partials/menu.html" with activo="clases" %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">

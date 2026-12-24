@@ -177,7 +177,7 @@
 </div>
 
 {% include "cobranzas/partials/modal_motivo.html" with id="m-anular" titulo="Anular recibo" texto="Las cuotas vuelven a quedar pendientes. Si fue en efectivo y su caja ya cerró, sale de tu caja abierta." boton="Anular recibo" %}
-{% include "cobranzas/partials/modal_motivo.html" with id="m-baja" titulo="Dar de baja" texto="Se quitan las cuotas que aún no vencen. Lo vencido se sigue debiendo. Se puede reactivar después." boton="Dar de baja" opcional=True %}
+{% include "cobranzas/partials/modal_motivo.html" with id="m-baja" titulo="Dar de baja" texto="Se quitan las cuotas que aún no vencen. Lo vencido se sigue debiendo. Si vuelve, se reactiva: empieza de nuevo ese día, sin cobrarle los meses que no vino." boton="Dar de baja" opcional=True %}
 {% if cfg.congelar_dias %}
 <div class="modal fade" id="m-congelar" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">

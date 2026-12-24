@@ -122,7 +122,7 @@ class Command(BaseCommand):
 
         # en restaurante casi todo pasa por las mesas: en el mostrador, pocas ventas por día
         nv = (cargar_ventas(dias=14, por_dia=(3, 7)) if rubro == Rubro.RESTAURANTE
-              else cargar_ventas(dias=35, por_dia=(4, 10)) if rubro == Rubro.ACADEMIA  # el gimnasio: un mes, para comparar periodos
+              else cargar_ventas(dias=35, por_dia=(4, 10), gastos=False) if rubro == Rubro.ACADEMIA  # el gimnasio: un mes, para comparar periodos
               else cargar_ventas())
         from clientes.demo import cargar_clientes
 
@@ -170,6 +170,9 @@ class Command(BaseCommand):
         from caja.demo import cargar_bienes
 
         cargar_bienes(rubro, User.objects.get(username="admin"))
+        from caja.demo import cargar_gastos
+
+        cargar_gastos(rubro, User.objects.get(username="admin"))
         from clientes.demo import cargar_cumpleanos
         from compras.demo import cargar_devolucion
 
@@ -183,9 +186,10 @@ class Command(BaseCommand):
 
             cargar_fichas()
         if rubro == Rubro.ACADEMIA:
-            from cobranzas.demo import cargar_clases
+            from cobranzas.demo import cargar_clases, cargar_roles
 
             cargar_clases()
+            cargar_roles()
         if rubro == Rubro.RESTAURANTE:  # dos cajas: la principal (series generales) y la barra con su propia serie
             from caja.models import PuntoCaja, SesionCaja
 

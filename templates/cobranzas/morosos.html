@@ -9,6 +9,7 @@
   <div class="btn-group">
     <a href="?plan={{ plan }}" class="btn btn-sm {% if ver == 'vencidos' %}btn-danger{% else %}btn-outline-danger{% endif %}">Vencidos</a>
     <a href="?ver=proximos&plan={{ plan }}" class="btn btn-sm {% if ver == 'proximos' %}btn-warning{% else %}btn-outline-warning{% endif %}">Vencen en {{ cfg.dias_aviso }} día{{ cfg.dias_aviso|pluralize }}</a>
+    {% if cfg.dias_baja %}<a href="{% url 'cobranzas:ausentes' %}" class="btn btn-sm btn-outline-secondary">Ya no vienen</a>{% endif %}
   </div>
   <form method="get" class="d-inline">{% if ver == "proximos" %}<input type="hidden" name="ver" value="proximos">{% endif %}
     <select name="plan" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Plan">

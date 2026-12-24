@@ -24,6 +24,7 @@ ACCIONES = {
     "delivery.rendicion": ("Repartidor que rindió de menos o de más", "Caja"),
     "socio.ingreso_sin_pago": ("Socio que entró sin estar al día", "Clientes"),
     "socio.congelado": ("Membresía congelada o descongelada", "Clientes"),
+    "cobranza.reactivar": ("Inscrito que volvió después de una baja", "Clientes"),
     "cobranza.precio_especial": ("Precio especial de un inscrito", "Precios y costos"),
     "cuota.exonerada": ("Cuota exonerada", "Anulaciones"),
     "cobranza.precio_plan": ("Nuevo precio de un plan para sus inscritos", "Precios y costos"),

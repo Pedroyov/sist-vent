@@ -20,6 +20,7 @@ urlpatterns = [
     path("recibo/<int:pk>/", views.recibo, name="recibo"),
     path("recibo/<int:pk>/anular/", views.anular, name="anular"),
     path("morosos/", views.morosos, name="morosos"),
+    path("ya-no-vienen/", views.ausentes, name="ausentes"),
     path("planes/", views.planes, name="planes"),
     path("planes/nuevo/", views.plan_form, name="plan_nuevo"),
     path("planes/<int:pk>/", views.plan_form, name="plan_editar"),

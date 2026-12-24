@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import UsuarioForm
-from .permisos import CODIGOS, MODULOS, NOMBRE_MODULO, PERMISOS, acceso_total, acceso_total_requerido, permiso_requerido
+from .permisos import CODIGOS, MODULOS, NOMBRE_MODULO, PERMISO_FUNCION, PERMISOS, acceso_total, acceso_total_requerido, permiso_requerido
 from .roles import roles_disponibles
 
 User = get_user_model()
@@ -106,7 +106,9 @@ def _grupos_roles():
 
     from .permisos import ROLES_BASE
 
-    grupos = list(Group.objects.filter(permisos_sis__isnull=False).select_related("permisos_sis")
+    from .roles import roles_ocultos
+
+    grupos = list(Group.objects.filter(permisos_sis__isnull=False).exclude(name__in=roles_ocultos()).select_related("permisos_sis")
                   .annotate(n_usuarios=Count("user", filter=models.Q(user__is_active=True))))
     grupos.sort(key=lambda g: (ROLES_BASE.index(g.name) if g.name in ROLES_BASE else 99, g.name.lower()))
     for g in grupos:
@@ -122,6 +124,12 @@ def roles(request):
 
     grupos = _grupos_roles()
     ajustes = Ajustes.cargar()
+    from .permisos import modulos_activos
+
+    activos = modulos_activos(ajustes)
+    mods = ["ventas", "productos", *[m[0] for m in MODULOS], "config"]
+    visibles = {p[0] for p in PERMISOS if p[1] in activos and p[1] in mods
+                and (p[0] not in PERMISO_FUNCION or ajustes.usa(PERMISO_FUNCION[p[0]]))}
     if request.method == "POST":
         accion = request.POST.get("accion")
         if accion == "permisos":
@@ -130,8 +138,9 @@ def roles(request):
             for g in grupos:
                 if g.total:
                     continue
-                marcados = [c for c in request.POST.getlist(f"p_{g.pk}") if c in CODIGOS]
                 antes = set(g.permisos_sis.permisos or [])
+                # lo que no se ve (módulos o funciones apagados) se conserva para cuando se vuelvan a encender
+                marcados = [c for c in request.POST.getlist(f"p_{g.pk}") if c in visibles] + [c for c in antes if c not in visibles]
                 g.permisos_sis.permisos = [c for c in CODIGOS if c in marcados]
                 g.permisos_sis.save()
                 dados, quitados = sorted(set(marcados) - antes), sorted(antes - set(marcados))
@@ -142,17 +151,15 @@ def roles(request):
             messages.success(request, "Permisos guardados. Se aplican desde la siguiente pantalla que abra cada usuario.")
         return redirect("core:roles")
 
-    from .permisos import modulos_activos
-
     inactivos = set(ajustes.modulos_inactivos)
-    activos = modulos_activos(ajustes)
     secciones = []
     for mod in ["ventas", "productos", *[m[0] for m in MODULOS], "config"]:
         if mod not in activos:
             continue  # los módulos que el administrador desactivó no se muestran
         secciones.append({
             "codigo": mod, "nombre": NOMBRE_MODULO[mod], "inactivo": False,
-            "permisos": [{"codigo": p[0], "texto": p[2]} for p in PERMISOS if p[1] == mod],
+            "permisos": [{"codigo": p[0], "texto": p[2]} for p in PERMISOS
+                         if p[1] == mod and (p[0] not in PERMISO_FUNCION or ajustes.usa(PERMISO_FUNCION[p[0]]))],
         })
     return render(request, "core/config/roles.html", {
         "grupos": grupos, "secciones": secciones,
@@ -177,7 +184,7 @@ def rol_form(request, pk=None):
         nombre = f.CharField(label="Nombre del rol", max_length=60, help_text="Por ejemplo: Mozo, Almacén, Estilista, Supervisor.")
         descripcion = f.CharField(label="Descripción", max_length=150, required=False)
         copiar = f.ChoiceField(label="Empezar con los permisos de", required=False, choices=[("", "Ninguno (marcarlos después)")] + [
-            (g.pk, g.name) for g in Group.objects.filter(permisos_sis__isnull=False).order_by("name")])
+            (g.pk, g.name) for g in Group.objects.filter(permisos_sis__isnull=False, name__in=roles_disponibles()).order_by("name")])
 
         def clean_nombre(self):
             n = " ".join(self.cleaned_data["nombre"].split())

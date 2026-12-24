@@ -575,3 +575,19 @@ Medido con una base de un año de una tienda (1 500 productos, 2 000 clientes, ~
 ## Historial
 
 Esta base salió del sistema escolar. El commit `a4337f9 Base inicial` de git guarda las apps del colegio (alumnos, cobranza, asistencia, notas, programación, personal) por si se quiere consultar cómo se hizo algo, por ejemplo los recibos, la caja o los recordatorios por WhatsApp de `cobranza`.
+
+## Volver después de una baja (24/12)
+
+`cobranzas.servicios.reactivar` en un plan sin fin (mensualidad) ya no revive las cuotas quitadas ni genera los meses que estuvo fuera: el día de pago pasa a ser hoy y la primera cuota nueva vence hoy (`generar(..., desde=hoy)`). Paga el precio actual del plan, salvo que tenga precio especial o beca: lo dice `tiene_precio_especial` (última anotación `cobranza.precio_especial` de la inscripción con su precio actual). Lo que debía antes de la baja se sigue debiendo. Se anota en la bitácora como `cobranza.reactivar`. Un plan con número fijo de cuotas retoma las que le faltaban, como antes.
+
+## Ya no vienen (24/12)
+
+`cobranzas.servicios.ya_no_vienen` lista las mensualidades activas (plan sin fin) cuya cuota más antigua sin ningún pago venció hace `Config.dias_baja` días o más (30 por defecto, 0 = apagado; migración `cobranzas/0007`) y, con Control de ingreso, sin ingresos desde ese vencimiento. Es solo sugerencia: sale en el inicio de Mensualidades, en Pendientes de quien tiene `cobranzas.gestionar` y en `cobranzas:ausentes`. `baja_por_ausencia` (solo `cobranzas.gestionar`, porque exonera) exonera con «No vino» las cuotas sin ningún pago vencidas después de su último ingreso (todas, sin Control de ingreso) y luego `dar_baja`. Lo pagado en parte y la matrícula se siguen debiendo. La demo de gimnasio trae 3 socios así.
+
+## Roles que el negocio no usa (24/12)
+
+`core.roles.ROL_MODULO` une Mozo, Cocina, Profesional y Repartidor con su módulo. `roles_ocultos()` son los de módulo apagado que ningún usuario activo tiene: no salen en Roles y permisos, en el formulario de usuarios (salvo los que ya tiene el usuario que se edita), en el filtro de Usuarios ni en «Empezar con los permisos de». `core.permisos.PERMISO_FUNCION` oculta los permisos de funciones apagadas (agotados, menú del día, ficha). Al guardar la tabla, lo marcado en lo que no se ve se conserva (antes se perdía lo de los módulos apagados). La demo de gimnasio crea los roles Recepción (lo de Cajero sin fiar ni cobrar deudas; el usuario `cajero` lo tiene) e Instructor (`cobranzas.ingreso`; usuario `instructor`, unido a la persona Kevin Rojas). Quien solo tiene `cobranzas.ingreso` ve Ingreso de socios y Clases en su inicio y en el menú, sin las pestañas que piden `cobranzas.ver`. Las clases del día salen por hora.
+
+## Manual solo con lo que el negocio usa y gastos del gimnasio (24/12)
+
+`core/manual_filtro.py`: `CONDICIONES` une cada sección del manual («s-8», «s-4-10») con el módulo o función que la hace aparecer; la vista `core:manual` quita del HTML y del índice las secciones de lo apagado (sigue a lo encendido, no al rubro). Si se agrega un capítulo de un módulo o función, agregarlo en `CONDICIONES`. «Descargar PDF» (el del manual completo) se cambió por «Imprimir o guardar PDF», que imprime solo lo visible. `generar_manual` no ponía id a las secciones cuyo `<section>` pandoc partía en dos líneas (la 13.9): corregido. Demo de gimnasio: proveedores y compras propios (`compras.demo._compras_gimnasio`), gastos del mes pasado y de este fuera de caja con su tipo (`caja.demo.cargar_gastos`; desactiva «Gas» y «Empaques», agrega «Publicidad y redes»); `cargar_ventas(gastos=False)` para no mezclar los gastos genéricos.

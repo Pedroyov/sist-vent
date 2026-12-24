@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% load sis %}
+{% block title %}Ya no vienen{% endblock %}
+{% block page_title %}Ya no vienen{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li><li class="breadcrumb-item active">Ya no vienen</li>{% endblock %}
+{% block content %}
+{% include "cobranzas/partials/menu.html" with activo="morosos" %}
+<p class="text-body-secondary small mb-3">Socios con la mensualidad vencida hace más de {{ cfg.dias_baja }} días sin pagar{% if usa_ingreso %} y que no han vuelto a entrar desde entonces{% endif %}.
+  Al darlos de baja, las cuotas de los meses que no vino se exoneran y lo demás que deba se sigue debiendo. Si vuelve, se reactiva y empieza de nuevo ese día.</p>
+<form method="post">{% csrf_token %}
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center">
+    {% if lista and P.cobranzas_gestionar %}<div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="todos" onchange="document.querySelectorAll('.marca').forEach(c => c.checked = this.checked); revisar()">
+      <label class="form-check-label" for="todos">{{ lista|length }} socio{{ lista|length|pluralize }}</label></div>
+    {% else %}<span>{{ lista|length }} socio{{ lista|length|pluralize }}</span>{% endif %}
+  </div>
+  {% if lista %}
+  <ul class="list-group list-group-flush">
+    {% for a in lista %}<li class="list-group-item d-flex gap-2 align-items-center">
+      {% if P.cobranzas_gestionar %}<input class="form-check-input marca flex-shrink-0" type="checkbox" name="insc" value="{{ a.insc.pk }}" onchange="revisar()" aria-label="Marcar a {{ a.insc.quien }}">{% endif %}
+      <div class="flex-grow-1 min-w-0">
+        <a href="{% url 'cobranzas:cuenta' a.insc.cliente_id %}" class="fw-semibold">{{ a.insc.quien }}</a>
+        <div class="small text-body-secondary">{{ a.insc.plan.nombre }} · sin pagar desde el {{ a.desde|date:"d/m/Y" }}{% if usa_ingreso %} · {% if a.ultimo %}vino por última vez el {{ a.ultimo|date:"d/m/Y" }}{% else %}no tiene ingresos registrados{% endif %}{% endif %}</div>
+      </div>
+      <span class="text-nowrap small">{{ a.deuda|soles }}</span>
+    </li>{% endfor %}
+  </ul>
+  {% else %}<div class="card-body small text-body-secondary">Nadie en esta lista: todos pagan o siguen viniendo.</div>{% endif %}
+  {% if lista and P.cobranzas_gestionar %}<div class="card-footer d-flex">
+    <button id="dar-baja" class="btn btn-outline-danger ms-auto" disabled><i class="bi bi-person-dash me-1"></i>Dar de baja a los marcados</button></div>
+  {% elif lista %}<div class="card-footer small text-body-secondary">Darlos de baja lo hace Administración.</div>{% endif %}
+</div>
+</form>
+<script>
+function revisar() { const b = document.getElementById("dar-baja"); if (b) b.disabled = !document.querySelector(".marca:checked"); }
+</script>
+{% endblock %}

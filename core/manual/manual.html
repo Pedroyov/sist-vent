@@ -155,8 +155,13 @@ Gastos.</figcaption>
 <p>El manual también está en el sistema: menú de tu nombre (arriba a la
 derecha) → <strong>Manual de usuario</strong>. Tiene el índice, un
 <strong>buscador</strong> (escribe «cerrar caja» y muestra solo lo que
-habla de eso) y el botón <strong>Descargar PDF</strong> para
-imprimirlo.</p>
+habla de eso) y el botón <strong>Imprimir o guardar PDF</strong>.</p>
+<p>Dentro del sistema el manual muestra <strong>solo lo que tu negocio
+usa</strong>: un gimnasio no ve los capítulos de Mesas, Cocina o
+Delivery, ni los de funciones apagadas (combos, menú del día…). Si se
+enciende un módulo o una función, su capítulo aparece. Por eso los
+números de capítulo pueden saltar (del 7 al 12, por ejemplo): son los
+mismos de este documento completo.</p>
 <figure>
 <img src="/static/manual/capturas/110_ayuda_pantalla.jpg" width="760" height="1645" loading="lazy"
 alt="El panel del «?» en la pantalla de Gastos." />
@@ -164,8 +169,7 @@ alt="El panel del «?» en la pantalla de Gastos." />
 Gastos.</figcaption>
 </figure>
 </section>
-<section id="exportar-a-excel-e-imprimir-o-guardar-en-pdf"
-class="level3">
+<section id="exportar-a-excel-e-imprimir-o-guardar-en-pdf" class="level3">
 <h3>Exportar a Excel e imprimir o guardar en PDF</h3>
 <p>En las pantallas con listas o totales importantes hay dos botones,
 uno al lado del otro:</p>
@@ -405,6 +409,11 @@ caja (11.6)</td>
 </tr>
 </tbody>
 </table></div>
+<p>Mozo, Cocina, Profesional y Repartidor solo aparecen si el negocio
+usa su módulo (Mesas, Pantalla de cocina, Citas o Delivery) o si alguien
+ya tiene ese rol: un gimnasio o una bodega no los ve. Cada negocio puede
+crear sus propios roles (3.7), por ejemplo <strong>Recepción</strong> o
+<strong>Instructor</strong> en un gimnasio.</p>
 <p>El <strong>administrador principal</strong> (superusuario) es el
 único que ve <strong>Módulos del sistema</strong>. El gerente o dueño
 del local debe ser un usuario normal con el rol
@@ -528,7 +537,15 @@ personal</strong>; la gerente es la dueña y no figura ahí.</p>
 <p>La demo de <strong>academia o gimnasio</strong> es un gimnasio con
 unos 100 socios: planes mensual, estudiante, trimestral, anual y paquete
 de clases; morosos, ingresos del día y de las últimas semanas, clases
-grupales con sus instructores y venta de suplementos.</p>
+grupales con sus instructores y venta de suplementos. Trae dos roles
+propios de gimnasio: <strong>cajero</strong> (Luis Ramos) entra con el
+rol <strong>Recepción</strong> (puerta, inscripciones, cuotas y
+mostrador; no fía) e <strong>instructor</strong> (Kevin Rojas) con el
+rol <strong>Instructor</strong> (clases e ingreso; no cobra). También
+trae 3 socios que ya no vienen (15.7), compras a sus proveedores
+(suplementos a crédito, bebidas y accesorios), los gastos del mes
+(alquiler, luz, agua, internet, contador, publicidad, limpieza) y sus
+máquinas en Bienes del negocio con su mantenimiento.</p>
 <p>La demo de <strong>restaurante</strong> trae además jugos y batidos y
 una heladería (helados por bolas con sabores y toppings, copas,
 milkshakes, raspadilla). La de <strong>peluquería</strong> trae también
@@ -626,8 +643,7 @@ alt="Pendientes del administrador: comprobantes, cajas abiertas, productos por r
 por cobrar (fiado), productos activos, cobrado del mes en cuotas, etc.
 Tocar una tarjeta lleva a su detalle.</p>
 </section>
-<section id="segundo-paso-al-entrar-código-por-correo-o-app"
-class="level2">
+<section id="s-2-4" class="level2">
 <h2>2.4 Segundo paso al entrar (código por correo o app)</h2>
 <p>Las cuentas de <strong>Administración</strong> pueden anular ventas,
 cambiar precios y dar permisos. Por eso cada negocio decide si, además
@@ -1417,6 +1433,14 @@ los <strong>autoriza en el momento</strong> con su usuario y clave, y
 queda registrado.</li>
 <li>Administración siempre tiene todos los permisos de los módulos
 activos.</li>
+<li>Solo salen los permisos de los módulos y funciones que el negocio
+usa (por ejemplo, “Armar el menú del día” no sale si no usas el menú del
+día). Lo que estaba marcado en lo que no se ve se conserva: si enciendes
+ese módulo o función, vuelve como estaba.</li>
+<li>Ejemplo en un gimnasio: <strong>Instructor</strong> con solo
+“Registrar el ingreso de los socios”: en su inicio ve <strong>Ingreso de
+socios</strong> y <strong>Clases</strong>, separa cupos y marca la
+asistencia, pero no cobra ni ve lo que deben los socios.</li>
 </ul>
 </section>
 <section id="s-3-8" class="level2">
@@ -1698,8 +1722,7 @@ a mano el inventario físico. Quien puede ver costos lo recibe
 <strong>valorizado</strong>: costo, valor de cada producto, de cada
 categoría y del total.</p>
 </section>
-<section id="opciones-al-pedir-niveles-con-opciones-y-detallado"
-class="level2">
+<section id="s-4-5" class="level2">
 <h2>4.5 Opciones al pedir (niveles Con opciones y Detallado)</h2>
 <p><strong>Productos → Opciones al pedir.</strong> Un
 <strong>grupo</strong> es una pregunta que se hace al pedir: Término de
@@ -1764,8 +1787,7 @@ crea, qué se actualiza y qué tiene errores) antes de guardar.</li>
 ventas pasadas quedan intactas. Un producto sin ventas sí se puede
 borrar con la papelera.</p>
 </section>
-<section id="dónde-se-prepara-cocina-barra-o-mozo-restaurantes"
-class="level2">
+<section id="s-4-9" class="level2">
 <h2>4.9 Dónde se prepara: cocina, barra o mozo (restaurantes)</h2>
 <p>Cada categoría tiene <strong>Se prepara en</strong>. Al enviar un
 pedido, cada cosa va a su lugar:</p>
@@ -1838,8 +1860,7 @@ comanda ven lo que trae; el ticket solo dice “Combo familiar (Inca Kola
 1.5 L)”. Si no le pones costo al combo, su ganancia se calcula con el
 costo de lo que trae.</p>
 </section>
-<section id="listas-de-precios-por-cantidad-y-por-tipo-de-cliente"
-class="level2">
+<section id="s-4-11" class="level2">
 <h2>4.11 Listas de precios (por cantidad y por tipo de cliente)</h2>
 <p>Con la función <strong>Listas de precios</strong> encendida (3.5), el
 precio cambia solo al vender, sin pedir motivo ni autorización. No es un
@@ -2955,8 +2976,7 @@ día queda como su último día (<strong>Trabajó hasta</strong>, se puede
 corregir). Su sueldo se cuenta hasta esa fecha, así que su última
 planilla sale completa aunque se le pague después.</p>
 </section>
-<section id="conciliar-yape-plin-tarjeta-y-transferencias-con-el-banco"
-class="level2">
+<section id="s-6-9" class="level2">
 <h2>6.9 Conciliar Yape, Plin, tarjeta y transferencias con el banco</h2>
 <p><strong>Gestión → Conciliar Yape y bancos</strong> (por defecto, solo
 Administración). Cada día se compara lo que el sistema registró por cada
@@ -3048,8 +3068,7 @@ variables. Lo pagado por mercadería o insumos no es gasto del periodo:
 su costo sale cuando se vende (es el <strong>costo de los productos
 vendidos</strong>).</p>
 </section>
-<section id="bienes-del-negocio-máquinas-equipos-y-muebles"
-class="level2">
+<section id="s-6-11" class="level2">
 <h2>6.11 Bienes del negocio (máquinas, equipos y muebles)</h2>
 <p>Con la función <strong>Bienes del negocio</strong> encendida (3.5),
 <strong>Compras y gastos → Bienes del negocio</strong> (quien supervisa
@@ -3996,8 +4015,7 @@ precio en Vender, se respeta solo si tienes permiso para cambiar
 precios. El descuento de Vender no pasa al pedido: se pone al
 cobrar.</p>
 </section>
-<section id="repartidor-con-su-usuario-mis-entregas-y-por-rendir"
-class="level2">
+<section id="s-11-6" class="level2">
 <h2>11.6 Repartidor con su usuario: Mis entregas y Por rendir</h2>
 <p>El repartidor puede tener su propio usuario para ver sus pedidos en
 el celular. Él <strong>solo entrega</strong>: caja toma y despacha los
@@ -4533,8 +4551,7 @@ pago, vencimiento, lo pendiente de cobro y el estado en SUNAT; las notas
 de crédito en negativo) y una hoja con las deudas marcadas como
 incobrables.</p>
 </section>
-<section id="sin-facturación-electrónica-boleta-o-factura-hecha-aparte"
-class="level2">
+<section id="s-13-9" class="level2">
 <h2>13.9 Sin facturación electrónica: boleta o factura hecha aparte</h2>
 <p>Si el negocio <strong>no</strong> usa el módulo de facturación del
 sistema (hace sus boletas y facturas en SUNAT o en otro facturador),
@@ -5153,8 +5170,7 @@ el mes cerró sin llegar.</li>
 <li>Ponerla o cambiarla queda en la <strong>Bitácora</strong>.</li>
 </ul>
 </section>
-<section id="mejores-clientes-nuevos-y-los-que-volvieron"
-class="level2">
+<section id="s-14-8" class="level2">
 <h2>14.8 Mejores clientes, nuevos y los que volvieron</h2>
 <p>En <strong>Reportes → Clientes y deudas</strong>, arriba: cuántos
 clientes <strong>nuevos</strong> compraron en el periodo (su primera
@@ -5455,7 +5471,10 @@ vencido se sigue debiendo</strong></td>
 </tr>
 <tr>
 <td>Reactivar</td>
-<td>Vuelve a activar a alguien dado de baja</td>
+<td>Para quien vuelve después de una baja. En una mensualidad empieza de
+nuevo ese día: no se le cobran los meses que no vino y paga el precio
+actual del plan (si tenía precio especial o beca, lo conserva). Lo que
+debía antes de irse se sigue debiendo</td>
 </tr>
 </tbody>
 </table></div>
@@ -5499,6 +5518,34 @@ recordarle antes de que venza.</li>
 alumno, cuánto y cuándo venció): solo pulsa enviar.</li>
 <li>Se puede filtrar por plan y exportar a Excel.</li>
 </ul>
+<section id="ya-no-vienen" class="level3">
+<h3>Ya no vienen</h3>
+<p>Cuando un socio tiene la mensualidad vencida hace más de 30 días, no
+ha pagado nada y (si usas Control de ingreso) no ha vuelto a entrar
+desde entonces, el inicio de Mensualidades y el de Administración
+avisan: <strong>“3 socios ya no vienen”</strong>. La lista está en
+<strong>Morosos → Ya no vienen</strong>.</p>
+<figure>
+<img src="/static/manual/capturas/231_ya_no_vienen.jpg" width="390" height="844" loading="lazy"
+alt="Ya no vienen: se marcan y se dan de baja juntos." />
+<figcaption aria-hidden="true">Ya no vienen: se marcan y se dan de baja
+juntos.</figcaption>
+</figure>
+<ul>
+<li>El sistema solo sugiere: nadie se da de baja solo. Marca a quienes
+correspondan y pulsa <strong>Dar de baja a los marcados</strong> (solo
+Administración).</li>
+<li>Al darlos de baja, las cuotas de los meses que no vino se exoneran
+con el motivo “No vino”. Si entró algún día después de que venció una
+cuota, esa sí se sigue debiendo, igual que lo pagado en parte y la
+matrícula.</li>
+<li>Si vuelve, en su cuenta: menú de la inscripción →
+<strong>Reactivar</strong>. Empieza de nuevo ese día con el precio
+actual del plan (ver 15.5).</li>
+<li>Los 30 días se cambian en <strong>Avisos y mora</strong>; con 0 no
+se sugiere a nadie.</li>
+</ul>
+</section>
 </section>
 <section id="s-15-8" class="level2">
 <h2>15.8 Avisos y mora</h2>
@@ -5519,6 +5566,11 @@ alumno, cuánto y cuándo venció): solo pulsa enviar.</li>
 <td>Avisar antes del vencimiento</td>
 <td>Cuántos días antes una cuota sale en “Vencen pronto” (3 por
 defecto)</td>
+</tr>
+<tr>
+<td>Sugerir la baja después de</td>
+<td>Días sin pagar (y sin venir) para que el socio salga en “Ya no
+vienen” (30 por defecto; 0 = no sugerir)</td>
 </tr>
 <tr>
 <td>Cobrar mora por atraso</td>
@@ -6247,8 +6299,7 @@ su estado.</li>
 faltan confirmar para hoy y mañana. Lo que quedó sin marcar de días
 anteriores pasa solo a “No vino”.</p>
 </section>
-<section id="cliente-sin-cita-el-trabajador-avisa-y-caja-cobra"
-class="level2">
+<section id="s-17-5" class="level2">
 <h2>17.5 Cliente sin cita: el trabajador avisa y caja cobra</h2>
 <p>Cuando llega alguien <strong>sin cita</strong>, todo se hace en tres
 pasos. Lo puede hacer el cajero (o la recepción) o quien atiende, desde

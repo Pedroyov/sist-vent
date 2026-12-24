@@ -24,6 +24,10 @@ class Config(models.Model):
                                                    help_text="Días después del vencimiento en que todavía no se cobra mora.")
     dias_aviso = models.PositiveSmallIntegerField("avisar antes del vencimiento", default=3, validators=[MaxValueValidator(30)],
                                                   help_text="Días antes de que venza una cuota para que salga en «Por vencer».")
+    dias_baja = models.PositiveSmallIntegerField(
+        "sugerir la baja después de", default=30, validators=[MaxValueValidator(180)],
+        help_text="Días con la mensualidad vencida sin pagar (y sin venir, si usas Control de ingreso) para que salga en "
+                  "«Ya no vienen» con la sugerencia de darlo de baja. 0 = no sugerir.")
     # --- Gimnasios: control de ingreso y congelar (función «Control de ingreso» en Datos del negocio) ---
     dias_tolerancia = models.PositiveSmallIntegerField(
         "días de tolerancia al entrar", default=0, validators=[MaxValueValidator(15)],

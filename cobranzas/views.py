@@ -21,7 +21,7 @@ from .models import CERO, Asistencia, Config, Congelamiento, Cuota, Inscripcion,
 from .servicios import (CobranzaError, adelantar, agrupar_por_cliente, al_dia, anular_pago, cambiar_precio, cobrar, codigo_carne,
                         congelar, dar_baja, descongelar, dias_congelados, enlace_whatsapp, estado_ingreso, exonerar, inscribir,
                         para_ingreso, pendientes, por_codigo, por_vencer, quitar_mora, reactivar, registrar_ingreso, resumen, usar_sesion,
-                        vencidas)
+                        vencidas, ya_no_vienen, baja_por_ausencia)
 
 BC = ("Cobranzas", "cobranzas:inicio")
 
@@ -65,7 +65,7 @@ def inicio(request):
     return render(request, "cobranzas/inicio.html", {
         "r": resumen(hoy), "morosos": morosos[:8], "n_morosos": len(morosos), "proximos": proximos[:8], "n_proximos": len(proximos),
         "ultimos": Pago.objects.filter(anulado=False).select_related("cliente", "usuario")[:8],
-        "cfg": Config.cargar(), "hoy": hoy,
+        "cfg": Config.cargar(), "hoy": hoy, "n_ausentes": len(ya_no_vienen(hoy)),
     })
 
 
@@ -297,8 +297,9 @@ def accion_inscripcion(request, pk, accion):
             n = dar_baja(insc, request.user, request.POST.get("motivo"))
             messages.success(request, f"{insc.quien} quedó de baja." + (f" Se quitaron {n} cuota{'s' if n != 1 else ''} que aún no vencían." if n else ""))
         elif accion == "reactivar":
-            reactivar(insc)
-            messages.success(request, f"{insc.quien} vuelve a estar activo.")
+            reactivar(insc, request.user)
+            messages.success(request, f"{insc.quien} vuelve a estar activo." + (
+                f" Empieza de nuevo desde hoy a S/ {insc.precio:.2f}; no se le cobran los meses que no vino." if insc.plan.es_indefinido else ""))
         elif accion == "adelantar":
             n = adelantar(insc, request.POST.get("n") or 1)
             messages.success(request, f"Se agregaron {n} periodo{'s' if n != 1 else ''} para pagar por adelantado.")
@@ -324,6 +325,38 @@ def accion_cuota(request, pk, accion):
 
 
 # --- Morosos y por vencer ------------------------------------------------------------
+
+@permiso_requerido("cobranzas.ver")
+def ausentes(request):
+    """Los que ya no vienen: sugerencia de darlos de baja (lo hace quien puede exonerar, porque se exoneran sus cuotas)."""
+    al_dia()
+    hoy = timezone.localdate()
+    if request.method == "POST":
+        if not puede(request.user, "cobranzas.gestionar"):
+            messages.error(request, "Solo Administración puede dar de baja desde esta lista.")
+            return redirect("cobranzas:ausentes")
+        lista = {a["insc"].pk: a["insc"] for a in ya_no_vienen(hoy)}
+        ids = request.POST.getlist("insc")
+        hechos, exoneradas = 0, 0
+        for i in ids:
+            insc = lista.get(int(i)) if str(i).isdigit() else None
+            if insc is None:
+                continue
+            try:
+                exoneradas += baja_por_ausencia(insc, request.user)
+                hechos += 1
+            except CobranzaError as e:
+                messages.error(request, str(e))
+        if hechos:
+            messages.success(request, f"{hechos} dado{'s' if hechos != 1 else ''} de baja"
+                             + (f"; se exoneraron {exoneradas} cuota{'s' if exoneradas != 1 else ''} de meses que no vino" if exoneradas else "")
+                             + ". Si vuelven, se reactivan y empiezan de nuevo ese día.")
+        return redirect("cobranzas:ausentes")
+    from core.models import Ajustes
+
+    return render(request, "cobranzas/ausentes.html", {"lista": ya_no_vienen(hoy), "cfg": Config.cargar(), "hoy": hoy,
+                                                       "usa_ingreso": Ajustes.cargar().usa_ingreso})
+
 
 @permiso_requerido("cobranzas.ver")
 def morosos(request):

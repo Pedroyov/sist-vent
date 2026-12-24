@@ -203,6 +203,12 @@ class Tablero:
             a.append({"texto": "Delivery", "url": reverse("mesas:pedidos"), "icono": "bi-scooter", "color": "danger"})
         if puede(u, "delivery.repartir"):
             a.append({"texto": "Mis entregas", "url": reverse("mesas:mis_entregas"), "icono": "bi-geo-alt", "color": "danger"})
+        if puede(u, "cobranzas.ingreso"):
+            aj = Ajustes.cargar()
+            if aj.usa_ingreso:
+                a.append({"texto": "Ingreso de socios", "url": reverse("cobranzas:ingreso"), "icono": "bi-door-open", "color": "success"})
+            if aj.usa_clases:
+                a.append({"texto": "Clases", "url": reverse("cobranzas:clases"), "icono": "bi-people-fill", "color": "info"})
         if puede(u, "cobranzas.ver"):
             a.append({"texto": t["cobranzas"], "url": reverse("cobranzas:inicio"), "icono": "bi-calendar-check", "color": "primary"})
         if puede(u, "cobranzas.inscribir"):
@@ -373,6 +379,14 @@ class Tablero:
         if r["morosos"]:
             self.pendientes.append(_pend(f"{_plural(r['morosos'], 'persona')} con cuotas vencidas ({soles(r['vencido'])})",
                                          reverse("cobranzas:morosos"), "bi-calendar-x", "danger", "Mándales el recordatorio por WhatsApp."))
+        if puede(self.user, "cobranzas.gestionar"):
+            from cobranzas.models import Config
+            from cobranzas.servicios import ya_no_vienen
+
+            n = len(ya_no_vienen())
+            if n:
+                self.pendientes.append(_pend(f"{_plural(n, 'socio')} ya no {'viene' if n == 1 else 'vienen'}", reverse("cobranzas:ausentes"),
+                                             "bi-person-dash", "secondary", f"Más de {Config.cargar().dias_baja} días sin pagar. Revisa y dales de baja."))
         if r["por_vencer"]:
             self.pendientes.append(_pend(f"Cuotas por vencer: {soles(r['por_vencer'])}", reverse("cobranzas:morosos") + "?ver=proximos",
                                          "bi-hourglass-split", "warning"))

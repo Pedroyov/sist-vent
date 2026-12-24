@@ -14,7 +14,7 @@ from .models import MetodoPago, Venta
 from .servicios import registrar_venta
 
 
-def cargar_ventas(dias=7, por_dia=(6, 14)):
+def cargar_ventas(dias=7, por_dia=(6, 14), gastos=True):
     if Venta.objects.exists():
         return Venta.objects.count()
     azar = random.Random(42)
@@ -35,15 +35,15 @@ def cargar_ventas(dias=7, por_dia=(6, 14)):
             s = SesionCaja.abierta_de(u) or abrir(u, Decimal(azar.choice([50, 100, 100, 150])))
             SesionCaja.objects.filter(pk=s.pk).update(abierta_en=apertura)
             cajas.append(s)
-        if azar.random() < .6 and calcular(cajas[0])["esperado"] >= 120:  # el pago sale de lo que hay en el cajón
+        if gastos and azar.random() < .6 and calcular(cajas[0])["esperado"] >= 120:  # el pago sale de lo que hay en el cajón
             m = movimiento(cajas[0], MovimientoCaja.Tipo.EGRESO, Decimal(azar.choice([25, 40, 60, 85])), "Pago a proveedor de bebidas",
                            cajas[0].usuario, MovimientoCaja.Categoria.PROVEEDOR)
             MovimientoCaja.objects.filter(pk=m.pk).update(fecha=apertura + timedelta(hours=3))
-        if azar.random() < .3 and calcular(cajas[0])["esperado"] >= 30:
+        if gastos and azar.random() < .3 and calcular(cajas[0])["esperado"] >= 30:
             m = movimiento(cajas[0], MovimientoCaja.Tipo.EGRESO, Decimal(azar.choice([8, 12, 15, 20])),
                            azar.choice(["Movilidad", "Útiles de limpieza", "Bolsas"]), cajas[0].usuario, MovimientoCaja.Categoria.GASTO)
             MovimientoCaja.objects.filter(pk=m.pk).update(fecha=apertura + timedelta(hours=5))
-        if d == dias - 1:  # un pago grande que no sale del cajón
+        if gastos and d == dias - 1:  # un pago grande que no sale del cajón
             from caja.servicios import gasto_fuera_de_caja
 
             gasto_fuera_de_caja(Decimal("800"), "Alquiler del local (transferencia)", vendedores[-1], MovimientoCaja.Categoria.GASTO, dia)

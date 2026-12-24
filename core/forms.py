@@ -202,7 +202,8 @@ class UsuarioForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.es_nuevo = self.instance.pk is None
-        self.fields["rol"].choices = [(r, r) for r in roles_disponibles()]
+        tiene = list(self.instance.groups.values_list("name", flat=True)) if self.instance.pk else []
+        self.fields["rol"].choices = [(r, r) for r in roles_disponibles(incluir=tiene)]
         self.puede_dar_direccion = True
         self.fields["first_name"].required = True
         self.fields["last_name"].required = True

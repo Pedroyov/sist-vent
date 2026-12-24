@@ -2,7 +2,7 @@
 {% load sis %}
 {% block title %}Ingreso{% endblock %}
 {% block page_title %}Ingreso de socios{% endblock %}
-{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li><li class="breadcrumb-item active">Ingreso</li>{% endblock %}
+{% block breadcrumb %}{% if P.cobranzas_ver %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li>{% endif %}<li class="breadcrumb-item active">Ingreso</li>{% endblock %}
 {% block content %}
 {% include "cobranzas/partials/menu.html" with activo="ingreso" %}
 <form method="get" class="mb-3" autocomplete="off">

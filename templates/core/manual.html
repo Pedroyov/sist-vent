@@ -35,7 +35,7 @@
     <input type="search" id="buscar-manual" class="form-control" placeholder="Buscar en el manual: «cerrar caja», «boleta»…" autocomplete="off">
   </div>
   <button type="button" class="btn btn-outline-secondary d-lg-none" data-bs-toggle="collapse" data-bs-target="#indice-movil"><i class="bi bi-list-ul me-1"></i>Índice</button>
-  {% if hay_pdf %}<a href="{% static 'manual/manual.pdf' %}" class="btn btn-outline-primary ms-lg-auto" download><i class="bi bi-file-earmark-pdf me-1"></i>Descargar PDF</a>{% endif %}
+  <button type="button" class="btn btn-outline-primary ms-lg-auto" id="imprimir-manual"><i class="bi bi-file-earmark-pdf me-1"></i>Imprimir o guardar PDF</button>
   {% if fecha %}<span class="small text-body-secondary w-100">{{ fecha }}</span>{% endif %}
   <span class="small fw-semibold w-100 d-none" id="resultados"></span>
 </div>
@@ -53,6 +53,13 @@
 
 {% block extra_js %}
 <script>
+document.getElementById("imprimir-manual")?.addEventListener("click", function () {
+  // las capturas cargan al acercarse; para el PDF hacen falta todas
+  var imgs = Array.from(document.querySelectorAll(".manual img"));
+  imgs.forEach(function (i) { i.loading = "eager"; });
+  Promise.all(imgs.map(function (i) { return i.complete ? 0 : new Promise(function (r) { i.onload = i.onerror = r; }); }))
+    .then(function () { window.print(); });
+});
 (function () {
   // al abrir desde el «?» de una pantalla: ir a la sección y volver a ubicarla cuando terminen de cargar las capturas
   var h = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));

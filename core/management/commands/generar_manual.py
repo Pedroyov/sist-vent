@@ -57,7 +57,7 @@ class Command(BaseCommand):
                 indice.append({"id": ident, "nivel": int(nivel), "texto": html.unescape(re.sub(r"<[^>]+>", "", titulo)).strip()})
             return f'<section id="{ident}" class="level{nivel}">{m.group(3)}<h{nivel}>{titulo}</h{nivel}>'
 
-        cuerpo = re.sub(r'<section id="([^"]*)" class="level(\d)">(\s*)<h\d[^>]*>(.*?)</h\d>', seccion, cuerpo, flags=re.S)
+        cuerpo = re.sub(r'<section id="([^"]*)"\s+class="level(\d)">(\s*)<h\d[^>]*>(.*?)</h\d>', seccion, cuerpo, flags=re.S)
         # capturas: livianas, desde static; sin el ancho fijo del Word
         usadas = set(re.findall(r'src="capturas/([^"]+)"', cuerpo))
         for nombre in sorted(usadas):

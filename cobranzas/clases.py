@@ -25,7 +25,8 @@ def del_dia(fecha):
     """Las clases activas que tocan ese día, con cuántos lugares separados y cuántos asistieron."""
     clases = (Clase.objects.filter(activa=True).select_related("instructor")
               .annotate(ocupados=Count("lugares", filter=Q(lugares__fecha=fecha)),
-                        asistieron=Count("lugares", filter=Q(lugares__fecha=fecha, lugares__asistio=True))))
+                        asistieron=Count("lugares", filter=Q(lugares__fecha=fecha, lugares__asistio=True)))
+              .order_by("hora", "nombre"))
     return [c for c in clases if fecha.weekday() in (c.dias or [])]
 
 

@@ -17,6 +17,8 @@ PROVEEDORES = {
     Rubro.ROPA: [("Textiles Gamarra", "Rosa Quispe"), ("Confecciones Andinas", "Miguel Torres"), ("Accesorios Lima", "")],
     Rubro.LIBRERIA: [("Útiles Escolares Perú", "Ana Flores"), ("Papelera Central", "Jorge Díaz"), ("Editorial Arco", "")],
     Rubro.RESTAURANTE: [("Bebidas del Norte", "Lucía Ramos"), ("Avícola La Granja", "Pedro Huamán"), ("Gas Express", "")],
+    Rubro.ACADEMIA: [("Distribuidora Fit Nutrition", "Renzo Paredes"), ("Bebidas del Norte", "Lucía Ramos"),
+                     ("Accesorios Deportivos Lima", "")],
 }
 
 
@@ -59,6 +61,8 @@ def cargar_compras(rubro):
             telefono=f"98765{4320 + i}" if contacto else "", plazo=15 if i < 2 else 0))
     if rubro == Rubro.RESTAURANTE:
         return _compras_restaurante(admin, provs, variantes, hoy)
+    if rubro == Rubro.ACADEMIA:
+        return _compras_gimnasio(admin, provs, variantes, hoy)
     azar.shuffle(variantes)
     tercio = max(1, len(variantes) // 3)
     grupos = [variantes[:tercio], variantes[tercio:2 * tercio], variantes[2 * tercio:]]
@@ -86,6 +90,43 @@ def cargar_compras(rubro):
         documento = "BOL" if prov_i == 2 else "FAC"
         c = registrar_compra(admin, p, items, documento, "B001" if documento == "BOL" else "F001", str(numero),
                              dia, credito=credito, pago=None if credito else "fuera")
+        _fechar(c, dia)
+        if credito and atras >= 20:  # la vencida tiene un pago a cuenta
+            pagar(c, (c.total / 2).quantize(Decimal("0.10")), admin, "fuera", dia + timedelta(days=7))
+        n += 1
+    return n
+
+
+def _compras_gimnasio(admin, provs, variantes, hoy):
+    """Un gimnasio compra para revender: suplementos a la distribuidora (al crédito), bebidas y accesorios. Las máquinas
+    van en Bienes del negocio y el mantenimiento, el alquiler o la luz en Gastos (caja.demo.cargar_gastos)."""
+    from .servicios import pagar, registrar_compra
+
+    suple, bebidas, accesorios = provs
+    def lineas(cantidades):
+        """{"parte del nombre": cantidad por variante}: «Proteína whey 2 lb» compra 6 de chocolate y 6 de vainilla."""
+        salida = []
+        for v in variantes:
+            c = next((q for k, q in cantidades.items() if k in str(v)), 0)
+            if c:
+                costo = v.costo_efectivo or (v.precio_venta * Decimal("0.6")).quantize(Decimal("0.10"))
+                salida.append({"variante": v.pk, "cantidad": str(c), "costo": str(costo)})
+        return salida
+
+    plan = [  # (proveedor, días atrás, crédito, documento, número, líneas)
+        (suple, 22, True, "FAC", 2140, lineas({"whey 2 lb": 6, "Creatina": 4, "Pre-entreno": 3, "BCAA": 4, "Barra": 24})),
+        (bebidas, 15, False, "FAC", 3310, lineas({"Agua": 48, "rehidratante": 24, "energética": 12})),
+        (accesorios, 12, False, "BOL", 815, lineas({"Shaker": 10, "Guantes": 4, "Toalla": 8, "Candado": 10})),
+        (suple, 5, True, "FAC", 2188, lineas({"whey 2 lb": 3, "Creatina": 3, "Barra": 24})),
+        (bebidas, 2, False, "FAC", 3349, lineas({"Agua": 48, "rehidratante": 24})),
+    ]
+    n = 0
+    for p, atras, credito, documento, numero, items in plan:
+        if not items:
+            continue
+        dia = hoy - timedelta(days=atras)
+        c = registrar_compra(admin, p, items, documento, "B001" if documento == "BOL" else "F001", str(numero), dia,
+                             credito=credito, pago=None if credito else "fuera")
         _fechar(c, dia)
         if credito and atras >= 20:  # la vencida tiene un pago a cuenta
             pagar(c, (c.total / 2).quantize(Decimal("0.10")), admin, "fuera", dia + timedelta(days=7))

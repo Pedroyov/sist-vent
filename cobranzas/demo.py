@@ -78,6 +78,9 @@ def cargar_cobranzas():
         if k in (3, 11):  # a estos les vence en dos días (para ver «Vencen pronto»)
             plan, inicio = planes[0], sumar_meses(hoy, -2, hoy.day) + timedelta(days=2)
         debe = azar.choices([0, 1, 2], weights=[86, 11, 3])[0] if plan.frecuencia in ("MEN", "TRI") else 0
+        dejo = k in (19, 42, 67)  # dejaron de venir hace más de un mes sin avisar (para ver «Ya no vienen»)
+        if dejo:
+            plan, inicio, debe = planes[0], sumar_meses(hoy, -6, hoy.day) - timedelta(days=k % 20), 2
         insc = inscribir(cliente, plan, cajero, inicio=inicio)
         vencidas = list(insc.cuotas.filter(vence__lte=hoy).order_by("vence", "numero"))
         a_pagar = vencidas[:max(0, len(vencidas) - debe)]
@@ -90,6 +93,10 @@ def cargar_cobranzas():
                 Pago.objects.filter(pk=p.pk).update(fecha=ahora - timedelta(minutes=azar.randint(5, 90)))
         if debe == 1 and len(vencidas) > len(a_pagar) and azar.random() < .4:  # uno dejó una parte a cuenta
             cobrar(cliente, [vencidas[len(a_pagar)].pk], Decimal("50"), "YAP", cajero, nota="A cuenta")
+        if dejo:  # la última vez que entró fue antes de que venciera lo que no pagó
+            dia = vencidas[len(a_pagar)].vence - timedelta(days=azar.randint(2, 8))
+            asistencias.append(Asistencia(inscripcion=insc, usuario=cajero, fecha=timezone.make_aware(datetime.combine(dia, _hora_de_ir(azar)))))
+            continue
         if k % 23 == 7 and inicio < hoy - timedelta(days=60):  # algunos dejaron de venir
             dar_baja(insc, cajero, azar.choice(["Se mudó de distrito", "Por trabajo", "Lesión en la rodilla"]))
             continue
@@ -107,6 +114,36 @@ def cargar_cobranzas():
                                           nota="Paga a la salida" if debe and d < 3 else ""))
     Asistencia.objects.bulk_create(asistencias)
     return Plan.objects.count()
+
+
+def cargar_roles():
+    """Roles propios de un gimnasio: Recepción (lo de Cajero, sin fiar) e Instructor (las clases y el ingreso).
+    El cajero de la demo pasa a Recepción y Kevin Rojas entra con su usuario de instructor."""
+    from django.contrib.auth.models import Group
+
+    from core.management.commands.datos_demo import CLAVE
+    from core.models import PermisosRol
+    from personal.models import Persona
+
+    cajero_rol = PermisosRol.objects.filter(grupo__name="Cajero").first()
+    base = [p for p in (cajero_rol.permisos if cajero_rol else []) if p not in ("clientes.fiar", "clientes.cobrar")]
+    roles = {}
+    for nombre, descripcion, permisos in (
+            ("Recepción", "Atiende la puerta, inscribe, cobra mensualidades y vende en el mostrador.", base),
+            ("Instructor", "Ve las clases del día, separa cupos y marca la asistencia. No cobra.", ["cobranzas.ingreso"])):
+        g, _ = Group.objects.get_or_create(name=nombre)
+        PermisosRol.objects.update_or_create(grupo=g, defaults={"descripcion": descripcion, "permisos": permisos})
+        roles[nombre] = g
+    User = get_user_model()
+    cajero = User.objects.filter(username="cajero").first()
+    if cajero:
+        cajero.groups.clear()
+        cajero.groups.add(roles["Recepción"])
+    u, _ = User.objects.get_or_create(username="instructor", defaults={"first_name": "Kevin", "last_name": "Rojas Medina"})
+    u.set_password(CLAVE)
+    u.save()
+    u.groups.add(roles["Instructor"])
+    Persona.objects.filter(nombre="Kevin Rojas", usuario__isnull=True).update(usuario=u)
 
 
 def cargar_clases():

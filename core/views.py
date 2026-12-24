@@ -143,7 +143,6 @@ def manual(request):
     import re
     from pathlib import Path
 
-    from django.contrib.staticfiles import finders
     from django.utils.safestring import mark_safe
 
     carpeta = Path(settings.BASE_DIR) / "core" / "manual"
@@ -152,5 +151,10 @@ def manual(request):
         datos = json.loads((carpeta / "indice.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         contenido, datos = "", {"fecha": "", "indice": []}
-    return render(request, "core/manual.html", {"contenido": mark_safe(contenido), "indice": datos.get("indice", []),  # noqa: S308 (lo genera el sistema)
-                                                "fecha": re.sub(r"\s*\(.*\)\s*$", "", datos.get("fecha", "")), "hay_pdf": bool(finders.find("manual/manual.pdf"))})
+    from .manual_filtro import filtrar, ocultas
+    from .models import Ajustes
+
+    # solo lo que el negocio usa: los capítulos de módulos y funciones apagados no salen
+    contenido, indice = filtrar(contenido, datos.get("indice", []), ocultas(Ajustes.cargar(), request.user))
+    return render(request, "core/manual.html", {"contenido": mark_safe(contenido), "indice": indice,  # noqa: S308 (lo genera el sistema)
+                                                "fecha": re.sub(r"\s*\(.*\)\s*$", "", datos.get("fecha", ""))})

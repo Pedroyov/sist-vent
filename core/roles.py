@@ -10,11 +10,31 @@ from .permisos import ADMINISTRACION, CAJERO, COCINA, MOZO, PROFESIONAL, REPARTI
 ROLES = ROLES_BASE  # roles que vienen con el sistema
 
 
-def roles_disponibles():
-    """Todos los roles (los del sistema primero y luego los creados por el negocio)."""
+# Roles del sistema que solo tienen sentido con su módulo (un gimnasio no tiene mozos)
+ROL_MODULO = {MOZO: "mesas", COCINA: "cocina", PROFESIONAL: "citas", REPARTIDOR: "delivery"}
+
+
+def roles_ocultos():
+    """Los roles del sistema cuyo módulo está apagado y que nadie activo tiene: no se muestran."""
     from django.contrib.auth.models import Group
 
-    nombres = list(Group.objects.filter(permisos_sis__isnull=False).values_list("name", flat=True))
+    from .permisos import modulos_activos
+
+    activos = modulos_activos()
+    apagados = [r for r, m in ROL_MODULO.items() if m not in activos]
+    if not apagados:
+        return set()
+    usados = set(Group.objects.filter(name__in=apagados, user__is_active=True).values_list("name", flat=True))
+    return set(apagados) - usados
+
+
+def roles_disponibles(incluir=()):
+    """Los roles (los del sistema primero y luego los creados por el negocio), sin los de módulos que el negocio no usa;
+    `incluir`: los que igual deben salir (los que ya tiene el usuario que se edita)."""
+    from django.contrib.auth.models import Group
+
+    ocultos = roles_ocultos() - set(incluir)
+    nombres = [n for n in Group.objects.filter(permisos_sis__isnull=False).values_list("name", flat=True) if n not in ocultos]
     return [r for r in ROLES_BASE if r in nombres] + sorted(n for n in nombres if n not in ROLES_BASE)
 
 

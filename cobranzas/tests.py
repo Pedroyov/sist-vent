@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from caja.servicios import abrir, calcular, cerrar
 from clientes.models import Cliente
-from core.models import Ajustes
+from core.models import Ajustes, Bitacora
 
 from .models import Config, Cuota, Inscripcion, Plan
 from .servicios import (CobranzaError, adelantar, al_dia, anular_pago, cambiar_precio, cobrar, dar_baja, exonerar, generar,
@@ -135,7 +135,32 @@ class ReglasTests(Base):
         self.assertEqual(sum(c.pendiente for c in insc.cuotas.all()), D("180"))
         self.assertEqual(generar(insc), 0)
         reactivar(insc)
-        self.assertEqual(sum(c.pendiente for c in insc.cuotas.all()), D("360"))
+        # Vuelve el mismo día: sigue su cuota de este mes, sin cobrarle de nuevo lo adelantado que se quitó
+        self.assertEqual(sum(c.pendiente for c in insc.cuotas.all()), D("180"))
+
+    def test_vuelve_despues_de_meses(self):
+        """Se fue en agosto, vuelve en diciembre: no paga los meses que no vino, empieza hoy y paga el precio nuevo.
+        Lo que debía al irse se sigue debiendo. El de precio especial lo conserva."""
+        hace4 = sumar_meses(self.hoy, -4, self.hoy.day)
+        ana = inscribir(self.ana, self.gym, self.cajero, inicio=hace4)          # paga el precio del plan (90)
+        beto = inscribir(Cliente.objects.create(nombre="Beto Paz"), self.gym, self.cajero, inicio=hace4, precio=D("70"))
+        for i in (ana, beto):
+            dar_baja(i, self.cajero, "dejó de venir")
+            i.cuotas.filter(vence__gt=sumar_meses(hace4, 1, hace4.day)).update(anulada=True, nota="Simula meses sin cuota")
+        self.gym.precio = D("120")
+        self.gym.save()
+        reactivar(ana, self.cajero)
+        ana.refresh_from_db()
+        self.assertEqual((ana.estado, ana.precio, ana.dia_pago), (Inscripcion.Estado.ACTIVA, D("120"), self.hoy.day))
+        nueva = ana.cuotas.filter(anulada=False).order_by("-numero").first()
+        self.assertEqual((nueva.vence, nueva.monto), (self.hoy, D("120")))
+        vivas = ana.cuotas.filter(anulada=False, vence__gt=sumar_meses(hace4, 1, hace4.day), vence__lt=self.hoy)
+        self.assertFalse(vivas.exists())  # nada de los meses que estuvo fuera
+        self.assertTrue(ana.cuotas.filter(anulada=False, vence=hace4, pagado=0).exists())  # lo de antes de irse sigue
+        reactivar(beto)
+        beto.refresh_from_db()
+        self.assertEqual(beto.precio, D("70"))
+        self.assertTrue(Bitacora.objects.filter(accion="cobranza.reactivar", objeto_id=str(ana.pk)).exists())
 
     def test_mora_opcional_y_perdon(self):
         inscribir(self.ana, self.gym, self.cajero, inicio=self.hoy - timedelta(days=10))
