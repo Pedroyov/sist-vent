@@ -84,3 +84,16 @@ class AtajoInicioTests(Base):
         v.groups.add(Group.objects.get(name="Vendedor"))
         self.client.force_login(v)
         self.assertNotContains(self.client.get(reverse("core:inicio")), reverse("citas:registrar"))
+
+
+class CobroDirectoTests(Base):
+    def test_desde_por_cobrar_se_abre_la_ventana_de_cobro(self):
+        from caja.servicios import abrir
+        from decimal import Decimal
+
+        abrir(self.cajero, Decimal("0"))
+        c = registrar_servicios(self.cajero, self.carla, [self.corte])[0]
+        self.client.force_login(self.cajero)
+        r = self.client.get(reverse("ventas:pos") + f"?citas={c.pk}")
+        self.assertEqual(r.context["citas"], [c.pk])
+        self.assertContains(r, "if (deCitas.length && !habia && carrito.length) abrirCobro();")  # sola, si la venta estaba vacía

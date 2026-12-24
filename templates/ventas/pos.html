@@ -474,8 +474,12 @@
       return;
     }
     if (!ids.length) return;
+    var habia = carrito.length;
     ids.forEach(function (vid) { if (porVariante[vid]) agregar({vid: vid}); });
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    // Servicios de peluquería / spa: casi siempre solo se cobran, así que la ventana de cobro se abre sola.
+    // «Volver» la cierra y queda Vender con los servicios, por si se suma un producto. Si ya había algo en la venta, no.
+    if (deCitas.length && !habia && carrito.length) abrirCobro();
   })();
 })();
 </script>
