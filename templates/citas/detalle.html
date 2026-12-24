@@ -14,7 +14,7 @@
         {% include "citas/partials/estado.html" %}
       </div>
       <dl class="row mb-0 small">
-        <dt class="col-4">Servicio</dt><dd class="col-8">{{ c.servicio_nombre|default:"—" }} <span class="text-body-secondary">({{ c.minutos }} min)</span></dd>
+        <dt class="col-4">Servicio</dt><dd class="col-8">{{ c.servicio_nombre|default:"Se marca al terminar" }} <span class="text-body-secondary">({{ c.minutos }} min)</span></dd>
         <dt class="col-4">Atiende</dt><dd class="col-8"><span class="agenda-punto" style="background: {{ c.profesional.color }}"></span>{{ c.profesional.nombre }}</dd>
         <dt class="col-4">Cliente</dt><dd class="col-8">{{ c.nombre }}{% if c.cliente_id and P.clientes_ver %} · <a href="{% url 'clientes:detalle' c.cliente_id %}">ficha</a>{% endif %}{% if c.cliente_id and NEGOCIO.usa_ficha and P.clientes_ficha %} · <a href="{% url 'clientes:ficha' c.cliente_id %}"><i class="bi bi-clipboard2-pulse"></i> ficha clínica</a>{% endif %}</dd>
         {% if c.telefono %}<dt class="col-4">Celular</dt><dd class="col-8"><a href="tel:{{ c.telefono }}">{{ c.telefono }}</a></dd>{% endif %}

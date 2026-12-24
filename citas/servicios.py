@@ -411,7 +411,8 @@ def registrar_servicios(usuario, profesional, servicios, nombre="", telefono="",
     servicios = [s for s in servicios if s is not None]
     if profesional is None:
         raise CitaError("Elige quién atendió.")
-    if not servicios:
+    por_definir = not servicios and cita is None and empezar  # se sentó y aún no se sabe qué se hará: se marca al terminar
+    if not servicios and not por_definir:
         raise CitaError("Marca al menos un servicio.")
     cfg = Config.cargar()
     estado = Cita.Estado.ATENDIDA
@@ -432,11 +433,12 @@ def registrar_servicios(usuario, profesional, servicios, nombre="", telefono="",
     nombre = _limpio(nombre, 60) or SIN_NOMBRE
     creadas = []
     with transaction.atomic():
-        for s in servicios:
-            dur = duracion_de(s, cfg)
+        for s in servicios or [None]:
+            dur = duracion_de(s, cfg) if s is not None else cfg.duracion
             fin = min(inicio + dur, 24 * 60 - 1)
             c = Cita(fecha=fecha, inicio=a_hora(inicio), fin=a_hora(fin), profesional=profesional, servicio=s,
-                     servicio_nombre=s.nombre_completo[:120], precio=s.precio_venta, nombre=nombre,
+                     servicio_nombre=s.nombre_completo[:120] if s is not None else "", precio=s.precio_venta if s is not None else None,
+                     nombre=nombre,
                      telefono="".join(ch for ch in str(telefono or "") if ch.isdigit() or ch == "+")[:20], nota=_limpio(nota, 200),
                      estado=estado, sin_cita=cita is None, creada_por=usuario)
             if cita is not None and cita.cliente_id:
@@ -452,6 +454,35 @@ def registrar_servicios(usuario, profesional, servicios, nombre="", telefono="",
         for c in creadas:
             c.cuenta = cuenta
     return creadas
+
+
+def completar(cita, usuario, servicios):
+    """Lo que se le hizo a quien empezó sin servicio elegido (lo dice el estilista al terminar, o lo marca el cajero):
+    el primero ocupa su lugar y los demás se suman a su cuenta. Si seguía en atención, termina con el tiempo real.
+    Devuelve lo que queda por cobrar de esa atención."""
+    servicios = [s for s in servicios if s is not None]
+    if not servicios:
+        raise CitaError("Marca al menos un servicio.")
+    cfg = Config.cargar()
+    with transaction.atomic():
+        c = Cita.objects.select_for_update(of=("self",)).select_related("profesional").get(pk=cita.pk)  # dos personas a la vez
+        if c.servicio_id or c.cobrada or c.estado not in (Cita.Estado.EN_ATENCION, Cita.Estado.ATENDIDA):
+            raise CitaError("Lo que se le hizo ya está anotado.")
+        s = servicios[0]
+        c.servicio, c.servicio_nombre, c.precio = s, s.nombre_completo[:120], s.precio_venta
+        c.fin = a_hora(min(m(c.inicio) + duracion_de(s, cfg), 24 * 60 - 1))
+        c.cambiada_por, c.cambiada_en = usuario, timezone.now()
+        c.save(update_fields=["servicio", "servicio_nombre", "precio", "fin", "cambiada_por", "cambiada_en"])
+        if servicios[1:]:
+            registrar_servicios(usuario, c.profesional, servicios[1:], cita=c)
+        if c.estado == Cita.Estado.EN_ATENCION:
+            return terminar(c, usuario)
+    return de_la_cuenta(clave_cuenta(c))
+
+
+def falta_servicio(citas):
+    """La primera de esas citas que todavía no dice qué se le hizo (empezó sin elegir servicio), o None."""
+    return next((c for c in citas if not c.servicio_id and not c.servicio_nombre), None)
 
 
 def clave_cuenta(c):
@@ -534,6 +565,7 @@ def _por_registro(qs):
         g["ids"] = ",".join(str(c.pk) for c in g["citas"])
         g["profesionales"] = ", ".join(dict.fromkeys(c.profesional.nombre for c in g["citas"]))
         g["desde"] = g["citas"][-1].fin
+        g["falta"] = falta_servicio(g["citas"])  # empezó sin servicio: primero, ¿qué se le hizo?
     return salida
 
 

@@ -344,7 +344,7 @@ class CobroTests(Base):
         r = self.client.get(reverse("citas:registrar"))
         html = r.content.decode()
         self.assertLess(html.index('id="r-tel"'), html.index('id="servicios"'))
-        self.assertContains(r, 'class="d-lg-none fixed-bottom bg-body border-top barra-fija')
+        self.assertContains(r, 'class="fixed-bottom bg-body border-top barra-fija')  # en PC y en celular
         self.assertContains(r, 'form="f-reg"')
         self.assertEqual(sorted(r.context["hacen"][str(self.ana.pk)]), sorted([self.manicure.producto_id, self.corte.producto_id]))
 

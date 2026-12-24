@@ -24,7 +24,8 @@ from .servicios import (CitaError, Dia, a_esa_hora, dia_corto, a_hora, agendar, 
                         enlace_cita, enlace_horarios, hora_texto, m, mensaje_horarios, mis_horarios, no_vino, profesionales,
                         proximos, rangos_texto, reabrir, resumen_dia, registrar_servicios, por_cobrar as lista_por_cobrar,
                         marcar_cobradas, contar_por_cobrar, clave_cuenta, de_la_cuenta, editar_cuenta, quitar_de_cuenta, se_puede_quitar, SIN_NOMBRE,
-                        empezar, terminar, en_atencion_ahora, por_recordar, contar_por_recordar, marcar_recordada)
+                        empezar, terminar, en_atencion_ahora, por_recordar, contar_por_recordar, marcar_recordada,
+                        completar, de_la_atencion, falta_servicio)
 
 VER = ("citas.ver", "citas.gestionar")
 PPM = 1.4  # alto de la agenda: píxeles por minuto
@@ -188,6 +189,10 @@ def accion(request, pk, accion):
     c = _cita(request, pk, accion)
     if not _puede_cita(request.user, c, accion):
         raise PermissionDenied
+    if accion in ("terminar", "atender") and c.estado == Cita.Estado.EN_ATENCION:
+        falta = falta_servicio(de_la_atencion(c))
+        if falta is not None:  # empezó sin servicio: primero, ¿qué se le hizo?
+            return redirect(f"{reverse('citas:registrar')}?cita={falta.pk}{'&cobrar=1' if request.POST.get('cobrar') else ''}")
     try:
         hecho = ACCIONES[accion](c, request.user)
     except CitaError as e:
@@ -411,8 +416,25 @@ def registrar(request):
             raise PermissionDenied
     personal = list(Persona.objects.filter(activo=True, atiende_citas=True).prefetch_related("servicios")) if gestiona else [mio]
     servicios = _servicios()
+    completa = cita is not None and falta_servicio([cita]) is not None  # empezó sin servicio: ¿qué se le hizo?
+    cobra = _puede_cobrar(request.user)
     error = None
-    if request.method == "POST":
+    if request.method == "POST" and completa:
+        elegidos = []
+        for v in servicios:
+            elegidos += [v] * max(0, min(entero(request.POST.get(f"s{v.pk}")) or 0, 10))
+        try:
+            hechos = completar(cita, request.user, elegidos)
+        except CitaError as e:
+            error = str(e)
+        else:
+            total = sum((x.servicio.precio_venta for x in hechos if x.servicio_id), 0)
+            messages.success(request, f"Terminó {', '.join(x.servicio_nombre for x in hechos)} de {cita.nombre} (S/ {total:.2f}): "
+                                      "ya está en «Por cobrar».")
+            if request.POST.get("cobrar") and cobra:
+                return redirect(f"{reverse('ventas:pos')}?citas={','.join(str(x.pk) for x in hechos)}")
+            return redirect("citas:por_cobrar" if puede(request.user, "ventas.vender") else ("citas:mi_agenda" if mio else "citas:agenda"))
+    elif request.method == "POST":
         d = request.POST
         prof = next((p for p in personal if str(p.pk) == d.get("profesional")), None) if gestiona else mio
         elegidos = []
@@ -425,9 +447,12 @@ def registrar(request):
         except CitaError as e:
             error = str(e)
         else:
-            total = sum(c.servicio.precio_venta for c in hechos)
+            total = sum(c.servicio.precio_venta for c in hechos if c.servicio_id)
             servicios_txt = f"{', '.join(c.servicio_nombre for c in hechos)} de {hechos[0].nombre} (S/ {total:.2f})"
-            if hechos[0].en_atencion:
+            if not hechos[0].servicio_id:
+                messages.success(request, f"En atención: {hechos[0].nombre} con {hechos[0].profesional.nombre}. Al terminar, "
+                                          "toca «Terminar» y marca lo que se le hizo.")
+            elif hechos[0].en_atencion:
                 messages.success(request, f"En atención: {servicios_txt}. Toca «Terminar» cuando acabe y pasa a caja.")
             else:
                 messages.success(request, f"Listo: {servicios_txt}. Caja ya lo ve en «Por cobrar».")
@@ -436,6 +461,7 @@ def registrar(request):
             return redirect("citas:agenda" if gestiona and not mio else "citas:mi_agenda")
     return render(request, "citas/registrar.html", {
         "cita": cita, "personal": personal, "mio": mio, "gestiona": gestiona, "servicios": servicios, "error": error,
+        "completa": completa, "cobra": cobra,
         "hacen": {str(p.pk): [s.pk for s in p.servicios.all()] for p in personal + ([cita.profesional] if cita else [])},
         "hace_opciones": [("", "Según el servicio"), ("15", "Hace 15 min"), ("30", "30 min"), ("45", "45 min"), ("60", "1 h"), ("90", "1 h 30")],
         "datos": request.POST if request.method == "POST" else {"profesional": str(cita.profesional_id if cita else (mio.pk if mio else ""))},

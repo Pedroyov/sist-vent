@@ -62,7 +62,7 @@
         <a href="{% url 'citas:detalle' b.c.pk %}" class="agenda-cita estado-{{ b.c.estado|lower }}" style="top: {{ b.top|stringformat:'.0f' }}px; height: {{ b.alto|stringformat:'.0f' }}px; --color: {{ col.p.color }}">
           <span class="fw-semibold">{{ b.c.inicio|time:"H:i" }}</span> {{ b.c.nombre }}
           {% if b.c.estado == "ENC" %}<i class="bi bi-hourglass-split" title="En atención"></i>{% elif b.c.estado == "ATE" %}<i class="bi bi-check-circle-fill text-success"></i>{% elif b.c.estado == "PEN" %}<i class="bi bi-question-circle text-warning-emphasis" title="Por confirmar"></i>{% elif b.c.estado == "NOV" %}<i class="bi bi-person-x text-danger"></i>{% endif %}
-          <span class="d-block text-truncate opacity-75">{{ b.c.servicio_nombre }}</span>
+          <span class="d-block text-truncate opacity-75">{{ b.c.servicio_nombre|default:"Servicios al terminar" }}</span>
         </a>
         {% endfor %}
         {% if linea is not None %}<span class="agenda-ahora" style="top: {{ linea|stringformat:'.0f' }}px"></span>{% endif %}

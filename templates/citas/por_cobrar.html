@@ -12,7 +12,7 @@
     <div class="card h-100">
       <div class="card-body">
         <div class="d-flex align-items-start gap-2 mb-2">
-          {% if vender %}<input type="checkbox" class="form-check-input mt-1 fs-5 juntar" id="j-{{ g.cuenta }}" data-ids="{{ g.ids }}"
+          {% if vender and not g.falta %}<input type="checkbox" class="form-check-input mt-1 fs-5 juntar" id="j-{{ g.cuenta }}" data-ids="{{ g.ids }}"
             data-total="{{ g.total|stringformat:'.2f' }}" aria-label="Cobrar junto con otras: {{ g.nombre }}">{% endif %}
           <label class="flex-grow-1 mb-0" for="j-{{ g.cuenta }}"><div class="fw-semibold">{{ g.nombre }}</div>
             <div class="small text-body-secondary">{% if g.fecha != hoy %}{{ g.fecha|date:"d/m" }} · {% endif %}terminó {{ g.desde|time:"H:i" }}{% if g.telefono %} · {{ g.telefono }}{% endif %}</div></label>
@@ -20,7 +20,7 @@
         </div>
         <ul class="list-unstyled small mb-0">
           {% for c in g.citas %}<li class="d-flex gap-2"><span class="agenda-punto mt-1" style="background: {{ c.profesional.color }}"></span>
-            <span class="flex-grow-1">{{ c.servicio_nombre }} <span class="text-body-secondary">· {{ c.profesional.nombre }}{% if c.sin_cita %} · sin cita{% endif %}</span></span>
+            <span class="flex-grow-1">{{ c.servicio_nombre|default:"Falta decir qué se hizo" }} <span class="text-body-secondary">· {{ c.profesional.nombre }}{% if c.sin_cita %} · sin cita{% endif %}</span></span>
             <span class="text-nowrap">{% if c.servicio_id %}S/ {{ c.servicio.precio_venta }}{% endif %}</span></li>
           {% if c.paquete %}<li class="ms-3"><form method="post" action="{% url 'citas:con_paquete' c.pk %}">{% csrf_token %}
             <button class="btn btn-outline-success btn-sm py-0"><i class="bi bi-box2-heart me-1"></i>Con su paquete (quedan {{ c.paquete.quedan }})</button></form></li>{% endif %}
@@ -28,7 +28,8 @@
         </ul>
       </div>
       <div class="card-footer d-flex gap-2">
-        {% if vender %}<a href="{% url 'ventas:pos' %}?citas={{ g.ids }}" class="btn btn-primary flex-grow-1"><i class="bi bi-cart-check me-1"></i>Cobrar</a>{% endif %}
+        {% if g.falta %}<a href="{% url 'citas:registrar' %}?cita={{ g.falta.pk }}" class="btn btn-warning flex-grow-1"><i class="bi bi-scissors me-1"></i>¿Qué se le hizo?</a>
+        {% elif vender %}<a href="{% url 'ventas:pos' %}?citas={{ g.ids }}" class="btn btn-primary flex-grow-1"><i class="bi bi-cart-check me-1"></i>Cobrar</a>{% endif %}
         <a href="{% url 'citas:cuenta' g.cuenta %}" class="btn btn-outline-secondary" title="Poner nombre y celular, quitar o agregar servicios" aria-label="Editar"><i class="bi bi-pencil"></i></a>
         <button class="btn btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#aparte-{{ forloop.counter }}" title="Ya se cobró aparte o no se cobra"><i class="bi bi-check2-all"></i> Ya cobrado</button>
       </div>

@@ -187,8 +187,10 @@ class Tablero:
             a.append({"texto": "Citas", "url": reverse("citas:agenda"), "icono": "bi-calendar2-week", "color": "primary"})
         if puede(u, "citas.gestionar"):
             a.append({"texto": "Nueva cita", "url": reverse("citas:nueva"), "icono": "bi-calendar-plus", "color": "info"})
-        if puede(u, "citas.mi_agenda") and not puede(u, "citas.gestionar"):
-            a.append({"texto": "Registrar servicio", "url": reverse("citas:registrar"), "icono": "bi-scissors", "color": "success"})
+        # «Cliente sin cita»: quien atiende (su propio cliente) o quien hace las dos cosas, agendar y cobrar (la recepción).
+        # Solo con el módulo Citas: sin él, esos permisos no existen.
+        if (puede(u, "citas.mi_agenda") and not puede(u, "citas.gestionar")) or (puede(u, "citas.gestionar") and puede(u, "ventas.vender")):
+            a.append({"texto": "Cliente sin cita", "url": reverse("citas:registrar"), "icono": "bi-person-plus", "color": "success"})
         if puede(u, "citas.mi_agenda"):
             a.append({"texto": "Mi agenda", "url": reverse("citas:mi_agenda"), "icono": "bi-person-badge", "color": "success"})
         if puede(u, "pedidos.gestionar"):

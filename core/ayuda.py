@@ -309,9 +309,10 @@ AYUDA = {
         "Puedes dar boleta o factura (descuenta las de los adelantos) y fiar lo que falta a un cliente registrado."], "19.4"),
     "citas:agenda": ("Agenda de citas", "Las citas del día por persona que atiende.", [
         "Toca un espacio libre para agendar; toca una cita para confirmarla, atenderla o cobrarla.",
+        "«Cliente sin cita»: elige quién lo atiende y empieza; lo que se le hizo se marca al terminar.",
         "Baja el día en Excel."], "17.2"),
     "citas:mi_agenda": ("Mi agenda", "Tus citas del día y tus números del mes (para quien atiende).", [
-        "«Registrar servicio» para un cliente que llegó sin cita: avisa a caja para cobrar."], "17.7"),
+        "«Cliente sin cita»: empieza a atenderlo; al terminar, marca lo que le hiciste y pasa a caja."], "17.7"),
     "clientes:ficha": ("Ficha clínica", "Alergias, antecedentes y una nota de cada atención del cliente.", [
         "Las alergias salen en rojo en la cita y en la ficha del cliente.",
         "Las notas no se cambian ni se borran: si algo estaba mal, agrega otra nota."], "12.9"),
@@ -328,6 +329,7 @@ AYUDA = {
     "citas:horarios": ("Horarios", "Los días y horas en que atiende cada persona, y sus ausencias.", [], "17.1"),
     "citas:por_cobrar": ("Servicios por cobrar", "Lo que ya se atendió y falta cobrar en caja.", [
         "«Cobrar» lleva los servicios a Vender; «Ya cobrado» si se cobró aparte.",
+        "Si dice «¿Qué se le hizo?», nadie marcó los servicios: pregúntale a quien atendió y márcalos.",
         "«Con su paquete» usa una sesión del paquete que ya pagó (Cobranzas): no pasa por caja."], "17.5"),
     # --- Compras ---
     "compras:lista": ("Compras", "Las compras a proveedores del periodo, con lo pagado y lo que falta.", [
