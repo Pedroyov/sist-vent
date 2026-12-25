@@ -4841,8 +4841,9 @@ caja”</td>
 </tr>
 <tr>
 <td>Propinas</td>
-<td>Propinas de sus mesas</td>
-<td>Usa Mesas</td>
+<td>Las propinas de las ventas que atendió (en una barbería, el barbero
+del servicio cobrado)</td>
+<td>Pide propina al cobrar (Datos del negocio → Cobro)</td>
 </tr>
 <tr>
 <td>Servicios, Clientes, Sin cita, No vino</td>
@@ -5657,6 +5658,21 @@ inscripciones nuevas y bajas; y los recibos (tocar uno lo reimprime).
 <strong>Datos del negocio → Funciones → Control de ingreso</strong> y
 aparece <strong>Ingreso de socios</strong> en el menú (lo usan el cajero
 y el vendedor).</p>
+<p><strong>La pantalla:</strong> arriba dice cuántos <strong>entraron
+hoy</strong>. Buscar o leer un carné no recarga la página: el resultado
+aparece al instante con un <strong>pitido</strong> (uno corto si entra,
+dos graves si no puede), para no tener que mirar la pantalla. «Entraron
+hoy» muestra los últimos 10 y <strong>Ver todos</strong>. El botón de
+pantalla completa (a la derecha) deja solo esta pantalla, sin el menú,
+para la tablet de la puerta; con el mismo botón se vuelve.</p>
+<p><strong>Pase diario:</strong> quien paga solo el día se registra con
+el botón <strong>Pase diario</strong> (escribe su nombre, opcional, y
+<strong>Cobrar pase</strong>: se cobra en Vender). También se puede
+vender desde <strong>Vender</strong> como cualquier producto. Al
+cobrarlo, entra a «Entraron hoy» como <strong>Visitante · pase
+diario</strong> y cuenta en los ingresos por hora; si se anula la venta,
+sale. Para que un producto funcione así, en su ficha marca <strong>Es un
+pase para entrar</strong> (solo aparece con Control de ingreso).</p>
 <p><strong>Hasta cuándo puede entrar</strong> sale de sus cuotas: está
 al día hasta el día antes de su primera cuota sin pagar. Si pagó
 noviembre (vence el 17), puede entrar hasta el 16 de diciembre. La mora
@@ -6387,7 +6403,9 @@ la agenda, en Mi agenda o en Por cobrar) pulsa
 <strong>Terminar</strong>. Si nadie marcó los servicios, el sistema
 pregunta <strong>¿Qué se le hizo?</strong>: toca lo que se hizo (corte,
 barba, lavado…; con + y − si fue más de uno). El estilista se lo dice al
-cajero o lo marca él mismo.</li>
+cajero o lo marca él mismo. Ahí también se puede escribir el
+<strong>nombre y el celular</strong> del cliente (opcionales): con el
+celular queda en Clientes, con su historial.</li>
 <li><strong>Cobrar:</strong> con <strong>Terminar y cobrar</strong> se
 abre directo la <strong>ventana de cobro</strong> con el total: eliges
 cómo paga (efectivo, Yape…) y <strong>Confirmar</strong>. Si además se
@@ -6602,6 +6620,73 @@ llamarlas.</li>
 </ul>
 <p>No usa ningún servicio de pago: el mensaje lo manda tu propio
 WhatsApp. Lo usa quien puede agendar y confirmar citas.</p>
+</section>
+<section id="s-17-11" class="level2">
+<h2>17.11 Ahora: quién está libre, a quién se atiende y quién
+espera</h2>
+<p>En una barbería o peluquería casi todos llegan sin cita. Por eso,
+arriba del <strong>Inicio</strong> de quien atiende la caja (y en
+<strong>Citas → Ahora</strong>) hay una tarjeta por cada persona que
+trabaja hoy. El dueño (quien ve reportes) tiene en su Inicio solo una
+línea, «2 libres · 1 atendiendo · 2 en espera», que lleva a esta
+pantalla:</p>
+<figure>
+<img src="/static/manual/capturas/232_ahora.jpg" width="760" height="365" loading="lazy"
+alt="Ahora: dos libres (con a quién le toca de la espera), una con cita por empezar y una atendiendo." />
+<figcaption aria-hidden="true">Ahora: dos libres (con a quién le toca de
+la espera), una con cita por empezar y una atendiendo.</figcaption>
+</figure>
+<div class="table-responsive"><table class="table table-sm table-bordered">
+<colgroup>
+<col />
+<col />
+<col />
+</colgroup>
+<thead>
+<tr>
+<th>Tarjeta</th>
+<th>Qué significa</th>
+<th>Botón</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verde, <strong>Libre</strong></td>
+<td>Desde qué hora está libre y su próxima cita (en rojo si es en menos
+de 20 minutos). Primero sale quien lleva más rato libre</td>
+<td><strong>Atender aquí</strong>: empieza en un toque y queda ocupado
+hasta «Terminar». Si hay alguien en espera, dice <strong>Atender a
+Jorge</strong></td>
+</tr>
+<tr>
+<td>Azul, <strong>Tiene cita</strong></td>
+<td>Su cita ya debió empezar</td>
+<td><strong>Empezar la cita</strong>, o atender a otro si el de la cita
+no llegó</td>
+</tr>
+<tr>
+<td>Amarilla, <strong>Atendiendo</strong></td>
+<td>A quién, qué servicios, desde qué hora y cuándo termina más o
+menos</td>
+<td><strong>Terminar</strong> o <strong>Terminar y cobrar</strong></td>
+</tr>
+<tr>
+<td>Gris, <strong>No está</strong></td>
+<td>Entra o vuelve a cierta hora, ya terminó o hoy no viene</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Lista de espera.</strong> Si todos están ocupados, escribe el
+nombre de quien llegó (el celular es opcional), si quiere a alguien en
+especial o «con el primero libre», y <strong>Anotar</strong>. Salen en
+orden de llegada con cuánto llevan esperando. Cuando alguien se libera,
+su tarjeta muestra a quién le toca: primero quien lo pidió a él; si no,
+el primero que llegó. Con la <strong>×</strong> se quita a quien se
+fue.</p>
+<p>Los servicios se marcan al terminar («¿Qué se le hizo?», 17.5). La
+pantalla se actualiza sola cada 30 segundos. Para registrar ya con los
+servicios, está <strong>Registrar con servicios</strong>.</p>
 </section>
 </section>
 <section id="s-18" class="level1">

@@ -1,0 +1,95 @@
+{# Pantalla «Ahora»: una tarjeta por persona que trabaja hoy y la lista de espera. La usan Citas → Ahora y el Inicio. #}
+{% with next=volver|default:request.get_full_path %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <h2 class="h5 mb-0"><i class="bi bi-people-fill me-1"></i>Ahora <span class="text-body-secondary fs-6 fw-normal">{{ hora|time:"H:i" }} · {{ libres }} libre{{ libres|pluralize }}</span></h2>
+  <a href="{% url 'citas:registrar' %}" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-pencil-square me-1"></i>Registrar con servicios</a>
+</div>
+<div class="row g-2 mb-3">
+  {% for t in tarjetas %}
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="card h-100 mb-0 border-2 {% if t.estado == 'libre' %}border-success{% elif t.estado == 'cita' %}border-primary{% elif t.estado == 'atiende' %}border-warning{% else %}opacity-75{% endif %}">
+      <div class="card-body p-2 d-flex flex-column">
+        <div class="d-flex align-items-center gap-2">
+          <span class="rounded-circle d-inline-block flex-shrink-0" style="width:.8rem;height:.8rem;background:{{ t.p.color }}"></span>
+          <strong class="fs-5 text-truncate">{{ t.p.nombre }}</strong>
+          <span class="badge ms-auto {% if t.estado == 'libre' %}text-bg-success{% elif t.estado == 'cita' %}text-bg-primary{% elif t.estado == 'atiende' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">
+            {% if t.estado == 'libre' %}Libre{% elif t.estado == 'cita' %}Tiene cita{% elif t.estado == 'atiende' %}Atendiendo{% else %}No está{% endif %}</span>
+        </div>
+        <div class="small mt-1 flex-grow-1">
+          {% if t.estado == 'libre' %}
+            <div class="text-body-secondary">Libre desde las {{ t.libre_desde|time:"H:i" }}</div>
+            {% if t.proxima %}<div class="{% if t.aviso %}text-danger fw-semibold{% else %}text-body-secondary{% endif %}">{% if t.aviso %}<i class="bi bi-exclamation-triangle me-1"></i>{% endif %}Cita {{ t.proxima.inicio|time:"H:i" }} · {{ t.proxima.nombre }}</div>{% endif %}
+          {% elif t.estado == 'cita' %}
+            <div><strong>{{ t.proxima.inicio|time:"H:i" }} · {{ t.proxima.nombre }}</strong></div>
+            <div class="text-body-secondary text-truncate">{{ t.proxima.servicio_nombre|default:"Servicio" }}</div>
+          {% elif t.estado == 'atiende' %}
+            {% for g in t.atiende %}
+            <div><strong>{{ g.nombre }}</strong></div>
+            <div class="text-body-secondary text-truncate">{% for c in g.citas %}{{ c.servicio_nombre|default:"Servicios al terminar" }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+            <div class="{% if g.pasado %}text-danger{% else %}text-body-secondary{% endif %}">Desde las {{ g.empezo|time:"H:i" }} · {% if g.pasado %}se pasó del tiempo{% else %}termina aprox. {{ g.desde|time:"H:i" }}{% endif %}</div>
+            {% endfor %}
+            {% if t.proxima %}<div class="text-body-secondary">Luego: cita {{ t.proxima.inicio|time:"H:i" }}</div>{% endif %}
+          {% else %}
+            <div class="text-body-secondary">{{ t.motivo }}</div>
+          {% endif %}
+        </div>
+        <div class="d-flex gap-2 mt-2">
+          {% if t.estado == 'libre' %}
+            <form method="post" action="{% url 'citas:ahora_atender' %}" class="flex-fill">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+              <input type="hidden" name="profesional" value="{{ t.p.pk }}">{% if t.siguiente %}<input type="hidden" name="espera" value="{{ t.siguiente.pk }}">{% endif %}
+              <button class="btn btn-success w-100 text-truncate"><i class="bi bi-play-circle me-1"></i>{% if t.siguiente %}Atender a {{ t.siguiente.nombre }}{% else %}Atender aquí{% endif %}</button></form>
+            {% if t.siguiente %}<form method="post" action="{% url 'citas:ahora_atender' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+              <input type="hidden" name="profesional" value="{{ t.p.pk }}"><button class="btn btn-outline-success" title="Atender a otro cliente (que no estaba en espera)" aria-label="Otro cliente"><i class="bi bi-person-plus"></i></button></form>{% endif %}
+          {% elif t.estado == 'cita' %}
+            <form method="post" action="{% url 'citas:accion' t.proxima.pk 'empezar' %}" class="flex-fill">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+              <button class="btn btn-primary w-100"><i class="bi bi-play-circle me-1"></i>Empezar la cita</button></form>
+            <form method="post" action="{% url 'citas:ahora_atender' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+              <input type="hidden" name="profesional" value="{{ t.p.pk }}"><button class="btn btn-outline-secondary" title="No vino aún: atender a otro" aria-label="Atender a otro"><i class="bi bi-person-plus"></i></button></form>
+          {% elif t.estado == 'atiende' %}
+            {% with g=t.atiende.0 %}
+            <form method="post" action="{% url 'citas:accion' g.citas.0.pk 'terminar' %}" class="flex-fill">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+              <button class="btn btn-outline-success w-100"><i class="bi bi-stop-circle me-1"></i>Terminar</button></form>
+            {% if cobrar %}<form method="post" action="{% url 'citas:accion' g.citas.0.pk 'terminar' %}" class="flex-fill">{% csrf_token %}<input type="hidden" name="cobrar" value="1">
+              <button class="btn btn-primary w-100"><i class="bi bi-cart-check me-1"></i>Terminar y cobrar</button></form>{% endif %}
+            {% endwith %}
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="alert alert-secondary mb-0">Nadie trabaja hoy según los horarios. Revisa <a href="{% url 'personal:lista' %}">Personal y horarios</a>.</div></div>
+  {% endfor %}
+</div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center"><h3 class="card-title mb-0"><i class="bi bi-hourglass me-1"></i> En espera{% if espera %} <span class="badge text-bg-secondary">{{ espera|length }}</span>{% endif %}</h3></div>
+  {% if espera %}
+  <ul class="list-group list-group-flush">
+    {% for e in espera %}
+    <li class="list-group-item d-flex flex-wrap align-items-center gap-2">
+      <div class="flex-grow-1 min-w-0">
+        <span class="badge text-bg-light border me-1">{{ forloop.counter }}</span><strong>{{ e.nombre }}</strong> <span class="small text-body-secondary">· {% if e.profesional %}con {{ e.profesional.nombre }}{% else %}con el primero libre{% endif %} · espera {% if e.minutos < 1 %}desde ahora{% else %}{{ e.minutos }} min{% endif %}</span>
+      </div>
+      {% for p in e.puede_con|slice:":2" %}
+      <form method="post" action="{% url 'citas:ahora_atender' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+        <input type="hidden" name="profesional" value="{{ p.pk }}"><input type="hidden" name="espera" value="{{ e.pk }}">
+        <button class="btn btn-sm btn-success"><i class="bi bi-play-circle me-1"></i>Con {{ p.nombre }}</button></form>
+      {% endfor %}
+      <form method="post" action="{% url 'citas:espera_quitar' e.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-sm btn-link text-danger" title="Se fue: quitar de la espera" aria-label="Quitar a {{ e.nombre }}"><i class="bi bi-x-lg"></i></button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="card-body py-2">
+    <form method="post" action="{% url 'citas:espera_anotar' %}" class="row g-2 align-items-center">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+      <div class="col-12 col-md-4"><input name="nombre" class="form-control" placeholder="Nombre de quien llegó" required maxlength="60" aria-label="Nombre"></div>
+      <div class="col-6 col-md-3"><input name="telefono" class="form-control" placeholder="Celular (opcional)" inputmode="tel" aria-label="Celular"></div>
+      <div class="col-6 col-md-3"><select name="profesional" class="form-select" aria-label="Con quién">
+        <option value="">Con el primero libre</option>{% for t in tarjetas %}{% if t.estado != 'fuera' %}<option value="{{ t.p.pk }}">Con {{ t.p.nombre }}</option>{% endif %}{% endfor %}</select></div>
+      <div class="col-12 col-md-2 d-grid"><button class="btn btn-outline-primary"><i class="bi bi-plus-lg me-1"></i>Anotar</button></div>
+    </form>
+  </div>
+</div>
+{% endwith %}

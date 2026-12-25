@@ -34,7 +34,7 @@ class ProductoForm(SinPisar, forms.ModelForm):
         model = Producto
         fields = ["tipo", "nombre", "categoria", "unidad", "precio", "costo", "maneja_stock", "stock_minimo", "vence", "ubicaciones",
                   "duracion_min", "descripcion", "imagen", "activo", "es_insumo", "en_carta", "grupos", "area",
-                  "temporada", "codigo_balanza", "afectacion", "es_bolsa"]
+                  "temporada", "codigo_balanza", "afectacion", "es_bolsa", "da_ingreso"]
         widgets = {
             "tipo": forms.RadioSelect,
             "precio": forms.NumberInput(attrs=DINERO),
@@ -95,6 +95,8 @@ class ProductoForm(SinPisar, forms.ModelForm):
 
         if "facturacion" not in modulos_activos(ajustes) and not (self.instance.afectacion or self.instance.es_bolsa):
             del self.fields["afectacion"], self.fields["es_bolsa"]  # solo importa en boletas y facturas
+        if not ajustes.usa_ingreso and not self.instance.da_ingreso:
+            del self.fields["da_ingreso"]  # solo para gimnasios y parecidos (Control de ingreso)
         self.fields["grupos"].queryset = GrupoOpciones.objects.filter(activo=True)
         self.fields["grupos"].label_from_instance = lambda g: f"{g.nombre} ({g.regla.lower()})"
         self.fields["unidad"].required = False

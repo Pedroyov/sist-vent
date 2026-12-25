@@ -1,0 +1,10 @@
+{# Para el dueño: una línea con cómo va la atención; el tablero completo está en Citas → Ahora #}
+{% with atienden=tarjetas|length %}
+<a href="{% url 'citas:ahora' %}" class="alert alert-light border d-flex flex-wrap align-items-center gap-3 py-2 mb-3 text-decoration-none text-body">
+  <span><i class="bi bi-people-fill me-1"></i><strong>Ahora</strong></span>
+  <span><span class="badge text-bg-success">{{ libres }}</span> libre{{ libres|pluralize }}</span>
+  <span><span class="badge text-bg-warning">{{ ocupados }}</span> atendiendo</span>
+  {% if espera %}<span><span class="badge text-bg-secondary">{{ espera|length }}</span> en espera</span>{% endif %}
+  <span class="ms-auto small">Ver <i class="bi bi-chevron-right"></i></span>
+</a>
+{% endwith %}

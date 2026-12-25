@@ -84,6 +84,7 @@
           {{ form.activo|as_crispy_field }}
           {% if form.es_insumo %}{{ form.es_insumo|as_crispy_field }}{% endif %}
           {% if form.es_bolsa %}<div class="solo-producto">{{ form.es_bolsa|as_crispy_field }}</div>{% endif %}
+          {% if form.da_ingreso %}{{ form.da_ingreso|as_crispy_field }}{% endif %}
           {% if NEGOCIO.carta %}{{ form.en_carta|as_crispy_field }}{% endif %}
         </div>
       </div>

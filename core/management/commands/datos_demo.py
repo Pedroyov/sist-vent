@@ -108,6 +108,10 @@ class Command(BaseCommand):
                     rol = MOZO
                 u.groups.add(Group.objects.get(name=rol))
         n = cargar_catalogo(rubro, User.objects.get(username="admin"))
+        if rubro == Rubro.ACADEMIA:  # el pase diario hace entrar al visitante (Ingreso de socios → «Entraron hoy»)
+            from productos.models import Producto
+
+            Producto.objects.filter(nombre="Pase diario").update(da_ingreso=True)
         from core.rubros import aplicar
 
         aplicar(a)  # funciones del rubro; las que el catálogo de ejemplo usa quedan a la vista

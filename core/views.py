@@ -26,7 +26,20 @@ def inicio(request):
     from .tablero import Tablero
 
     t = Tablero(request.user).construir()
-    return render(request, "core/inicio.html", {"t": t})
+    ctx = {"t": t}
+    # barbería, peluquería, spa: arriba, quién está libre, a quién se atiende y quién espera (citas → Ahora)
+    if puede(request.user, "citas.gestionar"):
+        from personal.models import Persona
+
+        if Persona.objects.filter(activo=True, atiende_citas=True).exists():
+            from citas.ahora import limpiar_viejas, tablero
+            from citas.views import _puede_cobrar
+
+            limpiar_viejas()
+            # quien atiende la caja ve el tablero completo; el dueño (ve reportes), una línea que lleva a Citas → Ahora
+            ctx.update({"ahora": "resumen" if puede(request.user, "reportes.ver") else "completo", **tablero(),
+                        "cobrar": _puede_cobrar(request.user)})
+    return render(request, "core/inicio.html", ctx)
 
 
 @cache_control(max_age=300)

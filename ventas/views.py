@@ -143,6 +143,8 @@ def pos(request):
         "con_delivery": Ajustes.cargar().delivery_activo and puede(request.user, "delivery.atender"),
         # ?agregar=12,15 → llega con esos productos en la venta (por ejemplo, el servicio de una cita atendida)
         "agregar": agregar, "citas": citas, "citas_texto": citas_texto, "n_por_cobrar": n_por_cobrar,
+        # ?pase=1&nombre=… (Ingreso de socios → Pase diario): abre el cobro con el nombre del visitante
+        "pase_nombre": json.dumps(" ".join(request.GET.get("nombre", "").split())[:60]) if request.GET.get("pase") else "null",
         "personas_atienden": personas_atienden, "atendio_inicial": atendio_inicial, "atendio_servicio": atendio_servicio,
     })
 

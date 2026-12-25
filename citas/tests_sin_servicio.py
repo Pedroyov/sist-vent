@@ -96,4 +96,4 @@ class CobroDirectoTests(Base):
         self.client.force_login(self.cajero)
         r = self.client.get(reverse("ventas:pos") + f"?citas={c.pk}")
         self.assertEqual(r.context["citas"], [c.pk])
-        self.assertContains(r, "if (deCitas.length && !habia && carrito.length) abrirCobro();")  # sola, si la venta estaba vacía
+        self.assertContains(r, "if ((deCitas.length || pase !== null) && !habia && carrito.length) {")  # sola, si la venta estaba vacía

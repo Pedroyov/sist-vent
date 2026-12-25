@@ -1,0 +1,12 @@
+<script>
+// Se actualiza sola cada 30 s (si no estás escribiendo en la lista de espera)
+(function () {
+  var caja = document.getElementById("ahora");
+  if (!caja) return;
+  setInterval(function () {
+    if (document.hidden || (document.activeElement && caja.contains(document.activeElement) && document.activeElement.matches("input, select"))) return;
+    fetch(caja.dataset.url + "&volver=" + encodeURIComponent(location.pathname + location.search), {headers: {"X-Requested-With": "fetch"}}).then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (h) { if (h) caja.innerHTML = h; }).catch(function () {});
+  }, 30000);
+})();
+</script>

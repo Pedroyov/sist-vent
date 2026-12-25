@@ -5,6 +5,21 @@
 {% block breadcrumb %}{% if P.cobranzas_ver %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li>{% endif %}<li class="breadcrumb-item active">Ingreso</li>{% endblock %}
 {% block content %}
 {% include "cobranzas/partials/menu.html" with activo="ingreso" %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <span class="fs-5"><i class="bi bi-door-open me-1"></i><strong id="n-hoy">{{ n_hoy }}</strong> entraron hoy</span>
+  <div class="ms-auto d-flex gap-2">
+    {% if pase %}<button type="button" class="btn btn-outline-success" data-bs-toggle="collapse" data-bs-target="#f-pase"><i class="bi bi-ticket-perforated me-1"></i>{{ pase.producto.nombre }} <span class="d-none d-sm-inline">· S/ {{ pase.precio_venta }}</span></button>{% endif %}
+    <button type="button" class="btn btn-outline-secondary" id="b-puerta" title="Pantalla completa (tablet en la puerta)" aria-label="Pantalla completa"><i class="bi bi-arrows-fullscreen"></i></button>
+  </div>
+</div>
+{% if pase %}
+<form method="get" action="{% url 'ventas:pos' %}" class="collapse mb-3" id="f-pase">
+  <input type="hidden" name="agregar" value="{{ pase.pk }}"><input type="hidden" name="pase" value="1">
+  <div class="input-group"><input type="text" name="nombre" class="form-control" maxlength="60" placeholder="Nombre del visitante (opcional)" aria-label="Nombre del visitante">
+    <button class="btn btn-success"><i class="bi bi-cash-coin me-1"></i>Cobrar pase</button></div>
+  <div class="form-text">Se cobra en Vender y entra a «Entraron hoy» como visitante. También se puede vender desde Vender como cualquier producto.</div>
+</form>
+{% endif %}
 <form method="get" class="mb-3" autocomplete="off">
   <div class="input-group input-group-lg">
     <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="DNI, nombre, celular o QR del carné" autofocus data-escaner="buscar" data-escaner-aviso="Apunta al QR del carné del socio." aria-label="Buscar socio">
@@ -12,6 +27,8 @@
   </div>
 </form>
 
+<div id="ing-dinamico" data-sonido="{{ sonido }}" data-n="{{ n_hoy }}">
+{% if error %}<div class="alert alert-danger py-2">{{ error }}</div>{% endif %}
 {% if entro %}
 <div class="card mb-3 text-bg-{% if entro.color == 'warning' %}warning{% else %}success{% endif %}" id="entro">
   <div class="card-body d-flex align-items-center gap-3">
@@ -20,7 +37,6 @@
       <div class="fw-semibold">{{ entro.titulo }}</div>{% if entro.detalle %}<div class="small">{{ entro.detalle }}</div>{% endif %}</div>
   </div>
 </div>
-<script>setTimeout(function () { var e = document.getElementById("entro"); if (e) e.remove(); }, 5000);</script>
 {% endif %}
 {% for i in encontrados %}
 {% with e=i.e %}
@@ -65,13 +81,80 @@
   <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-door-open me-1"></i> Entraron hoy <span class="badge text-bg-secondary">{{ n_hoy }}</span></h3></div>
   <ul class="list-group list-group-flush small">
     {% for a in ultimos %}
-    <li class="list-group-item d-flex gap-2"><span class="text-body-secondary">{{ a.fecha|time:"H:i" }}</span>
-      <a href="{% url 'cobranzas:cuenta' a.inscripcion.cliente_id %}" class="text-truncate">{{ a.inscripcion.quien }}</a>
+    <li class="list-group-item d-flex gap-2 {% if forloop.counter > 10 %}d-none mas-hoy{% endif %}"><span class="text-body-secondary">{{ a.fecha|time:"H:i" }}</span>
+      {% if a.inscripcion_id %}<a href="{% url 'cobranzas:cuenta' a.inscripcion.cliente_id %}" class="text-truncate">{{ a.inscripcion.quien }}</a>
+      {% else %}<span class="text-truncate">{{ a.quien }}</span>{% endif %}
       {% if a.con_permiso %}<span class="badge text-bg-warning" title="{{ a.nota }}">sin estar al día</span>{% endif %}
-      <span class="ms-auto text-body-secondary text-truncate">{{ a.inscripcion.plan.nombre }}</span></li>
+      <span class="ms-auto text-body-secondary text-truncate">{% if a.inscripcion_id %}{{ a.inscripcion.plan.nombre }}{% else %}Visitante · pase diario{% endif %}</span></li>
     {% empty %}
     <li class="list-group-item text-body-secondary">Todavía nadie.</li>
     {% endfor %}
   </ul>
+  {% if ultimos|length > 10 %}<div class="card-footer py-1 text-center"><button type="button" class="btn btn-link btn-sm" onclick="document.querySelectorAll('.mas-hoy').forEach(function (e) { e.classList.remove('d-none'); }); this.parentNode.remove();">Ver todos ({{ ultimos|length }})</button></div>{% endif %}
 </div>
+</div>
+<style>
+  /* Pantalla completa para la tablet de la puerta: sin el menú, solo lo de esta pantalla */
+  body.modo-puerta .app-sidebar, body.modo-puerta .app-header, body.modo-puerta .app-footer, body.modo-puerta .app-content-header { display: none !important; }
+  body.modo-puerta .app-main { margin-left: 0 !important; }
+</style>
+<script>
+(function () {
+  // En la puerta todo pasa sin recargar la página: así no se sale de pantalla completa y suenan los pitidos
+  var ctx = null;
+  function despertar() { if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ctx && ctx.state === "suspended") ctx.resume(); }
+  ["pointerdown", "keydown"].forEach(function (ev) { document.addEventListener(ev, despertar, {passive: true}); });
+  function pitar(s) {  // uno corto y agudo si entra; dos graves si no puede
+    if (!s) return;
+    despertar();
+    if (!ctx) return;
+    var tono = function (f, t0, d) { var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(.2, ctx.currentTime + t0); o.start(ctx.currentTime + t0); o.stop(ctx.currentTime + t0 + d); };
+    if (s === "ok") tono(1320, 0, .15); else { tono(330, 0, .2); tono(330, .3, .25); }
+  }
+  function listo() {
+    var d = document.getElementById("ing-dinamico");
+    document.getElementById("n-hoy").textContent = d.dataset.n;
+    var e = document.getElementById("entro");
+    if (e) setTimeout(function () { e.remove(); }, 5000);
+    pitar(d.dataset.sonido);
+  }
+  function traer(url, opciones) {
+    fetch(url, opciones).then(function (r) { return r.text(); }).then(function (html) {
+      var nuevo = new DOMParser().parseFromString(html, "text/html").getElementById("ing-dinamico");
+      if (!nuevo) { location.href = url; return; }
+      document.getElementById("ing-dinamico").replaceWith(nuevo);
+      var q = document.querySelector("input[name=q]");
+      if (q && (!opciones || opciones.method !== "POST")) q.value = "";
+      if (q && !window.matchMedia("(pointer: coarse)").matches) q.focus();
+      listo();
+    }).catch(function () { location.href = url; });
+  }
+  document.addEventListener("submit", function (ev) {
+    var f = ev.target;
+    if (f.matches("form[method=get]") && f.querySelector("input[name=q]")) {  // buscar o escanear
+      ev.preventDefault();
+      traer(location.pathname + "?" + new URLSearchParams(new FormData(f)).toString());
+    } else if (f.closest("#ing-dinamico") && f.method.toLowerCase() === "post") {  // registrar ingreso, dejar pasar
+      ev.preventDefault();
+      traer(f.action, {method: "POST", body: new FormData(f), headers: {"X-Requested-With": "fetch"}});
+    }
+  });
+  listo();
+  // Pantalla completa para la tablet de la puerta: sin el menú, solo esta pantalla (vuelve con el mismo botón)
+  var b = document.getElementById("b-puerta");
+  function poner(si) {
+    document.body.classList.toggle("modo-puerta", si);
+    b.innerHTML = si ? '<i class="bi bi-fullscreen-exit"></i>' : '<i class="bi bi-arrows-fullscreen"></i>';
+    try { sessionStorage.setItem("puerta", si ? "1" : ""); } catch (e) {}
+  }
+  try { if (sessionStorage.getItem("puerta")) poner(true); } catch (e) {}
+  b.addEventListener("click", function () {
+    var si = !document.body.classList.contains("modo-puerta");
+    poner(si);
+    if (si && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+    if (!si && document.fullscreenElement) document.exitFullscreen();
+  });
+})();
+</script>
 {% endblock %}

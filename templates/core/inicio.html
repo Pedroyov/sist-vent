@@ -22,6 +22,8 @@
 {% endblock %}
 
 {% block content %}
+{% if ahora == "completo" %}<div id="ahora" data-url="{% url 'citas:ahora' %}?parcial=1">{% include "citas/partials/ahora.html" %}</div>{% include "citas/partials/ahora_js.html" %}
+{% elif ahora == "resumen" %}{% include "citas/partials/ahora_resumen.html" %}{% endif %}
 {# ---------- Atajos ---------- #}
 {% if t.atajos %}
 <div class="row g-2 g-md-3 mb-4">

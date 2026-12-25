@@ -154,3 +154,26 @@ class Cita(TurnoBase):
     def minutos(self):
         return (self.fin.hour * 60 + self.fin.minute) - (self.inicio.hour * 60 + self.inicio.minute)
 
+
+
+class Espera(models.Model):
+    """Lista de espera de quienes llegan sin cita cuando todos están ocupados (pantalla «Ahora»): en orden de llegada,
+    con quien prefiere o «el primero libre». Al atenderlo se crea su cita «en atención» y queda anotada aquí."""
+
+    nombre = models.CharField(max_length=60)
+    telefono = models.CharField("celular", max_length=20, blank=True)
+    profesional = models.ForeignKey("personal.Persona", on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                    help_text="Vacío = con el primero que se libere.")
+    creado = models.DateTimeField(auto_now_add=True)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    atendido = models.DateTimeField(null=True, blank=True)
+    cita = models.ForeignKey(Cita, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    se_fue = models.BooleanField(default=False, help_text="Se cansó de esperar o lo quitaron de la lista.")
+
+    class Meta:
+        ordering = ["creado"]
+        verbose_name = "cliente en espera"
+        verbose_name_plural = "lista de espera"
+
+    def __str__(self):
+        return self.nombre

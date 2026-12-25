@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Ahora{% endblock %}
+{% block page_title %}Ahora{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'citas:agenda' %}">Citas</a></li><li class="breadcrumb-item active">Ahora</li>{% endblock %}
+{% block content %}
+{% include "citas/partials/menu.html" with activo="ahora" %}
+<div id="ahora" data-url="{% url 'citas:ahora' %}?parcial=1">{% include "citas/partials/ahora.html" %}</div>
+{% include "citas/partials/ahora_js.html" %}
+{% endblock %}

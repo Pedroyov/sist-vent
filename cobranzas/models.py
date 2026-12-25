@@ -303,7 +303,10 @@ class Congelamiento(models.Model):
 class Asistencia(models.Model):
     """Cada vez que el socio entra (control de ingreso). `con_permiso`: entró sin estar al día porque alguien lo dejó pasar."""
 
-    inscripcion = models.ForeignKey(Inscripcion, on_delete=models.CASCADE, related_name="asistencias")
+    inscripcion = models.ForeignKey(Inscripcion, on_delete=models.CASCADE, related_name="asistencias", null=True, blank=True)
+    # visitante con pase diario (sin inscripción): su nombre y la venta del pase
+    nombre = models.CharField(max_length=60, blank=True)
+    venta = models.ForeignKey("ventas.Venta", on_delete=models.CASCADE, null=True, blank=True, related_name="ingresos")
     fecha = models.DateTimeField(default=timezone.now)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     con_permiso = models.BooleanField("entró sin estar al día", default=False)
@@ -315,8 +318,12 @@ class Asistencia(models.Model):
         ordering = ["-fecha"]
         indexes = [models.Index(fields=["fecha"])]
 
+    @property
+    def quien(self):
+        return self.inscripcion.quien if self.inscripcion_id else (self.nombre or "Visitante")
+
     def __str__(self):
-        return f"{self.inscripcion.quien} · {timezone.localtime(self.fecha):%d/%m %H:%M}"
+        return f"{self.quien} · {timezone.localtime(self.fecha):%d/%m %H:%M}"
 
 
 DIAS_SEMANA = [(0, "Lun"), (1, "Mar"), (2, "Mié"), (3, "Jue"), (4, "Vie"), (5, "Sáb"), (6, "Dom")]

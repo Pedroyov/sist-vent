@@ -279,6 +279,10 @@ def registrar_venta(usuario, items, pagos, descuento=0, cliente_nombre="", clien
 
                 venta.monedero = ganar_por_venta(venta, usuario)  # función Monedero: un % de lo pagado vuelve como saldo
             _anotar_rebajas(venta, lineas, descuento, usuario, descuento_por)
+            if any(ln["v"].producto.da_ingreso for ln in lineas):  # pase diario: entra hoy como visitante
+                from cobranzas.servicios import ingresos_de_pases
+
+                ingresos_de_pases(venta, usuario)
             if despues:
                 despues(venta)
     except IntegrityError:
@@ -328,6 +332,7 @@ def anular_venta(venta, usuario, motivo):
         from clientes.saldo import devolver_uso
 
         devolver_uso(v)  # si se pagó con saldo a favor, el saldo vuelve
+        v.ingresos.all().delete()  # pases diarios anulados: ya no cuentan como ingreso
         if v.cliente_id:
             from clientes.saldo import ganado_en, quitar
 

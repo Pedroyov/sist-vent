@@ -540,12 +540,13 @@ def ingreso(request):
     hoy = timezone.localdate()
     cfg = Config.cargar()
     q = request.GET.get("q", "").strip()
-    encontrados = []
+    encontrados, sonido = [], ""
     if q:
         insc = por_codigo(q)
         if insc:
             encontrados = list(para_ingreso(Inscripcion.objects.filter(pk=insc.pk)))
             e = estado_ingreso(encontrados[0], hoy, cfg)
+            sonido = "" if e["puede"] else "debe"  # escaneó un carné que no puede entrar: otro pitido
             # carné escaneado y al día: entra sin pulsar nada (el código va firmado: no se puede inventar)
             if entra_solo(e, hoy) and puede(request.user, "cobranzas.ingreso"):
                 try:
@@ -564,10 +565,17 @@ def ingreso(request):
         for i in encontrados:
             i.e = estado_ingreso(i, hoy, cfg)
     hoy_qs = Asistencia.objects.filter(**dias("fecha", hoy, hoy))
+    entro = request.session.pop("entro", None) if not q else None
+    # pase diario: el producto marcado «es un pase»; se cobra en Vender con el nombre del visitante
+    pase = None
+    if puede(request.user, "ventas.vender"):
+        from productos.models import Variante
+
+        pase = Variante.objects.filter(producto__da_ingreso=True, producto__activo=True, activa=True).select_related("producto").first()
     return render(request, "cobranzas/ingreso.html", {
-        "entro": request.session.pop("entro", None) if not q else None,
+        "entro": entro, "sonido": "ok" if entro else sonido, "pase": pase, "error": request.session.pop("ing_error", None),
         "q": q, "encontrados": encontrados, "hoy": hoy, "n_hoy": hoy_qs.count(),
-        "ultimos": hoy_qs.select_related("inscripcion__cliente", "inscripcion__plan", "usuario")[:15],
+        "ultimos": list(hoy_qs.select_related("inscripcion__cliente", "inscripcion__plan", "usuario")[:300]),
     })
 
 
@@ -591,15 +599,18 @@ def ingreso_registrar(request, pk):
         return redirect("cobranzas:inicio")
     insc = get_object_or_404(para_ingreso(Inscripcion.objects.all()), pk=pk)
     permitir = request.POST.get("permitir") == "1"
+    # lo que pasó se muestra dentro de la pantalla (en la puerta se actualiza sin recargar)
     if permitir and not puede(request.user, "cobranzas.cobrar"):
-        messages.error(request, "Solo quien cobra puede dejar pasar a alguien que no está al día.")
+        request.session["ing_error"] = "Solo quien cobra puede dejar pasar a alguien que no está al día."
         return redirect(reverse("cobranzas:ingreso") + f"?q={codigo_carne(insc)}")
     try:
+        e = estado_ingreso(insc)
         registrar_ingreso(insc, request.user, permitir, request.POST.get("nota"))
-        messages.success(request, f"Bienvenido, {insc.quien}." + (" (Entró sin estar al día.)" if permitir else ""))
+        request.session["entro"] = {"quien": insc.quien, "titulo": "Entró sin estar al día" if permitir else e["titulo"],
+                                    "detalle": e["detalle"], "color": "warning" if permitir else e["color"]}
         return redirect("cobranzas:ingreso")
     except CobranzaError as e:
-        messages.error(request, str(e))
+        request.session["ing_error"] = str(e)
     return redirect(reverse("cobranzas:ingreso") + f"?q={codigo_carne(insc)}")
 
 

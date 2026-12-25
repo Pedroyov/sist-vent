@@ -619,3 +619,15 @@ Alumnos y socios (`cobranzas.views.inscritos`) anota con subconsultas `meses_pag
 ## Manual: sin la parte 1 y capturas por rubro (24/12)
 
 En el sistema el manual empieza en el capítulo 2 (`CONDICIONES["s-1"] = "nunca"`); el Word la conserva. Capturas por rubro: `docs/capturas/<rubro>/<misma captura>.png` (por ahora `aca/`, 45 del gimnasio). `generar_manual` las convierte a `static/manual/capturas/<rubro>/` y guarda sus medidas en `indice.json` (`por_rubro`); la vista cambia cada captura por la del rubro del negocio si existe (`manual_filtro.capturas_del_rubro`). Para otro rubro: tomar sus capturas con el mismo nombre en `docs/capturas/<rubro>/` y volver a generar.
+
+## Pantalla «Ahora» y lista de espera (25/12)
+
+`citas/ahora.py`: `tablero()` arma una tarjeta por persona que trabaja hoy (libre, con cita que ya debió empezar, atendiendo, fuera de horario), con los libres primero por quién lleva más rato libre, y la lista de espera (`citas.Espera`, migración `citas/0012`). A cada libre le toca primero quien lo pidió y si no el primero «con el primero libre», sin repetir. `atender_aqui` crea la cita «en atención» sin servicios (se marcan al terminar, como Cliente sin cita) y marca atendido al de la espera. Vista `citas:ahora` (y `?parcial=1&volver=` para la recarga cada 30 s); se muestra arriba del Inicio de quien tiene `citas.gestionar` si hay personal que atiende citas. Lo de la espera de otro día se limpia solo (`limpiar_viejas`).
+
+## Lote 25/12: atención en barbería y puerta del gimnasio
+
+- Inicio: el tablero «Ahora» completo para quien atiende; para quien ve reportes, una línea (`citas/partials/ahora_resumen.html`).
+- «¿Qué se le hizo?» permite nombre y celular (opcionales): `editar_cuenta` los pone a la cuenta y registra al cliente.
+- Reporte Personal: la columna Propinas sale si el negocio pide propina (`Ajustes.propina_activa`), no solo con Mesas; la propina va a quien atendió la venta (el barbero de la cita cobrada).
+- Pase diario: `Producto.da_ingreso` (`productos/0027`, solo visible con Control de ingreso). Al venderlo (Vender o el botón de Ingreso, que abre Vender con `?agregar=&pase=1&nombre=`), `cobranzas.servicios.ingresos_de_pases` crea un `Asistencia` sin inscripción (`nombre`, `venta`; `cobranzas/0009`) con la fecha de la venta; anular la venta los borra.
+- Ingreso de socios: buscar, leer el carné y registrar/dejar pasar van por `fetch` y reemplazan `#ing-dinamico` (no se sale de pantalla completa y el pitido suena: AudioContext activado con el primer toque o tecla); contador arriba, «Entraron hoy» con los últimos 10 y «Ver todos», modo puerta (sin menú). Los avisos de registrar van en la sesión (`entro`, `ing_error`).

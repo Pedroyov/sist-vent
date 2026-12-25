@@ -209,6 +209,8 @@ class Producto(models.Model):
                                   help_text="Fruta, verdura y otros del Apéndice I van exonerados. Si dudas, pregúntale a tu contador.")
     es_bolsa = models.BooleanField("es bolsa de plástico (ICBPER)", default=False,
                                    help_text="En la boleta, de su precio sale el impuesto a la bolsa (S/ 0.50 por bolsa).")
+    da_ingreso = models.BooleanField("es un pase para entrar (pase diario)", default=False,
+                                     help_text="Con Control de ingreso: al venderlo, la persona aparece en «Entraron hoy» como visitante.")
     codigo_balanza = models.CharField("código en la balanza", max_length=6, blank=True, db_index=True,
                                       help_text="El número (PLU) con que la balanza conoce este producto.")
     ubicaciones = models.ManyToManyField(Seccion, blank=True, related_name="productos", verbose_name="dónde está",

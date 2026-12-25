@@ -479,7 +479,11 @@
     try { history.replaceState(null, "", location.pathname); } catch (e) {}
     // Servicios de peluquería / spa: casi siempre solo se cobran, así que la ventana de cobro se abre sola.
     // «Volver» la cierra y queda Vender con los servicios, por si se suma un producto. Si ya había algo en la venta, no.
-    if (deCitas.length && !habia && carrito.length) abrirCobro();
+    var pase = {{ pase_nombre|default:"null"|safe }};  // pase diario desde Ingreso: se cobra de una vez con su nombre
+    if ((deCitas.length || pase !== null) && !habia && carrito.length) {
+      abrirCobro();
+      if (pase && $("c-nombre")) { $("c-nombre").value = pase; $("c-nombre").dispatchEvent(new Event("input")); }
+    }
   })();
 })();
 </script>

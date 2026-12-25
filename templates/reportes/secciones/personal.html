@@ -36,7 +36,7 @@
   </table></div>
   <div class="card-footer small text-body-secondary">
     <strong>Cobró en caja:</strong> todo lo que cobró con su usuario (ventas{% if v.cuotas %}, cuotas{% endif %}{% if v.deudas %}, pagos de deudas{% endif %}{% if v.adelantos %}, adelantos{% endif %}); "prom." es su ticket promedio de ventas.
-    {% if v.atendio %}<strong>Atendió:</strong> ventas que atendió como {% if v.propinas %}mozo{% else %}vendedor{% endif %}.{% endif %}
+    {% if v.atendio %}<strong>Atendió:</strong> ventas que atendió como {% if v.mesas %}mozo{% else %}vendedor{% endif %}.{% endif %}
     {% if v.ocupacion %}<strong>Ocupación:</strong> tiempo con clientes sobre sus horas de trabajo (hasta hoy).{% endif %}
     {% if v.comisiones %}La comisión es sobre lo que generó.{% endif %}
     Quien no está en <a href="{% url 'personal:lista' %}">Personal</a> sale con su nombre de usuario.

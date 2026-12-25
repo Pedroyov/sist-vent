@@ -692,6 +692,20 @@ def para_ingreso(inscripciones):
             .prefetch_related("cuotas", "congelamientos", "asistencias"))
 
 
+def ingresos_de_pases(venta, usuario, nombre=""):
+    """Pase diario vendido (en Vender o desde Ingreso): cada pase es alguien que entra hoy como visitante."""
+    from core.models import Ajustes
+
+    if not Ajustes.cargar().usa_ingreso:
+        return 0
+    n = int(sum((i.cantidad for i in venta.items.all() if i.variante.producto.da_ingreso), 0))
+    nombre = " ".join(str(nombre or (venta.cliente.nombre if venta.cliente_id else "") or venta.cliente_nombre or "").split())[:50]
+    for k in range(n):
+        Asistencia.objects.create(venta=venta, usuario=usuario, fecha=venta.fecha, nombre=(nombre or "Visitante") + (f" (+{k})" if k else ""),
+                                  nota="Pase diario")
+    return n
+
+
 def registrar_ingreso(insc, usuario, permitir=False, nota="", hoy=None):
     """Anota que el socio entró. Si no está al día, solo entra con `permitir` y un motivo (queda en la bitácora).
     Una vez por día: si ya entró hoy, no se cuenta de nuevo (no gasta otra clase)."""

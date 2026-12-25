@@ -198,7 +198,7 @@ def reporte(desde, hasta, modulos, comisiones=False, atendio=False):
     maximo = max((f["generado"] or f["cobro"] for f in lista), default=0) or 1
     for f in lista:
         f["pct"] = round(float(f["generado"] or f["cobro"]) / float(maximo) * 100, 1)
-    ver = {"cuotas": "cobranzas" in modulos, "deudas": "clientes" in modulos, "adelantos": "pedidos" in modulos or "ordenes" in modulos, "atendio": con_atendio, "propinas": "mesas" in modulos, "servicios": "citas" in modulos,
+    ver = {"cuotas": "cobranzas" in modulos, "deudas": "clientes" in modulos, "adelantos": "pedidos" in modulos or "ordenes" in modulos, "atendio": con_atendio, "propinas": _con_propina(), "mesas": "mesas" in modulos, "servicios": "citas" in modulos,
            "ocupacion": "citas" in modulos and ocupacion, "entregas": "delivery" in modulos, "comisiones": comisiones}
     return {"filas": lista, "ver": ver, "tabla": tabla, "columnas": columnas, "tiempos": tiempos,
             "servicios": sum(f["servicios"] for f in lista), "generado": sum((f["generado"] for f in lista), CERO),
@@ -242,3 +242,10 @@ def de_persona(persona, desde, hasta):
     """La fila de una persona (para «Mi agenda»)."""
     r = de_negocio(desde, hasta)
     return next((f for f in r["filas"] if f["persona"] and f["persona"].pk == persona.pk), None), r["ver"]["comisiones"]
+
+
+def _con_propina():
+    """La columna de propinas solo si el negocio pide propina al cobrar (restaurante, barbería: la propina va a quien atendió)."""
+    from core.models import Ajustes
+
+    return Ajustes.cargar().propina_activa

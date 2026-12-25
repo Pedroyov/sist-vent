@@ -300,3 +300,53 @@ class AntiguosTests(TestCase):
         self.assertEqual(self.client.get(reverse("cobranzas:inscritos") + "?orden=meses&excel=1").status_code, 200)
         r = self.client.get(reverse("cobranzas:inscritos"))  # por nombre: Ana primero
         self.assertEqual(r.context["pagina"].object_list[0].pk, nueva.pk)
+
+
+class PaseDiarioTests(TestCase):
+    """El pase diario vendido (en Vender o desde Ingreso) entra a «Entraron hoy» como visitante; anulado, sale."""
+
+    def setUp(self):
+        from caja.servicios import abrir
+        from productos.models import Producto
+        from productos.servicios import asegurar_variante_unica
+
+        a = Ajustes.cargar()
+        a.modulos_inactivos, a.funciones_inactivas = [], []
+        a.save()
+        self.jefe = User.objects.create_superuser("jefe6", password="x")
+        abrir(self.jefe, D("0"))
+        self.v = asegurar_variante_unica(Producto.objects.create(nombre="Pase diario", precio=D("15"), maneja_stock=False, tipo="S",
+                                                                 unidad="SRV", da_ingreso=True))
+
+    def test_vender_pase_registra_visitante_y_anular_lo_quita(self):
+        from ventas.servicios import anular_venta, registrar_venta
+
+        from .models import Asistencia
+
+        venta = registrar_venta(self.jefe, [{"variante": self.v.pk, "cantidad": "2"}], [{"metodo": "EFE", "monto": "30"}],
+                                cliente_nombre="Carlos Vera")
+        self.assertEqual(sorted(Asistencia.objects.values_list("nombre", flat=True)), ["Carlos Vera", "Carlos Vera (+1)"])
+        self.client.force_login(self.jefe)
+        r = self.client.get(reverse("cobranzas:ingreso"))
+        self.assertContains(r, "Visitante · pase diario")
+        self.assertContains(r, "Cobrar pase")
+        self.assertContains(r, '<strong id="n-hoy">2</strong>')
+        anular_venta(venta, self.jefe, "error")
+        self.assertFalse(Asistencia.objects.exists())
+
+    def test_desde_ingreso_abre_vender_con_el_nombre(self):
+        self.client.force_login(self.jefe)
+        r = self.client.get(reverse("ventas:pos") + f"?agregar={self.v.pk}&pase=1&nombre=Ana%20Paz")
+        self.assertContains(r, 'var pase = "Ana Paz";')
+        self.assertContains(self.client.get(reverse("ventas:pos")), "var pase = null;")
+
+    def test_sin_control_de_ingreso_no_cuenta_ni_se_ve_el_campo(self):
+        from ventas.servicios import registrar_venta
+
+        from .models import Asistencia
+
+        a = Ajustes.cargar()
+        a.funciones_inactivas = ["ingreso"]
+        a.save()
+        registrar_venta(self.jefe, [{"variante": self.v.pk, "cantidad": "1"}], [{"metodo": "EFE", "monto": "15"}])
+        self.assertFalse(Asistencia.objects.exists())

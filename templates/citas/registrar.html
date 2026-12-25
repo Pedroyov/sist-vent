@@ -40,6 +40,14 @@
     {% else %}
     <input type="hidden" name="profesional" id="r-prof" value="{% if cita %}{{ cita.profesional_id }}{% else %}{{ mio.pk }}{% endif %}">
     {% endif %}
+    {% if completa %}
+    <div class="row g-2 mb-3">
+      <div class="col-6"><label class="form-label mb-1" for="r-tel">Celular</label>
+        <input type="tel" name="telefono" id="r-tel" class="form-control" inputmode="tel" maxlength="20" placeholder="Opcional" value="{{ cita.telefono }}"></div>
+      <div class="col-6"><label class="form-label mb-1" for="r-nombre">Nombre</label>
+        <input type="text" name="nombre" id="r-nombre" class="form-control" maxlength="60" placeholder="Opcional" value="{% if cita.nombre != sin_nombre %}{{ cita.nombre }}{% endif %}"></div>
+    </div>
+    {% endif %}
     {% if not cita %}
     {# El cliente va antes de la lista: con muchos servicios, abajo quedaba lejos. Si no se registró, se pone después en «Por cobrar». #}
     <div class="row g-2 mb-3">

@@ -425,6 +425,10 @@ def registrar(request):
             elegidos += [v] * max(0, min(entero(request.POST.get(f"s{v.pk}")) or 0, 10))
         try:
             hechos = completar(cita, request.user, elegidos)
+            nombre, tel = request.POST.get("nombre", "").strip(), request.POST.get("telefono", "").strip()
+            if hechos and (nombre or tel) and (nombre != cita.nombre or tel != cita.telefono):  # dio su nombre o celular al terminar
+                hechos = editar_cuenta(clave_cuenta(hechos[0]), request.user, nombre or cita.nombre, tel)
+                cita.nombre = hechos[0].nombre
         except CitaError as e:
             error = str(e)
         else:
@@ -461,7 +465,7 @@ def registrar(request):
             return redirect("citas:agenda" if gestiona and not mio else "citas:mi_agenda")
     return render(request, "citas/registrar.html", {
         "cita": cita, "personal": personal, "mio": mio, "gestiona": gestiona, "servicios": servicios, "error": error,
-        "completa": completa, "cobra": cobra,
+        "completa": completa, "cobra": cobra, "sin_nombre": SIN_NOMBRE,
         "hacen": {str(p.pk): [s.pk for s in p.servicios.all()] for p in personal + ([cita.profesional] if cita else [])},
         "hace_opciones": [("", "Según el servicio"), ("15", "Hace 15 min"), ("30", "30 min"), ("45", "45 min"), ("60", "1 h"), ("90", "1 h 30")],
         "datos": request.POST if request.method == "POST" else {"profesional": str(cita.profesional_id if cita else (mio.pk if mio else ""))},
@@ -579,3 +583,64 @@ def cobrada_aparte(request):
                             "autorizo": str(autoriza)})
     messages.success(request, f"{n} servicio{'s' if n != 1 else ''} marcado{'s' if n != 1 else ''} como ya cobrado{'s' if n != 1 else ''}.")
     return redirect("citas:por_cobrar")
+
+
+# --- Ahora: quién está libre, a quién se atiende y quién espera --------------------------------
+
+def _volver(request):
+    nxt = request.POST.get("next") or ""
+    return nxt if url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}) else reverse("citas:ahora")
+
+
+@permiso_requerido("citas.gestionar")
+def ahora(request):
+    from .ahora import limpiar_viejas, tablero
+
+    limpiar_viejas()
+    ctx = {**tablero(), "cobrar": _puede_cobrar(request.user)}
+    if request.GET.get("parcial"):  # la pantalla se actualiza sola (los botones vuelven a la página donde está)
+        v = request.GET.get("volver", "")
+        ctx["volver"] = v if v.startswith("/") and url_has_allowed_host_and_scheme(v, allowed_hosts={request.get_host()}) else reverse("citas:ahora")
+        return render(request, "citas/partials/ahora.html", ctx)
+    return render(request, "citas/ahora.html", ctx)
+
+
+@permiso_requerido("citas.gestionar")
+@require_POST
+def ahora_atender(request):
+    from .ahora import atender_aqui
+    from .models import Espera
+
+    prof = get_object_or_404(Persona, pk=entero(request.POST.get("profesional")), activo=True, atiende_citas=True)
+    espera = Espera.objects.filter(pk=entero(request.POST.get("espera"))).first() if request.POST.get("espera") else None
+    try:
+        c = atender_aqui(request.user, prof, espera)
+        messages.success(request, f"{prof.nombre} atiende a {c.nombre}. Los servicios se marcan al terminar.")
+    except CitaError as e:
+        messages.error(request, str(e))
+    return redirect(_volver(request))
+
+
+@permiso_requerido("citas.gestionar")
+@require_POST
+def espera_anotar(request):
+    from .ahora import anotar
+
+    prof = Persona.objects.filter(pk=entero(request.POST.get("profesional")), activo=True, atiende_citas=True).first() \
+        if request.POST.get("profesional") else None
+    try:
+        e = anotar(request.user, request.POST.get("nombre", ""), request.POST.get("telefono", ""), prof)
+        messages.success(request, f"{e.nombre} queda en espera" + (f" para {prof.nombre}." if prof else "."))
+    except CitaError as e:
+        messages.error(request, str(e))
+    return redirect(_volver(request))
+
+
+@permiso_requerido("citas.gestionar")
+@require_POST
+def espera_quitar(request, pk):
+    from .ahora import quitar
+    from .models import Espera
+
+    quitar(get_object_or_404(Espera, pk=pk))
+    return redirect(_volver(request))
