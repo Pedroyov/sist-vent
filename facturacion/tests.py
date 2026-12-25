@@ -316,7 +316,7 @@ class ReenvioAutomaticoTests(Base):
         primero.refresh_from_db()
         self.assertEqual(vence_envio(primero), primero.fecha + timedelta(days=3))
         # aviso en el inicio para quien ve comprobantes (solo el atrasado: el otro se acaba de emitir)
-        r = self.client.get(reverse("core:inicio"))
+        r = self.client.get(reverse("core:inicio") + "?inicio=1")
         self.assertContains(r, "1 comprobante sin aceptar por SUNAT")
         # la tarea programada: sin internet falla (sale con error para que alguien lo revise)
         with mock.patch.object(Nubefact, "_post", side_effect=ErrorConexion("sin internet")):
@@ -330,4 +330,4 @@ class ReenvioAutomaticoTests(Base):
         salida = StringIO()
         call_command("reenviar_comprobantes", stdout=salida, stderr=StringIO())
         self.assertIn("Reenviados: 0", salida.getvalue())
-        self.assertNotContains(self.client.get(reverse("core:inicio")), "sin aceptar por SUNAT")
+        self.assertNotContains(self.client.get(reverse("core:inicio") + "?inicio=1"), "sin aceptar por SUNAT")

@@ -62,10 +62,10 @@ class MenuPorTiposTests(TestCase):
         self.assertTrue(eje.grupos.filter(nombre="Bebida").exists())
 
     def test_interruptor_del_menu(self):
-        self.assertContains(self.client.get(reverse("core:inicio")), self.url)
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), self.url)
         Ajustes.objects.filter(pk=1).update(funciones_inactivas=["menu"])
-        self.assertNotContains(self.client.get(reverse("core:inicio")), self.url)
-        self.assertRedirects(self.client.get(self.url), reverse("core:inicio"))
+        self.assertNotContains(self.client.get(reverse("core:inicio") + "?inicio=1"), self.url)
+        self.assertRedirects(self.client.get(self.url), reverse("core:inicio"), fetch_redirect_response=False)
         # con el nivel Sencillo avisa que necesita «Con opciones»
         Ajustes.objects.filter(pk=1).update(funciones_inactivas=[], nivel_pedido=1)
         self.assertContains(self.client.get(self.url), "Con opciones")

@@ -631,3 +631,16 @@ En el sistema el manual empieza en el capítulo 2 (`CONDICIONES["s-1"] = "nunca"
 - Reporte Personal: la columna Propinas sale si el negocio pide propina (`Ajustes.propina_activa`), no solo con Mesas; la propina va a quien atendió la venta (el barbero de la cita cobrada).
 - Pase diario: `Producto.da_ingreso` (`productos/0027`, solo visible con Control de ingreso). Al venderlo (Vender o el botón de Ingreso, que abre Vender con `?agregar=&pase=1&nombre=`), `cobranzas.servicios.ingresos_de_pases` crea un `Asistencia` sin inscripción (`nombre`, `venta`; `cobranzas/0009`) con la fecha de la venta; anular la venta los borra.
 - Ingreso de socios: buscar, leer el carné y registrar/dejar pasar van por `fetch` y reemplazan `#ing-dinamico` (no se sale de pantalla completa y el pitido suena: AudioContext activado con el primer toque o tecla); contador arriba, «Entraron hoy» con los últimos 10 y «Ver todos», modo puerta (sin menú). Los avisos de registrar van en la sesión (`entro`, `ing_error`).
+
+## Pantalla de trabajo (25/12)
+
+- `core/pantalla.pantalla_trabajo(user)` da `(url, texto, ícono)` o `None`. `None` para el dueño (`reportes.ver` o `config.negocio`) y el superusuario. Para el resto va por rubro y permisos: PEL → `citas:ahora` (`citas.gestionar`) o `citas:mi_agenda`; ACA → `cobranzas:ingreso` (con `usa_ingreso` y quien inscribe, cobra o vende) o `cobranzas:clases` (instructor); RES → `mesas:mapa`; TAL → órdenes; si no, `ventas:pos` con `ventas.vender`.
+- `core.views.inicio` redirige ahí, igual que ya hacía con cocina y repartidor. Con `?inicio=1` se ve el Inicio; el ítem «Inicio» del menú izquierdo lleva siempre esa URL, para no perder los avisos. La casita de arriba y el logo van a la pantalla de trabajo.
+- Ticket recién cobrado (`ventas.views._trabajo`): si la pantalla de trabajo no es Vender, el botón principal (Enter) es «Volver a …» y «Nueva venta» queda debajo.
+- Tarjeta Atendiendo en Ahora: con `cobrar`, el botón es «Terminar y cobrar» y «Terminar sin cobrar» va en el menú «⋮»; sin `cobrar`, solo «Terminar».
+- Por cobrar en Ahora: `citas.ahora.tablero()` devuelve también `por_cobrar` (`servicios.por_cobrar()`, últimos 7 días). El partial lo muestra arriba (`#ahora-por-cobrar`) con «Cobrar» → `ventas:pos?citas=ids`, o «¿Qué se le hizo?» si falta el servicio. Se actualiza con el refresco de 30 s; la pantalla `citas:por_cobrar` sigue para cobrar juntos, editar y «ya cobrado».
+
+## Revisión masiva del gimnasio (25/12)
+
+- Se recorrieron 1.335 páginas con 5 roles (solo GET, todos los enlaces), 366 pantallas en Chrome a 390 y 1366 px (errores de JS y desbordes), un día completo por pantallas (32 pasos, caja cuadrada) y 30 casos difíciles.
+- Arreglos: la promoción para nuevos ahora mira si el cliente (y el alumno) fue socio en cualquier plan (`inscribir`, `nuevo`); en Ingreso los nombres de «Entraron hoy» solo enlazan a la cuenta con `cobranzas.ver`; Compras se pagina con orden fijo (`-fecha, -id`).

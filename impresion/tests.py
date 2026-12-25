@@ -81,7 +81,7 @@ class ImpresionAutomaticaTests(TestCase):
         # la cola: reimprimir crea una copia; el Inicio no avisa mientras la estación responde
         self.client.post(reverse("impresion:cola"), {"trabajo": mal.pk, "accion": "reimprimir"})
         self.assertTrue(Trabajo.objects.filter(copia=True, url=mal.url).exists())
-        self.assertNotContains(self.client.get(reverse("core:inicio")), "no responde")
+        self.assertNotContains(self.client.get(reverse("core:inicio") + "?inicio=1"), "no responde")
 
     def post_agregar(self, c):
         return self.post_url(reverse("mesas:agregar", args=[c.pk]), {"enviar": True, "items": [{"variante": self.lomo.pk, "cantidad": 1},
@@ -99,7 +99,7 @@ class ImpresionAutomaticaTests(TestCase):
         d = self.post("impresion:enviar", {"url": reverse("mesas:precuenta", args=[c.pk])}).json()
         self.assertEqual(d, {"ok": True, "estacion": False})  # sin estación: queda en cola
         self.assertTrue(Trabajo.objects.filter(tipo="PRE", copia=True).exists())
-        self.assertContains(self.client.get(reverse("core:inicio")), "La estación de impresión no responde")
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), "La estación de impresión no responde")
         r = self.client.get(reverse("ventas:pos"))
         self.assertContains(r, 'data-cola="1"')
         self.assertContains(self.client.get(reverse("impresion:estacion")), "--kiosk-printing")

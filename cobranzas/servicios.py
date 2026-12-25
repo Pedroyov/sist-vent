@@ -166,8 +166,9 @@ def inscribir(cliente, plan, usuario, inicio=None, precio=None, dia_pago=None, a
     repetida = Inscripcion.objects.filter(cliente=cliente, plan=plan, alumno=alumno, estado=Inscripcion.Estado.ACTIVA).first()
     if repetida:
         raise CobranzaError(f"{repetida.quien} ya está inscrito en {plan.nombre}.")
-    # promoción para nuevos: solo si nunca estuvo inscrito en este plan (los que vuelven no) y es pago recurrente o en cuotas
-    nuevo = not Inscripcion.objects.filter(cliente=cliente, plan=plan, alumno=alumno).exists()
+    # promoción para nuevos: solo quien nunca fue socio (en ningún plan); los que vuelven o cambian de plan no.
+    # Con alumno (el hijo), cuenta ese alumno: el segundo hijo de un papá que ya paga sí es nuevo.
+    nuevo = not Inscripcion.objects.filter(cliente=cliente, alumno=alumno).exists()
     promo = plan.promo_vigente() and nuevo
     with transaction.atomic():
         insc = Inscripcion.objects.create(cliente=cliente, plan=plan, precio=precio, inicio=inicio,

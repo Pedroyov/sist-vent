@@ -71,7 +71,10 @@ def tablero(ahora=None):
     for e in espera:  # cuánto espera y con quién podría entrar ya
         e.minutos = int((ahora - timezone.localtime(e.creado)).total_seconds() // 60)
         e.puede_con = [t["p"] for t in libres if e.profesional_id in (None, t["p"].pk)]
-    return {"tarjetas": tarjetas, "espera": espera, "libres": len(libres), "hora": ahora,
+    from .servicios import por_cobrar
+
+    # lo ya terminado que falta cobrar (aunque lo haya terminado el barbero desde su celular): arriba, para cobrarlo en un toque
+    return {"tarjetas": tarjetas, "espera": espera, "libres": len(libres), "hora": ahora, "por_cobrar": por_cobrar(),
             "ocupados": sum(1 for t in tarjetas if t["estado"] in ("atiende", "cita"))}
 
 

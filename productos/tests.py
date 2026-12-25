@@ -129,7 +129,7 @@ class VistasTests(TestCase):
         r = self.client.get(reverse("productos:exportar"))
         ws = load_workbook(BytesIO(r.content)).active
         self.assertEqual(ws["A2"].value, "Leche")
-        self.assertContains(self.client.get(reverse("core:inicio")), "por reponer")
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), "por reponer")
 
     def test_categorias(self):
         self.client.force_login(self.admin)
@@ -305,7 +305,7 @@ class MenuDelDiaTests(TestCase):
         self.client.force_login(self.vendedor)
         self.assertEqual(self.client.get(self.url).status_code, 403)  # el mozo no arma el menú
         self.client.force_login(self.cajero)
-        r = self.client.get(reverse("core:inicio"))
+        r = self.client.get(reverse("core:inicio") + "?inicio=1")
         self.assertContains(r, self.url)  # aparece en el menú lateral
         self.client.post(self.url, {"accion": "crear"})
         entrada, segundo = GrupoOpciones.objects.filter(diario=True).order_by("orden")

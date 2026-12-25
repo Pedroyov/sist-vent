@@ -23,6 +23,14 @@ def inicio(request):
         from django.shortcuts import redirect
 
         return redirect("mesas:mis_entregas")
+    # el cajero o la recepción van a su pantalla de trabajo (Vender, Mesas, Ahora, Ingreso…); el dueño ve el Inicio
+    from .pantalla import pantalla_trabajo
+
+    trabajo = pantalla_trabajo(request.user)
+    if trabajo and not request.GET.get("inicio"):
+        from django.shortcuts import redirect
+
+        return redirect(trabajo[0])
     from .tablero import Tablero
 
     t = Tablero(request.user).construir()

@@ -78,7 +78,7 @@ class PorcionesYMozosTests(TestCase):
         self.assertEqual(self.quedan(), 2)
         r = self.client.get(reverse("productos:agotados"))
         self.assertContains(r, "Quedan 2")
-        self.assertContains(self.client.get(reverse("core:inicio")), "Quedan pocas porciones")
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), "Quedan pocas porciones")
         self.assertContains(self.client.get(reverse("ventas:pos")), '"qn": "muy_pocas"')
 
     def test_quien_pidio_y_pasar_mesa(self):

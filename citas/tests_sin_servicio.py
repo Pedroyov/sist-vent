@@ -73,9 +73,9 @@ class AtajoInicioTests(Base):
         from core.models import Ajustes
 
         self.client.force_login(self.cajero)  # agenda y cobra: hace las dos cosas
-        self.assertContains(self.client.get(reverse("core:inicio")), reverse("citas:registrar"))
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("citas:registrar"))
         Ajustes.objects.filter(pk=1).update(modulos_inactivos=["citas"])  # un negocio sin citas (tienda, restaurante)
-        self.assertNotContains(self.client.get(reverse("core:inicio")), reverse("citas:registrar"))
+        self.assertNotContains(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("citas:registrar"))
 
     def test_quien_solo_vende_no_lo_ve(self):
         from django.contrib.auth.models import Group, User
@@ -83,7 +83,7 @@ class AtajoInicioTests(Base):
         v = User.objects.create_user("vende", password="x-clave-123")
         v.groups.add(Group.objects.get(name="Vendedor"))
         self.client.force_login(v)
-        self.assertNotContains(self.client.get(reverse("core:inicio")), reverse("citas:registrar"))
+        self.assertNotContains(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("citas:registrar"))
 
 
 class CobroDirectoTests(Base):

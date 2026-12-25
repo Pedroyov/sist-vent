@@ -106,6 +106,22 @@ class AlTerminarYPropinaTests(TestCase):
         self.assertEqual((c.nombre, c.telefono, c.servicio_id), ("Kevin", "987654321", v.pk))
         self.assertIsNotNone(c.cliente_id)
 
+    def test_por_cobrar_arriba_en_ahora(self):
+        """Lo que el barbero terminó desde su celular aparece arriba en Ahora con «Cobrar» directo a Vender."""
+        from productos.models import Producto
+        from productos.servicios import asegurar_variante_unica
+
+        v = asegurar_variante_unica(Producto.objects.create(nombre="Corte", precio=D("25"), maneja_stock=False, tipo="S", unidad="SRV"))
+        c = atender_aqui(self.jefe, self.diego)
+        self.client.force_login(self.jefe)
+        r = self.client.get(reverse("citas:ahora"))
+        self.assertNotContains(r, "ahora-por-cobrar")
+        self.client.post(reverse("citas:registrar") + f"?cita={c.pk}", {"cita": c.pk, f"s{v.pk}": "1", "nombre": "Kevin"})
+        r = self.client.get(reverse("citas:ahora") + "?parcial=1")  # la pantalla se actualiza sola
+        self.assertContains(r, "ahora-por-cobrar")
+        self.assertContains(r, "Kevin")
+        self.assertContains(r, f"{reverse('ventas:pos')}?citas={c.pk}")
+
     def test_resumen_para_el_dueno_y_tablero_para_caja(self):
         self.client.force_login(self.jefe)  # el dueño ve reportes: una línea
         r = self.client.get(reverse("core:inicio"))
@@ -113,11 +129,16 @@ class AlTerminarYPropinaTests(TestCase):
         self.assertNotContains(r, "Atender aquí")
         caja = User.objects.create_user("caja2", password="x")
         caja.groups.add(Group.objects.get(name="Cajero"))
-        self.client.force_login(caja)
-        r = self.client.get(reverse("core:inicio"))
-        if r.context.get("ahora"):
-            self.assertEqual(r.context["ahora"], "completo")
-            self.assertContains(r, "Atender aquí")
+        a = Ajustes.cargar()
+        a.rubro = "PEL"
+        a.save()
+        self.client.force_login(caja)  # el cajero de la peluquería va directo a Ahora, con un solo botón
+        self.assertRedirects(self.client.get(reverse("core:inicio")), reverse("citas:ahora"), fetch_redirect_response=False)
+        c = atender_aqui(self.jefe, self.diego)
+        r = self.client.get(reverse("citas:ahora"))
+        self.assertContains(r, "Terminar y cobrar")
+        self.assertContains(r, "Terminar sin cobrar")
+        self.assertTrue(c.pk)
 
     def test_columna_propinas_solo_si_se_pide_propina(self):
         from personal.reportes import _con_propina

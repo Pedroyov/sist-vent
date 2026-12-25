@@ -26,6 +26,9 @@
     </div>
     {% if volver %}
     <a href="{{ volver }}" class="btn btn-success btn-lg w-100 mb-2" id="btn-nueva" autofocus><i class="bi bi-grid-3x3-gap me-1"></i>Volver a las mesas <small class="opacity-75">(Enter)</small></a>
+    {% elif trabajo %}
+    <a href="{{ trabajo.0 }}" class="btn btn-success btn-lg w-100 mb-2" id="btn-nueva" autofocus><i class="bi {{ trabajo.2 }} me-1"></i>Volver a {{ trabajo.1 }} <small class="opacity-75">(Enter)</small></a>
+    <a href="{% url 'ventas:pos' %}" class="btn btn-outline-secondary w-100 mb-2"><i class="bi bi-plus-lg me-1"></i>Nueva venta</a>
     {% else %}
     <a href="{% url 'ventas:pos' %}" class="btn btn-success btn-lg w-100 mb-2" id="btn-nueva" autofocus><i class="bi bi-plus-lg me-1"></i>Nueva venta <small class="opacity-75">(Enter)</small></a>
     {% endif %}

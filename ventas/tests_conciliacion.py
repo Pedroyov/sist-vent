@@ -107,9 +107,9 @@ class ConciliacionTests(Base):
         p = pendientes()
         self.assertEqual([(x["metodo"], x["desde"]) for x in p], [("YAP", self.hoy - timedelta(days=4))])
         self.client.force_login(self.jefe)
-        self.assertContains(self.client.get(reverse("core:inicio")), "Yape sin conciliar")
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), "Yape sin conciliar")
         self.client.force_login(self.cajero)
-        self.assertNotContains(self.client.get(reverse("core:inicio")), "sin conciliar")
+        self.assertNotContains(self.client.get(reverse("core:inicio") + "?inicio=1"), "sin conciliar")
         Conciliacion.objects.create(fecha=self.hoy - timedelta(days=4), metodo="YAP", sistema=5, banco=5, diferencia=0, usuario=self.jefe)
         self.assertEqual(pendientes(), [])
 

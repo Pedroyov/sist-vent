@@ -230,7 +230,7 @@ class VistasTests(Base):
         self.assertContains(self.client.get(reverse("caja:sesion", args=[self.caja.pk])), "Cobrado de cuotas")
         self.client.force_login(self.cajero)
         self.assertContains(self.client.get(reverse("clientes:detalle", args=[pedro.pk])), "Inglés básico")
-        self.assertContains(self.client.get(reverse("core:inicio")), "Cobranzas")
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), "Cobranzas")
         # el cajero no gestiona: planes, reporte y anular no
         self.assertEqual(self.client.get(reverse("cobranzas:planes")).status_code, 403)
         self.assertEqual(self.client.post(reverse("cobranzas:anular", args=[pago.pk]), {"motivo": "x"}).status_code, 403)
@@ -262,7 +262,7 @@ class VistasTests(Base):
         a.save()
         self.client.force_login(self.jefe)
         self.assertEqual(self.client.get(reverse("cobranzas:inicio")).status_code, 403)
-        self.assertNotContains(self.client.get(reverse("core:inicio")), reverse("cobranzas:inicio"))
+        self.assertNotContains(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("cobranzas:inicio"))
         # sin Clientes, Cobranzas también se apaga
         a.modulos_inactivos = ["clientes"]
         a.save()

@@ -128,6 +128,14 @@ class RolesGimnasioTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertNotContains(r, reverse("cobranzas:morosos"))
         self.assertContains(self.client.get("/"), reverse("cobranzas:clases"))
+        # encontrado en la revisión masiva: en «Entraron hoy» el nombre llevaba a la cuenta, que el instructor no puede ver
+        from .servicios import registrar_ingreso
+
+        insc = inscribir(Cliente.objects.create(nombre="Gabo"), Plan.objects.create(nombre="Libre", precio=D("0")), self.admin)
+        registrar_ingreso(insc, self.admin, True)
+        r = self.client.get(reverse("cobranzas:ingreso"))
+        self.assertContains(r, "Gabo")
+        self.assertNotContains(r, reverse("cobranzas:cuenta", args=[insc.cliente_id]))
 
 
 class CarneTests(TestCase):
@@ -233,6 +241,17 @@ class PromocionTests(TestCase):
         self.plan.save()
         dani = inscribir(Cliente.objects.create(nombre="Dani"), self.plan, self.jefe, inicio=self.hoy)
         self.assertEqual(dani.cuotas.get(numero=1).monto, D("100"))
+
+    def test_quien_fue_socio_de_otro_plan_no_es_nuevo(self):
+        """Encontrado en la revisión masiva: cambiar de plan daba la promoción. Nuevo = nunca fue socio; el segundo hijo sí."""
+        otro = Plan.objects.create(nombre="Mañanas", precio=D("60"))
+        papa = Cliente.objects.create(nombre="Eva")
+        inscribir(papa, otro, self.jefe, inicio=self.hoy, alumno="Hijo uno")
+        self.assertEqual(inscribir(papa, self.plan, self.jefe, inicio=self.hoy, alumno="Hijo uno").promo_pct, 0)
+        self.assertEqual(inscribir(papa, self.plan, self.jefe, inicio=self.hoy, alumno="Hijo dos").promo_pct, 50)
+        socia = Cliente.objects.create(nombre="Flor")
+        inscribir(socia, otro, self.jefe, inicio=self.hoy)
+        self.assertEqual(inscribir(socia, self.plan, self.jefe, inicio=self.hoy).promo_pct, 0)
 
     def test_pantallas(self):
         self.client.force_login(self.jefe)

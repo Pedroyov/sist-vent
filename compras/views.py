@@ -70,7 +70,7 @@ def lista(request):
     query = request.GET.copy()
     query.pop("page", None)
     return render(request, "compras/lista.html", {
-        "pagina": Paginator(qs, 50).get_page(request.GET.get("page")), "query": query, "desde": desde, "hasta": hasta,
+        "pagina": Paginator(qs.order_by("-fecha", "-id"), 50).get_page(request.GET.get("page")), "query": query, "desde": desde, "hasta": hasta,
         "atajo": atajo, "atajos": ATAJOS, "estado": estado, "proveedor": proveedor,
         "proveedores": Proveedor.objects.filter(compras__isnull=False).distinct(),
         "comprado": vigentes.aggregate(t=Sum("total"))["t"] or CERO, "n": vigentes.count(),

@@ -4,6 +4,30 @@
   <h2 class="h5 mb-0"><i class="bi bi-people-fill me-1"></i>Ahora <span class="text-body-secondary fs-6 fw-normal">{{ hora|time:"H:i" }} · {{ libres }} libre{{ libres|pluralize }}</span></h2>
   <a href="{% url 'citas:registrar' %}" class="btn btn-sm btn-outline-secondary ms-auto"><i class="bi bi-pencil-square me-1"></i>Registrar con servicios</a>
 </div>
+{% if por_cobrar %}
+<div class="card border-primary border-2 mb-3" id="ahora-por-cobrar">
+  <div class="card-header py-2 d-flex align-items-center gap-2">
+    <strong><i class="bi bi-cash-coin me-1"></i>Por cobrar</strong><span class="badge text-bg-primary">{{ por_cobrar|length }}</span>
+    <a href="{% url 'citas:por_cobrar' %}" class="small ms-auto">Cobrar juntos o editar <i class="bi bi-chevron-right"></i></a>
+  </div>
+  <ul class="list-group list-group-flush">
+    {% for g in por_cobrar %}
+    <li class="list-group-item d-flex align-items-center gap-2 py-2">
+      <div class="flex-grow-1 min-w-0">
+        <div class="fw-semibold text-truncate">{{ g.nombre }}</div>
+        <div class="small text-body-secondary text-truncate">{% if g.falta %}Falta decir qué se hizo{% else %}{% for c in g.citas %}{{ c.servicio_nombre }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+          · {{ g.profesionales }} · {% if g.fecha != hora.date %}{{ g.fecha|date:"d/m" }} {% endif %}terminó {{ g.desde|time:"H:i" }}</div>
+      </div>
+      <div class="d-flex flex-column flex-sm-row align-items-end align-items-sm-center gap-1 gap-sm-2 flex-shrink-0">
+      {% if not g.falta %}<strong class="text-nowrap">S/ {{ g.total|floatformat:2 }}</strong>{% endif %}
+      {% if g.falta %}<a href="{% url 'citas:registrar' %}?cita={{ g.falta.pk }}{% if cobrar %}&cobrar=1{% endif %}" class="btn btn-warning btn-sm"><i class="bi bi-scissors me-1"></i>¿Qué se le hizo?</a>
+      {% elif cobrar %}<a href="{% url 'ventas:pos' %}?citas={{ g.ids }}" class="btn btn-primary btn-sm"><i class="bi bi-cart-check me-1"></i>Cobrar</a>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
 <div class="row g-2 mb-3">
   {% for t in tarjetas %}
   <div class="col-12 col-sm-6 col-xl-3">
@@ -47,10 +71,20 @@
               <input type="hidden" name="profesional" value="{{ t.p.pk }}"><button class="btn btn-outline-secondary" title="No vino aún: atender a otro" aria-label="Atender a otro"><i class="bi bi-person-plus"></i></button></form>
           {% elif t.estado == 'atiende' %}
             {% with g=t.atiende.0 %}
+            {% if cobrar %}
+            <form method="post" action="{% url 'citas:accion' g.citas.0.pk 'terminar' %}" class="flex-fill">{% csrf_token %}<input type="hidden" name="cobrar" value="1">
+              <button class="btn btn-primary w-100"><i class="bi bi-cart-check me-1"></i>Terminar y cobrar</button></form>
+            <div class="dropdown">
+              <button class="btn btn-outline-secondary" data-bs-toggle="dropdown" aria-label="Más"><i class="bi bi-three-dots-vertical"></i></button>
+              <div class="dropdown-menu dropdown-menu-end p-1">
+                <form method="post" action="{% url 'citas:accion' g.citas.0.pk 'terminar' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+                  <button class="dropdown-item"><i class="bi bi-stop-circle me-1"></i>Terminar sin cobrar (paga después)</button></form>
+              </div>
+            </div>
+            {% else %}
             <form method="post" action="{% url 'citas:accion' g.citas.0.pk 'terminar' %}" class="flex-fill">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
-              <button class="btn btn-outline-success w-100"><i class="bi bi-stop-circle me-1"></i>Terminar</button></form>
-            {% if cobrar %}<form method="post" action="{% url 'citas:accion' g.citas.0.pk 'terminar' %}" class="flex-fill">{% csrf_token %}<input type="hidden" name="cobrar" value="1">
-              <button class="btn btn-primary w-100"><i class="bi bi-cart-check me-1"></i>Terminar y cobrar</button></form>{% endif %}
+              <button class="btn btn-success w-100"><i class="bi bi-stop-circle me-1"></i>Terminar</button></form>
+            {% endif %}
             {% endwith %}
           {% endif %}
         </div>

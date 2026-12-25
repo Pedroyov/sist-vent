@@ -13,7 +13,8 @@
       <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="navigation" data-accordion="false">
 
         <li class="nav-item">
-          <a href="{% url 'core:inicio' %}" class="nav-link {% if ns == 'core' and url == 'inicio' %}active{% endif %}">
+          {# la casita de arriba lleva a la pantalla de trabajo; aquí siempre se ve el Inicio con los avisos #}
+          <a href="{% url 'core:inicio' %}?inicio=1" class="nav-link {% if ns == 'core' and url == 'inicio' %}active{% endif %}">
             <i class="nav-icon bi bi-speedometer2"></i>
             <p>Inicio</p>
           </a>

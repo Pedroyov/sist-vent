@@ -636,6 +636,48 @@ persona elige el suyo.</p>
 <h2>2.3 La pantalla de Inicio</h2>
 <p>Al entrar llegas al <strong>Inicio</strong>. Cambia según el rol:
 cada persona ve sus atajos y lo que le toca revisar.</p>
+<p><strong>Quien atiende va directo a su pantalla de trabajo.</strong>
+El cajero, la recepción o el mozo no necesitan los números del negocio:
+al entrar, y cada vez que tocan la casita de arriba, van a la pantalla
+que usan todo el día. El dueño y quien ve reportes se quedan en este
+Inicio.</p>
+<div class="table-responsive"><table class="table table-sm table-bordered">
+<colgroup>
+<col />
+<col />
+</colgroup>
+<thead>
+<tr>
+<th>Negocio</th>
+<th>Pantalla de trabajo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bodega, tienda, ropa, librería, panadería, otros</td>
+<td>Vender</td>
+</tr>
+<tr>
+<td>Restaurante</td>
+<td>Mesas</td>
+</tr>
+<tr>
+<td>Peluquería o barbería</td>
+<td>Ahora (el barbero o estilista que solo atiende: Mi agenda)</td>
+</tr>
+<tr>
+<td>Gimnasio o academia</td>
+<td>Ingreso de socios (el instructor: Clases)</td>
+</tr>
+<tr>
+<td>Taller o servicio técnico</td>
+<td>Órdenes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Los avisos del Inicio (cumpleaños, impresora que no responde,
+reservas de hoy) siguen a mano en <strong>Inicio</strong> del menú de la
+izquierda.</p>
 <figure>
 <img src="/static/manual/capturas/02_inicio_gerente.jpg" width="760" height="732" loading="lazy"
 alt="Inicio del administrador: atajos, pendientes y los números del día." />
@@ -3337,7 +3379,11 @@ principal quedan fijos abajo de la pantalla.</p>
 configurado). En la pantalla de la venta también funciona Ctrl+P.</li>
 <li><strong>WhatsApp</strong>: envía el detalle de la compra al celular
 del cliente.</li>
-<li><strong>Nueva venta</strong> para seguir atendiendo.</li>
+<li><strong>Nueva venta</strong> para seguir atendiendo. Si tu pantalla
+de trabajo es otra (Ahora en la barbería, Ingreso en el gimnasio, ver
+2.3), el botón grande dice <strong>Volver a Ahora</strong> o
+<strong>Volver a Ingreso de socios</strong>, y Enter lleva ahí. «Nueva
+venta» queda debajo.</li>
 </ul>
 </section>
 <section id="s-7-4" class="level2">
@@ -5379,9 +5425,9 @@ de ese servicio usa una sesión</td>
 <td>Descuento para nuevos (%), en sus primeras cuotas, desde y
 hasta</td>
 <td>Promoción para quien se inscribe <strong>por primera vez</strong> en
-ese plan entre esas fechas: 50 = mitad, 100 = gratis; 1 = solo la
-primera cuota, 3 = las tres primeras. Vacío en las fechas = sin límite.
-0 % = sin promoción</td>
+el gimnasio o academia entre esas fechas: 50 = mitad, 100 = gratis; 1 =
+solo la primera cuota, 3 = las tres primeras. Vacío en las fechas = sin
+límite. 0 % = sin promoción</td>
 </tr>
 </tbody>
 </table></div>
@@ -5390,10 +5436,12 @@ mes 50 %»):</strong> se configuran en el plan y se aplican solas al
 inscribir dentro de las fechas: la primera cuota sale con el descuento
 (gratis = S/ 0, y el socio puede entrar sin pagar ese mes) y desde la
 siguiente paga el precio normal. Al inscribir se ve el aviso verde de la
-promoción. No se aplica a quien ya estuvo inscrito en ese plan (aunque
-vuelva tras una baja) y si el dueño cambia la promoción después, los ya
-inscritos conservan la suya. En el <strong>Reporte</strong> del mes sale
-cuántos socios entraron con promoción y cuánto se dejó de cobrar.</p>
+promoción. No se aplica a quien ya fue socio en cualquier plan (aunque
+vuelva tras una baja o se cambie de plan). Si el que paga inscribe a
+otro hijo, ese hijo sí es nuevo y si el dueño cambia la promoción
+después, los ya inscritos conservan la suya. En el
+<strong>Reporte</strong> del mes sale cuántos socios entraron con
+promoción y cuánto se dejó de cobrar.</p>
 <p>Si cambias el precio de un plan, los que ya están inscritos conservan
 el suyo, salvo que marques <strong>Cobrar el precio nuevo a los
 inscritos</strong> (15.12). Un plan desactivado ya no admite
@@ -6636,6 +6684,14 @@ alt="Ahora: dos libres (con a quién le toca de la espera), una con cita por emp
 <figcaption aria-hidden="true">Ahora: dos libres (con a quién le toca de
 la espera), una con cita por empezar y una atendiendo.</figcaption>
 </figure>
+<p><strong>Por cobrar</strong> sale arriba, antes de las tarjetas,
+cuando hay servicios terminados que falta cobrar, aunque el barbero haya
+terminado desde su celular. Cada cliente muestra lo que se le hizo,
+quién lo atendió, a qué hora terminó y el total. <strong>Cobrar</strong>
+abre Vender con todo cargado. Si falta decir qué se le hizo, el botón es
+<strong>¿Qué se le hizo?</strong>. Para cobrar a varios juntos, poner
+nombre o marcar «ya cobrado», usa <strong>Cobrar juntos o
+editar</strong>.</p>
 <div class="table-responsive"><table class="table table-sm table-bordered">
 <colgroup>
 <col />
@@ -6668,7 +6724,10 @@ no llegó</td>
 <td>Amarilla, <strong>Atendiendo</strong></td>
 <td>A quién, qué servicios, desde qué hora y cuándo termina más o
 menos</td>
-<td><strong>Terminar</strong> o <strong>Terminar y cobrar</strong></td>
+<td>Quien cobra ve <strong>Terminar y cobrar</strong>; si el cliente
+paga después, en «⋮» está <strong>Terminar sin cobrar</strong> (queda en
+servicios por cobrar). El barbero que no cobra solo ve
+<strong>Terminar</strong></td>
 </tr>
 <tr>
 <td>Gris, <strong>No está</strong></td>

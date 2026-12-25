@@ -82,7 +82,7 @@
   <ul class="list-group list-group-flush small">
     {% for a in ultimos %}
     <li class="list-group-item d-flex gap-2 {% if forloop.counter > 10 %}d-none mas-hoy{% endif %}"><span class="text-body-secondary">{{ a.fecha|time:"H:i" }}</span>
-      {% if a.inscripcion_id %}<a href="{% url 'cobranzas:cuenta' a.inscripcion.cliente_id %}" class="text-truncate">{{ a.inscripcion.quien }}</a>
+      {% if a.inscripcion_id and P.cobranzas_ver %}<a href="{% url 'cobranzas:cuenta' a.inscripcion.cliente_id %}" class="text-truncate">{{ a.inscripcion.quien }}</a>
       {% else %}<span class="text-truncate">{{ a.quien }}</span>{% endif %}
       {% if a.con_permiso %}<span class="badge text-bg-warning" title="{{ a.nota }}">sin estar al día</span>{% endif %}
       <span class="ms-auto text-body-secondary text-truncate">{% if a.inscripcion_id %}{{ a.inscripcion.plan.nombre }}{% else %}Visitante · pase diario{% endif %}</span></li>

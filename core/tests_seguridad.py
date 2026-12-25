@@ -126,9 +126,9 @@ class ObligatorioTests(TestCase):
         cajero = User.objects.create_user("caja", password="x-clave-123")
         cajero.groups.add(Group.objects.get(name="Cajero"))
         self.client.force_login(cajero)
-        self.assertEqual(self.client.get(reverse("core:inicio")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("core:inicio") + "?inicio=1").status_code, 200)
         self.client.force_login(admin)
-        self.assertRedirects(self.client.get(reverse("core:inicio")), reverse("seguridad"), fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("seguridad"), fetch_redirect_response=False)
         r = self.client.get(reverse("seguridad"))
         self.assertContains(r, "<svg")
         secreto = self.client.session["dos_factor_nuevo"]
@@ -136,7 +136,7 @@ class ObligatorioTests(TestCase):
         r = self.client.post(reverse("seguridad"), {"accion": "activar", "codigo": df._codigo(secreto, int(time.time() // 30))})
         self.assertContains(r, "Guárdalos ahora")
         self.assertEqual(len(r.context["codigos"]), 8)
-        self.assertEqual(self.client.get(reverse("core:inicio")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("core:inicio") + "?inicio=1").status_code, 200)
         self.assertTrue(Bitacora.objects.filter(accion="ingreso.2fa_activado").exists())
         # cambiar de celular pide el código actual y vuelve a obligar a activarlo
         f = SegundoFactor.objects.get(usuario=admin)
@@ -148,7 +148,7 @@ class ObligatorioTests(TestCase):
         self.client.post(reverse("seguridad"), {"accion": "cambiar", "codigo": df._codigo(f.secreto, int(time.time() // 30))})
         f.refresh_from_db()
         self.assertFalse(f.activo)
-        self.assertRedirects(self.client.get(reverse("core:inicio")), reverse("seguridad"), fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("seguridad"), fetch_redirect_response=False)
 
 
 class SegundoPasoDelNegocioTests(TestCase):
@@ -206,9 +206,9 @@ class SegundoPasoDelNegocioTests(TestCase):
     def test_app_obligatoria_por_el_negocio(self):
         self.modo("APP")
         self.client.force_login(self.admin)
-        self.assertRedirects(self.client.get(reverse("core:inicio")), reverse("seguridad"), fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("seguridad"), fetch_redirect_response=False)
         self.client.force_login(self.cajero)
-        self.assertEqual(self.client.get(reverse("core:inicio")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("core:inicio") + "?inicio=1").status_code, 200)
 
     def test_aviso_de_equipo_nuevo(self):
         from django.core import mail

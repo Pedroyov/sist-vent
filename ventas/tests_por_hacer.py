@@ -40,7 +40,7 @@ class PorHacerTests(TestCase):
         self.assertEqual((v.pide_comprobante, v.cliente_documento, v.cliente_direccion, v.cliente_celular), ("F", "20100000009", "Av. Lima 1", "987 654 321"))
         self.assertTrue(v.comprobante_por_hacer)
         self.assertContains(self.client.get(reverse("ventas:ticket", args=[v.pk])), "Boletas y facturas por hacer")
-        self.assertContains(self.client.get(reverse("core:inicio")), "por hacer")
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), "por hacer")
         lista = self.client.get(reverse("ventas:por_hacer"))
         self.assertContains(lista, "EMPRESA SAC")
         self.assertContains(lista, "Ya la hice")

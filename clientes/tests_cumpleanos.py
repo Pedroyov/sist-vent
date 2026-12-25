@@ -33,12 +33,12 @@ class CumpleanosTests(TestCase):
         self.assertEqual([f["cliente"].nombre for f in cumpleanos(self.hoy)], ["Ana Ríos"])
         self.assertEqual(len(cumpleanos(self.hoy, 6)), 2)
         self.client.force_login(self.jefe)
-        self.assertContains(self.client.get("/"), "Hoy cumple Ana Ríos")
+        self.assertContains(self.client.get("/?inicio=1"), "Hoy cumple Ana Ríos")
         r = self.client.get(reverse("clientes:saludar", args=[ana.pk]))
         self.assertTrue(r["Location"].startswith("https://wa.me/"))
         ana.refresh_from_db()
         self.assertEqual(ana.saludado_anio, self.hoy.year)
-        self.assertNotContains(self.client.get("/"), "Hoy cumple Ana")
+        self.assertNotContains(self.client.get("/?inicio=1"), "Hoy cumple Ana")
         self.assertContains(self.client.get(reverse("clientes:cumpleanos") + "?ver=semana"), "Saludado")
 
     def test_fin_de_anio_y_29_de_febrero(self):
@@ -79,9 +79,9 @@ class CumpleanosPersonalTests(TestCase):
         self.assertEqual((p.cumple_dia, p.cumple_mes), (self.hoy.day, self.hoy.month))
         self.assertEqual([f["persona"] for f in cumpleanos(self.hoy, personal=True)], [p])
         self.assertEqual(cumpleanos(self.hoy), [])  # no se mezcla con los clientes
-        self.assertContains(self.client.get("/"), "Hoy cumple Luis (personal)")
+        self.assertContains(self.client.get("/?inicio=1"), "Hoy cumple Luis (personal)")
         r = self.client.get(reverse("clientes:cumpleanos") + "?ver=hoy&de=personal")
         self.assertContains(r, "Luis")
         self.assertContains(r, "wa.me")
         self.client.force_login(self.cajero)  # quien no administra al personal no lo ve
-        self.assertNotContains(self.client.get("/"), "Luis (personal)")
+        self.assertNotContains(self.client.get("/?inicio=1"), "Luis (personal)")

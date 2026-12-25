@@ -283,7 +283,7 @@ class CocinaEImpresionTests(TestCase):
 
     def test_rol_cocina(self):
         self.client.force_login(self.chef)
-        self.assertRedirects(self.client.get(reverse("core:inicio")), reverse("mesas:cocina"))
+        self.assertRedirects(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("mesas:cocina"))
         r = self.client.get(reverse("mesas:cocina"))
         self.assertContains(r, "poco picante")
         self.assertContains(r, "Mesa 1")
@@ -883,7 +883,7 @@ class DeliverySinMesasTests(TestCase):
 
     def test_flujo_de_tienda(self):
         self.client.force_login(self.vendedor)
-        inicio = self.client.get(reverse("core:inicio"))
+        inicio = self.client.get(reverse("core:inicio") + "?inicio=1")
         self.assertContains(inicio, reverse("mesas:pedidos"))
         self.assertNotContains(inicio, f'href="{reverse("mesas:mapa")}"')
         self.assertEqual(self.client.get(reverse("mesas:mapa")).status_code, 403)
@@ -953,7 +953,7 @@ class DeliverySinMesasTests(TestCase):
         self.assertEqual(c.items.get(es_envio=True).precio, D("5"))
         r = self.client.get(reverse("mesas:cuenta", args=[c.pk]) + "?desde_venta=1")
         self.assertContains(r, 'sessionStorage.removeItem("pos_carrito_')
-        self.assertContains(self.client.get(reverse("core:inicio")), reverse("mesas:pedidos"))
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("mesas:pedidos"))
         # si algo falla, vuelve a Vender con el carrito intacto
         malo = json.dumps([{"variante": 999999, "cantidad": "1"}])
         r = self.client.post(reverse("mesas:delivery_nuevo"), {"telefono": "987000222", "direccion": "x", "items": malo})

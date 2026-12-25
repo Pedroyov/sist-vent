@@ -168,7 +168,7 @@ class VistasTests(Base):
         Reserva.objects.create(fecha=hoy, hora=time(0, 0), personas=2, nombre="Madrugador", creada_por=self.cajero)  # atrasada
         self.reservar()
         self.client.force_login(self.cajero)
-        resp = self.client.get(reverse("core:inicio"))
+        resp = self.client.get(reverse("core:inicio") + "?inicio=1")
         self.assertContains(resp, "Reservas de hoy")
         self.assertContains(resp, "sin llegar: Madrugador")
         self.assertContains(resp, "por confirmar")

@@ -21,7 +21,7 @@ class ManualTests(TestCase):
         self.assertContains(r, 'href="#s-7-2"')  # el índice
         self.assertContains(r, "buscar-manual")
         self.assertContains(r, "Imprimir o guardar PDF")
-        self.assertContains(self.client.get(reverse("core:inicio")), reverse("core:manual"))  # en el menú del usuario
+        self.assertContains(self.client.get(reverse("core:inicio") + "?inicio=1"), reverse("core:manual"))  # en el menú del usuario
         self.assertContains(self.client.get(reverse("caja:mi_caja")), reverse("core:manual") + "#s-6-1")
         self.client.logout()
         self.assertEqual(self.client.get(reverse("core:manual")).status_code, 302)
@@ -70,3 +70,34 @@ class ManualPorNegocioTests(TestCase):
         self.assertIn(f'src="{b}aca/41_vender.jpg" width="760" height="460"', h)
         self.assertIn(f'src="{b}20_mi_caja.jpg" width="760" height="594"', h)  # sin la propia: la de siempre
         self.assertEqual(capturas_del_rubro(html, "TIE", {"ACA": {"41_vender": [1, 1]}}), html)
+
+
+class PantallaDeTrabajoTests(TestCase):
+    """El cajero o la recepción van a su pantalla de trabajo; el dueño se queda en el Inicio; tras cobrar, «Volver a …»."""
+
+    def _usuario(self, rol):
+        u = User.objects.create_user(f"u{rol}", password="x-clave-123")
+        u.groups.add(Group.objects.get(name=rol))
+        self.client.force_login(u)
+        return u
+
+    def _rubro(self, rubro):
+        a = Ajustes.cargar()
+        a.rubro, a.modulos_inactivos, a.funciones_inactivas = rubro, [], []
+        a.save()
+
+    def test_segun_el_negocio(self):
+        from core.pantalla import pantalla_trabajo
+
+        u = self._usuario("Cajero")
+        for rubro, url in (("TIE", reverse("ventas:pos")), ("RES", reverse("mesas:mapa")), ("PEL", reverse("citas:ahora")),
+                           ("ACA", reverse("cobranzas:ingreso"))):
+            self._rubro(rubro)
+            self.assertEqual(pantalla_trabajo(u)[0], url, rubro)
+        self.assertRedirects(self.client.get(reverse("core:inicio")), reverse("cobranzas:ingreso"), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(reverse("core:inicio") + "?inicio=1").status_code, 200)  # el Inicio sigue a mano
+
+    def test_el_dueno_se_queda_en_el_inicio(self):
+        self._rubro("PEL")
+        self._usuario("Administración")
+        self.assertEqual(self.client.get(reverse("core:inicio")).status_code, 200)

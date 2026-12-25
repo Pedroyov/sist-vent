@@ -237,6 +237,14 @@ def _puede_ver(user, venta):
     return puede(user, "ventas.ver") or venta.usuario_id == user.pk
 
 
+def _trabajo(user):
+    """Tras cobrar: volver a su pantalla de trabajo (Ahora, Ingreso…) en vez de «Nueva venta», salvo que sea Vender."""
+    from core.pantalla import pantalla_trabajo
+
+    t = pantalla_trabajo(user)
+    return t if t and t[0] != reverse("ventas:pos") else None
+
+
 @permiso_requerido("ventas.vender", "ventas.ver")
 def ticket(request, pk):
     venta = get_object_or_404(Venta.objects.select_related("usuario", "anulada_por", "atendio", "cliente").prefetch_related("items", "pagos"), pk=pk)
@@ -266,7 +274,7 @@ def ticket(request, pk):
     return render(request, "ventas/ticket.html", {
         "v": venta, "nueva": request.GET.get("nueva") == "1", "devoluciones": devoluciones,
         "se_puede_devolver": not venta.anulada and not por_que_no(venta),
-        "volver": url_segura(request, volver, ""),
+        "volver": url_segura(request, volver, ""), "trabajo": _trabajo(request.user),
         # con el celular que dio el cliente al cobrar, directo a su chat; si no, WhatsApp pregunta a quién mandarlo
         "wa_enlace": enlace_whatsapp(venta.cliente_celular, texto) or enlace_whatsapp(None, texto),
         "ver_costos": puede(request.user, "productos.costos"),
