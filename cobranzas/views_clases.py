@@ -7,10 +7,9 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 
 from core.permisos import permiso_requerido
-from core.utils import entero
+from core.utils import leer_fecha, entero
 
 from . import clases as s
 from .forms import ClaseForm
@@ -26,7 +25,7 @@ def _exigir():
 
 
 def _fecha(request):
-    return parse_date(request.GET.get("fecha") or request.POST.get("fecha") or "") or timezone.localdate()
+    return leer_fecha(request.GET.get("fecha") or request.POST.get("fecha") or "") or timezone.localdate()
 
 
 @permiso_requerido(*USAN)

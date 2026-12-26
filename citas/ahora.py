@@ -89,6 +89,14 @@ def anotar(usuario, nombre, telefono="", profesional=None):
 def atender_aqui(usuario, profesional, espera=None):
     """Empieza a atender ya con esa persona (el cliente de la espera o uno nuevo). Los servicios se marcan al terminar."""
     with transaction.atomic():
+        # doble toque o dos pantallas: si ya está atendiendo, no se le abre otra atención «sin cita»
+        Persona.objects.select_for_update().filter(pk=profesional.pk).first()
+        ocupado = Cita.objects.filter(profesional=profesional, estado=Cita.Estado.EN_ATENCION, fecha=timezone.localdate()).first()
+        if ocupado is not None:
+            raise CitaError(f"{profesional.nombre} ya está atendiendo a {ocupado.nombre}. Termina esa atención o anótalo en la espera.")
+        aus = Dia(timezone.localdate()).ausencia(profesional)
+        if aus is not None:
+            raise CitaError(f"{profesional.nombre} no está hoy ({aus.motivo or 'ausencia'}). Atiéndelo con otra persona o anótalo en la espera.")
         if espera is not None:
             espera = Espera.objects.select_for_update().get(pk=espera.pk)
             if espera.atendido or espera.se_fue:

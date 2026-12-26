@@ -7,12 +7,11 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from core.permisos import modulo_activo, permiso_requerido, puede
-from core.utils import entero
+from core.utils import leer_fecha, entero
 
 from .forms import ConfigForm, ReservaForm
 from .models import Config, Reserva
@@ -39,7 +38,7 @@ def agenda(request):
     ahora = timezone.now()
     cfg = Config.cargar()
     q = request.GET.get("q", "").strip()
-    fecha = parse_date(request.GET.get("fecha") or "") or hoy
+    fecha = leer_fecha(request.GET.get("fecha") or "") or hoy
     if q:
         reservas = Reserva.objects.filter(fecha__gte=hoy - timedelta(days=30)).select_related("mesa", "creada_por", "cuenta")
         for palabra in q.split():
@@ -120,7 +119,7 @@ def formulario(request, pk=None):
     elif r is not None:
         form = ReservaForm.desde(r, con_mesas=con_mesas)
     else:
-        fecha = parse_date(request.GET.get("fecha") or "") or timezone.localdate()
+        fecha = leer_fecha(request.GET.get("fecha") or "") or timezone.localdate()
         if fecha < timezone.localdate():
             fecha = timezone.localdate()
         inicial = {"fecha": fecha, "hora": _hora_sugerida(fecha), "personas": 2}

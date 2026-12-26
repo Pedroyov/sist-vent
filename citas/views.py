@@ -8,12 +8,12 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.dateparse import parse_date, parse_time
+from django.utils.dateparse import parse_time
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from core.permisos import modulo_activo, permiso_requerido, puede
-from core.utils import entero
+from core.utils import leer_fecha, entero
 
 from personal.models import Persona
 from personal.reportes import de_persona
@@ -74,7 +74,7 @@ def agenda(request):
         return redirect("citas:mi_agenda")
     cerrar_pasadas()
     hoy = timezone.localdate()
-    fecha = parse_date(request.GET.get("fecha") or "") or hoy
+    fecha = leer_fecha(request.GET.get("fecha") or "") or hoy
     cfg = Config.cargar()
     dia = Dia(fecha)
     personal = list(Persona.objects.filter(activo=True, atiende_citas=True).prefetch_related("horarios"))
@@ -144,7 +144,7 @@ def recordar(request):
         c = get_object_or_404(Cita, pk=entero(request.POST.get("cita")))
         marcar_recordada(c, request.user)
         return JsonResponse({"ok": True})
-    fecha = parse_date(request.GET.get("fecha") or "") or hoy + timedelta(days=1)
+    fecha = leer_fecha(request.GET.get("fecha") or "") or hoy + timedelta(days=1)
     citas = por_recordar(fecha)
     return render(request, "citas/recordar.html", {
         "fecha": fecha, "hoy": hoy, "citas": citas, "anterior": fecha - timedelta(days=1), "siguiente": fecha + timedelta(days=1),
@@ -240,7 +240,7 @@ def formulario(request, pk=None):
         serv = next((v for v in servicios if str(v.pk) == datos["servicio"]), None)
         prof = mio or next((p for p in personal if str(p.pk) == datos["profesional"]), None)
         try:
-            c2 = agendar(request.user, c, profesional=prof, fecha=parse_date(datos["fecha"] or ""), inicio=parse_time(datos["hora"] or ""),
+            c2 = agendar(request.user, c, profesional=prof, fecha=leer_fecha(datos["fecha"] or ""), inicio=parse_time(datos["hora"] or ""),
                          duracion=entero(datos["duracion"]) or duracion_de(serv, cfg), servicio=serv, nombre=datos["nombre"],
                          telefono=datos["telefono"], nota=datos["nota"], forzar=gestiona and bool(d.get("forzar")))
         except (CitaError, ValueError) as e:
@@ -254,7 +254,7 @@ def formulario(request, pk=None):
                  "fecha": c.fecha.isoformat(), "hora": c.inicio.strftime("%H:%M"), "telefono": c.telefono, "nombre": c.nombre, "nota": c.nota}
     else:
         g = request.GET
-        fecha = parse_date(g.get("fecha") or "") or timezone.localdate()
+        fecha = leer_fecha(g.get("fecha") or "") or timezone.localdate()
         datos = {"servicio": g.get("servicio", ""), "duracion": "", "profesional": str(mio.pk) if mio else g.get("profesional", ""),
                  "fecha": max(fecha, timezone.localdate()).isoformat(), "hora": g.get("hora", ""), "telefono": "", "nombre": "", "nota": ""}
     return render(request, "citas/form.html", {
@@ -276,7 +276,7 @@ def horarios(request):
     serv = Variante.objects.select_related("producto").filter(pk=entero(g.get("servicio"))).first() if g.get("servicio") else None
     duracion = entero(g.get("duracion")) or duracion_de(serv, cfg)
     duracion = max(5, min(duracion, 600))
-    fecha = parse_date(g.get("fecha") or "") or timezone.localdate()
+    fecha = leer_fecha(g.get("fecha") or "") or timezone.localdate()
     hora = parse_time(g.get("hora") or "")
     excluir = Cita.objects.filter(pk=entero(g.get("excluir"))).first() if g.get("excluir") else None
     dia = Dia(fecha, excluir)

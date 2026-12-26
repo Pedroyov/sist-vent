@@ -333,6 +333,7 @@ def anular_venta(venta, usuario, motivo):
 
         devolver_uso(v)  # si se pagó con saldo a favor, el saldo vuelve
         v.ingresos.all().delete()  # pases diarios anulados: ya no cuentan como ingreso
+        v.citas.update(cobrada=False, venta=None)  # servicios de peluquería: el trabajo se hizo, vuelven a «Por cobrar»
         if v.cliente_id:
             from clientes.saldo import ganado_en, quitar
 

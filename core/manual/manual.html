@@ -3459,6 +3459,10 @@ se usa otra vez <strong>Devolver productos</strong>.</li>
 esa venta se descuenta primero de su deuda, elijas lo que elijas: no
 sale efectivo por algo que no pagó. Solo lo que ya pagó se devuelve como
 elegiste.</li>
+<li><strong>Anular una venta de servicios (peluquería, spa):</strong> el
+trabajo ya se hizo, así que los servicios vuelven a <strong>Por
+cobrar</strong> para cobrarlos bien (por ejemplo, con otro medio de
+pago).</li>
 <li><strong>Anular una venta al fiado que ya tenía pagos:</strong> lo
 que el cliente ya pagó de esa venta queda como <strong>saldo a
 favor</strong> (12.3). En su cuenta se ve como «Pasó a saldo a
@@ -6692,6 +6696,12 @@ abre Vender con todo cargado. Si falta decir qué se le hizo, el botón es
 <strong>¿Qué se le hizo?</strong>. Para cobrar a varios juntos, poner
 nombre o marcar «ya cobrado», usa <strong>Cobrar juntos o
 editar</strong>.</p>
+<p>El sistema evita dos errores comunes: si alguien toca «Atender aquí»
+dos veces o desde otra pantalla, no abre una segunda atención para el
+mismo barbero, y tampoco deja empezar con quien tiene una ausencia
+registrada hoy. Y si los mismos servicios se intentan cobrar en dos
+pestañas o en dos cajas, el segundo cobro se detiene con el aviso «ya se
+cobró en la venta N°…».</p>
 <div class="table-responsive"><table class="table table-sm table-bordered">
 <colgroup>
 <col />

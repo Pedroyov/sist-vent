@@ -5,6 +5,16 @@ from django.core.exceptions import ValidationError
 from django.utils.deconstruct import deconstructible
 
 
+def leer_fecha(texto):
+    """Fecha de un enlace o formulario (AAAA-MM-DD). None si no es una fecha real: «2026-02-31» o «hola» no rompen la pantalla."""
+    from django.utils.dateparse import parse_date
+
+    try:
+        return parse_date(str(texto or "").strip())
+    except ValueError:
+        return None
+
+
 def inicio_dia(dia):
     """Medianoche (hora local) del día: el límite que sí usa el índice de una fecha con hora."""
     from django.utils import timezone

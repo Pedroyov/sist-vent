@@ -200,6 +200,7 @@ def registrar(request):
     try:
         sol = preparar(datos)
         with transaction.atomic():  # si el comprobante no se puede armar, la venta tampoco se guarda
+            _citas_sin_cobrar(datos)
             venta = registrar_venta(
                 request.user, datos.get("items") or [], datos.get("pagos") or [], datos.get("descuento") or 0,
                 datos.get("cliente_nombre", ""), datos.get("cliente_documento", ""), datos.get("nota", ""),
@@ -235,6 +236,23 @@ def registrar(request):
 
 def _puede_ver(user, venta):
     return puede(user, "ventas.ver") or venta.usuario_id == user.pk
+
+
+def _citas_sin_cobrar(datos):
+    """Dos pestañas o dos cajas cobrando los mismos servicios: el segundo cobro se detiene (el mismo token sí pasa: es un reintento)."""
+    ids = [entero(x) for x in (datos.get("citas") or []) if entero(x)][:20]
+    if not ids:
+        return
+    from citas.models import Cita
+
+    token = str(datos.get("token") or "")[:40]
+    # se bloquean solo las citas (PostgreSQL no bloquea a través de la venta, que puede estar vacía)
+    cobradas = [c for c in Cita.objects.select_for_update().filter(pk__in=ids) if c.cobrada]
+    tokens = dict(Venta.objects.filter(pk__in=[c.venta_id for c in cobradas if c.venta_id]).values_list("pk", "token"))
+    ya = [c for c in cobradas if not token or tokens.get(c.venta_id) != token]
+    if ya:
+        donde = f" en la venta {ya[0].venta.numero_str}" if ya[0].venta_id else ""
+        raise VentaInvalida(f"{ya[0].servicio_nombre or 'Ese servicio'} de {ya[0].nombre} ya se cobró{donde}. Revisa «Por cobrar».")
 
 
 def _trabajo(user):

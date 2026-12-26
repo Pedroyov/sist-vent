@@ -106,6 +106,48 @@ class AlTerminarYPropinaTests(TestCase):
         self.assertEqual((c.nombre, c.telefono, c.servicio_id), ("Kevin", "987654321", v.pk))
         self.assertIsNotNone(c.cliente_id)
 
+    def test_doble_toque_y_anular_vuelve_a_por_cobrar(self):
+        """Encontrado en la revisión masiva: «Atender aquí» dos veces abría otra atención fantasma, y al anular la venta
+        los servicios quedaban como cobrados."""
+        import json as _json
+
+        from productos.models import Producto
+        from productos.servicios import asegurar_variante_unica
+        from ventas.models import Venta
+        from ventas.servicios import anular_venta
+        from .servicios import CitaError
+
+        c = atender_aqui(self.jefe, self.diego)
+        with self.assertRaises(CitaError):
+            atender_aqui(self.jefe, self.diego)
+        self.assertEqual(Cita.objects.filter(profesional=self.diego, estado=Cita.Estado.EN_ATENCION).count(), 1)
+        v = asegurar_variante_unica(Producto.objects.create(nombre="Corte", precio=D("25"), maneja_stock=False, tipo="S", unidad="SRV"))
+        self.client.force_login(self.jefe)
+        self.client.post(reverse("caja:mi_caja"), {"monto_inicial": "0"})
+        self.client.post(reverse("citas:registrar") + f"?cita={c.pk}", {"cita": c.pk, f"s{v.pk}": "1"})
+        ids = list(Cita.objects.filter(cobrada=False, estado=Cita.Estado.ATENDIDA).values_list("pk", flat=True))
+        r = self.client.post(reverse("ventas:registrar"), _json.dumps({"items": [{"variante": v.pk, "cantidad": 1}], "citas": ids,
+                             "pagos": [{"metodo": "EFE", "monto": "25"}], "token": "t-anular"}), content_type="application/json")
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Cita.objects.filter(pk__in=ids, cobrada=False).exists())
+        # otra pestaña con los mismos servicios (otro token): no se cobra dos veces; el reintento (mismo token) sí pasa
+        r = self.client.post(reverse("ventas:registrar"), _json.dumps({"items": [{"variante": v.pk, "cantidad": 1}], "citas": ids,
+                             "pagos": [{"metodo": "EFE", "monto": "25"}], "token": "t-otra"}), content_type="application/json")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("ya se cobró", r.json()["error"])
+        r = self.client.post(reverse("ventas:registrar"), _json.dumps({"items": [{"variante": v.pk, "cantidad": 1}], "citas": ids,
+                             "pagos": [{"metodo": "EFE", "monto": "25"}], "token": "t-anular"}), content_type="application/json")
+        self.assertEqual((r.status_code, Venta.objects.count()), (200, 1))
+        anular_venta(Venta.objects.get(), self.jefe, "Se cobró mal")
+        self.assertEqual(Cita.objects.filter(pk__in=ids, cobrada=False, venta=None).count(), len(ids))
+        # con ausencia hoy no se le abre atención; y una fecha imposible en la agenda no rompe
+        from .models import Ausencia
+
+        Ausencia.objects.create(profesional=self.diego, desde=timezone.localdate(), hasta=timezone.localdate(), motivo="Médico")
+        with self.assertRaises(CitaError):
+            atender_aqui(self.jefe, self.diego)
+        self.assertEqual(self.client.get(reverse("citas:agenda") + "?fecha=2026-02-31").status_code, 200)
+
     def test_por_cobrar_arriba_en_ahora(self):
         """Lo que el barbero terminó desde su celular aparece arriba en Ahora con «Cobrar» directo a Vender."""
         from productos.models import Producto

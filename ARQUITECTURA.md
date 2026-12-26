@@ -644,3 +644,13 @@ En el sistema el manual empieza en el capítulo 2 (`CONDICIONES["s-1"] = "nunca"
 
 - Se recorrieron 1.335 páginas con 5 roles (solo GET, todos los enlaces), 366 pantallas en Chrome a 390 y 1366 px (errores de JS y desbordes), un día completo por pantallas (32 pasos, caja cuadrada) y 30 casos difíciles.
 - Arreglos: la promoción para nuevos ahora mira si el cliente (y el alumno) fue socio en cualquier plan (`inscribir`, `nuevo`); en Ingreso los nombres de «Entraron hoy» solo enlazan a la cuenta con `cobranzas.ver`; Compras se pagina con orden fijo (`-fecha, -id`).
+
+## Revisión masiva de la barbería (25/12)
+
+- Mismo proceso que el gimnasio: 1.278 páginas con 5 roles, 366 pantallas en Chrome (390 y 1366 px), un día completo (48 pasos) y 28 casos difíciles. Además, 179 pantallas con fechas y parámetros imposibles en el enlace.
+- Arreglos:
+  - `atender_aqui` bloquea a la persona (`select_for_update`) y no abre otra atención si ya atiende o tiene ausencia todo el día.
+  - `ventas.views._citas_sin_cobrar`: antes de registrar, bloquea las citas y detiene el cobro si alguna ya está cobrada por otra venta. El mismo token pasa, porque es un reintento. En PostgreSQL no se bloquea a través de la venta (join nullable).
+  - `anular_venta` devuelve las citas a «Por cobrar» (`cobrada=False, venta=None`).
+  - `core.utils.leer_fecha` reemplaza `parse_date` en las vistas: una fecha imposible da None, no error 500 (Agenda, Mi agenda, Reservas, Clases).
+  - Hoja A4 en celular: tablas con letra y márgenes menores para que no se salgan.

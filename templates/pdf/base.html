@@ -39,7 +39,8 @@ servidor tiene weasyprint, se descarga en PDF (?pdf=1).
   .acciones { width: 210mm; max-width: 100%; margin: 0 auto 16px; display: flex; gap: 8px; }
   .acciones button, .acciones a { flex: 1; padding: 10px; font: 15px system-ui, sans-serif; border-radius: 8px; border: 1px solid #0d6efd; background: #0d6efd; color: #fff; text-align: center; text-decoration: none; cursor: pointer; }
   .acciones a { background: #fff; color: #0d6efd; }
-  @media screen and (max-width: 820px) { .hoja { width: auto; min-height: 0; margin: 0; padding: 6mm 5mm 16mm; } .enc { flex-wrap: wrap; } .enc .doc { width: 100%; text-align: left; } .datos { grid-template-columns: 1fr; } .pie { position: static; margin-top: 8mm; flex-wrap: wrap; gap: 4px; } }
+  @media screen and (max-width: 820px) { .hoja { width: auto; min-height: 0; margin: 0; padding: 6mm 5mm 16mm; } .enc { flex-wrap: wrap; } .enc .doc { width: 100%; text-align: left; } .datos { grid-template-columns: 1fr; } .pie { position: static; margin-top: 8mm; flex-wrap: wrap; gap: 4px; }
+    .tabla { font-size: 9pt; } .tabla th, .tabla td { padding-left: 1mm; padding-right: 1mm; } }
   @media print { html, body { background: #fff; } .hoja { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; } .acciones { display: none; }
                  .pie { position: static; margin-top: 8mm; } }
   {% if es_pdf %}html, body { background: #fff; } .hoja { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; } .pie { display: none; }{% endif %}
