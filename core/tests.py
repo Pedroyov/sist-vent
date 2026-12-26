@@ -320,6 +320,38 @@ class PlanesTests(TestCase):
                 m, f = incluye(rubro, plan)
                 self.assertTrue(previo[0] <= m and previo[1] <= f, (rubro, plan))
                 previo = (m, f)
+        # gimnasio: la puerta (control de ingreso) viene desde el Básico, la tienda desde el Medio
+        m, f = incluye(Rubro.ACADEMIA, ORDEN[0])
+        self.assertIn("ingreso", f)
+        self.assertNotIn("mostrador", m)
+
+    def test_cambios_a_mano_se_respetan(self):
+        """Elegir el plan y luego apagar o encender a mano: guardar el plan (p. ej., otros usuarios) o subir de plan lo respeta."""
+        from core.models import Ajustes, Rubro
+        from core.planes import aplicar_plan, texto_cambios
+
+        a = Ajustes.cargar()
+        a.rubro = Rubro.ACADEMIA
+        a.save()
+        aplicar_plan(a, "MED")
+        a.modulos_inactivos = a.modulos_inactivos + ["facturacion"]  # no quiere boletas: solo recibos
+        a.funciones_inactivas = a.funciones_inactivas + ["clases"]
+        a.modulos_inactivos.remove("compras")  # y le regalo Compras
+        a.save()
+        self.assertEqual(texto_cambios(a), "sin Clases con cupo, sin Facturación electrónica, con Compras y proveedores")
+        self.client.force_login(self.su)
+        self.client.post(reverse("core:modulos"), {"accion": "plan", "plan": "MED", "usuarios_max": "4"})  # solo cambian los usuarios
+        a.refresh_from_db()
+        self.assertEqual((a.usuarios_max, a.tiene_modulo("facturacion"), a.usa("clases"), a.tiene_modulo("compras")), (4, False, False, True))
+        aplicar_plan(a, "TOT")  # sube de plan: lo nuevo se enciende, lo quitado sigue quitado
+        a.refresh_from_db()
+        self.assertTrue(a.usa("comisiones") and a.tiene_modulo("citas"))
+        self.assertFalse(a.tiene_modulo("facturacion") or a.usa("clases"))
+        self.assertContains(self.client.get(reverse("core:modulos")), "Cambios a mano: sin Clases con cupo, sin Facturación electrónica.")
+        self.client.post(reverse("core:modulos"), {"accion": "plan", "plan": "TOT", "restablecer": "1"})  # Volver a lo del plan
+        a.refresh_from_db()
+        self.assertTrue(a.tiene_modulo("facturacion") and a.usa("clases"))
+        self.assertEqual(texto_cambios(a), "")
 
     def test_aplicar_plan_apaga_sin_borrar_y_bloquea_funciones(self):
         from core.models import Ajustes, Rubro

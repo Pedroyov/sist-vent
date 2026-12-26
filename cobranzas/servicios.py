@@ -96,14 +96,14 @@ def monto_cuota(insc, k, precio=None):
     return precio
 
 
-def generar(insc, hoy=None, extra=0, desde=None):
+def generar(insc, hoy=None, extra=0, desde=None, cfg=None):
     """Crea las cuotas que faltan: todas si el plan tiene un número fijo; si no tiene fin, las que ya vencieron o
     vencen pronto (según los días de aviso) y `extra` más para pagar por adelantado. Con `desde`, la primera cuota nueva
     vence ese día en vez de seguir a la anterior (al volver después de una baja). Devuelve cuántas creó."""
     if insc.estado == Inscripcion.Estado.BAJA:
         return 0
     hoy = hoy or timezone.localdate()
-    hasta = hoy + timedelta(days=Config.cargar().dias_aviso)
+    hasta = hoy + timedelta(days=(cfg or Config.cargar()).dias_aviso)
     previa = insc.cuotas.filter(numero__gt=0).order_by("-numero").first()
     ultima, vence = (previa.numero, previa.vence) if previa else (0, None)
     tope = total_cuotas(insc.plan)
@@ -138,7 +138,10 @@ def al_dia(hoy=None):
                   .exclude(plan__frecuencia=Plan.Frecuencia.UNICO).select_related("plan")
                   .annotate(ultima=Max("cuotas__vence", filter=Q(cuotas__numero__gt=0))))
     for insc in pendientes.filter(Q(ultima__isnull=True) | Q(ultima__lt=hasta)):
-        generar(insc, hoy)
+        # a quien su próxima cuota todavía no le toca no se le consulta nada (antes eran 2 consultas por socio en cada visita)
+        if insc.ultima is not None and siguiente_vence(insc, insc.ultima) > hasta:
+            continue
+        generar(insc, hoy, cfg=cfg)
     # pases y paquetes con días de vigencia: terminan solos cuando se acaban sus días
     for insc in (Inscripcion.objects.filter(estado=Inscripcion.Estado.ACTIVA, plan__frecuencia=Plan.Frecuencia.UNICO,
                                             plan__duracion_dias__gt=0, inicio__lt=hoy).select_related("plan")):

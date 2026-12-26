@@ -23,7 +23,7 @@ def _limpias(items):
     for it in (items or [])[:300]:
         if not isinstance(it, dict):
             raise VentaInvalida("Producto no válido.")
-        salida.append({"variante": it.get("variante"), "cantidad": str(it.get("cantidad") or "1"),
+        salida.append({"variante": it.get("variante"), "cantidad": str(it.get("cantidad") if it.get("cantidad") not in (None, "") else "1"),
                        "precio": it.get("precio") if it.get("precio") not in ("", None) else None,
                        "opciones": [str(o) for o in (it.get("opciones") or [])][:30],
                        "txt": str(it.get("txt") or "")[:200], "extra": int(it.get("extra") or 0)})

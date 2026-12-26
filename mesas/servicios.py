@@ -312,7 +312,7 @@ def agregar(cuenta, items, usuario):
             if v is None or not v.activa or not v.producto.activo:
                 raise MesaError("Uno de los productos ya no está disponible. Recarga la página.")
             try:
-                cantidad = Decimal(str(it.get("cantidad") or "1"))
+                cantidad = Decimal(str(it.get("cantidad") if it.get("cantidad") not in (None, "") else "1"))  # 0 no es «1»
             except InvalidOperation:
                 raise MesaError("Cantidad no válida.")
             if not cantidad.is_finite() or cantidad <= 0 or cantidad > 999:

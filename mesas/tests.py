@@ -41,6 +41,8 @@ class MesasTests(TestCase):
             abrir_cuenta(self.mozo, self.m1, 2)
         agregar(c, [{"variante": self.lomo.pk, "cantidad": 2, "nota": "sin cebolla"}, {"variante": self.gas.pk, "cantidad": 1}], self.mozo)
         agregar(c, [{"variante": self.lomo.pk, "cantidad": 1, "nota": "sin cebolla"}], self.mozo)  # se suma al mismo
+        with self.assertRaises(MesaError):  # revisión masiva: «0» se tomaba como 1
+            agregar(c, [{"variante": self.lomo.pk, "cantidad": 0}], self.mozo)
         self.assertEqual(c.items.get(variante=self.lomo).cantidad, D("3"))
         self.assertIsNotNone(enviar_cocina(c))
         self.assertIsNone(enviar_cocina(c))

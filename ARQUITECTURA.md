@@ -654,3 +654,25 @@ En el sistema el manual empieza en el capítulo 2 (`CONDICIONES["s-1"] = "nunca"
   - `anular_venta` devuelve las citas a «Por cobrar» (`cobrada=False, venta=None`).
   - `core.utils.leer_fecha` reemplaza `parse_date` en las vistas: una fecha imposible da None, no error 500 (Agenda, Mi agenda, Reservas, Clases).
   - Hoja A4 en celular: tablas con letra y márgenes menores para que no se salgan.
+
+## Revisión masiva del restaurante (25/12)
+
+- 1.333 páginas con 6 roles (dueño, cajero, mozo, cocina, repartidor y administrador), 322 pantallas en Chrome (390 y 1366 px), un día completo (43 pasos: mesa, cocina, cuenta dividida con Yape y efectivo, propina, cambiar y juntar mesas, para llevar, anular con motivo, delivery con repartidor y rendición con faltante, porciones del día, permisos y cierre de caja cuadrado) y 29 casos difíciles.
+- Ya estaba bien: el doble cobro de la misma cuenta, el doble toque al abrir una mesa, los descuentos y propinas raros, la cortesía sin clave y que anular una venta reabra la cuenta (`reabrir_por_anulacion`).
+- Arreglo: una cantidad 0 se tomaba como 1 (`x or "1"`) al agregar en mesas, en la nota de pedido y en pedidos u órdenes. Ahora solo el vacío vale 1, y el 0 se rechaza.
+
+## Planes del gimnasio (26/12)
+
+- `core/planes.AGREGA[ACADEMIA]`: «ingreso» pasa al Básico (cuotas + puerta + caja + reportes). El Medio suma mostrador, facturación, variantes, clases y bienes. Los usuarios incluidos se siguen poniendo a mano por negocio (`usuarios_max`).
+- `reportes._visibles` y `_datos`: con Compras apagado, la sección se muestra si hay compras alguna vez (`Compra.objects.exists()`), no solo en el periodo. Antes, al cambiar a un periodo sin compras daba 404.
+
+## Cambios a mano sobre el plan (26/12)
+
+- `core/planes.cambios_a_mano(ajustes)` calcula (quitados, agregados) comparando lo encendido con `incluye(rubro, plan)`; no se guarda aparte, así que no hay migración. `texto_cambios()` lo muestra en Módulos.
+- `aplicar_plan(ajustes, plan, restablecer=False)`: con el mismo plan no toca nada (solo usuarios); al cambiar de plan aplica `(plan_nuevo − quitados) ∪ agregados`; de «Sin plan» a un plan aplica el plan tal cual; `restablecer` («Volver a lo del plan») lo deja exacto.
+
+## Memoria y consultas del gimnasio (26/12)
+
+- Medición con un año de gimnasio (100 entradas al día, 1.885 cuotas cobradas, 9.384 ventas), en procesos aparte con DEBUG apagado: todas las pantallas y reportes entre 72 y 81 MB (el proceso arranca en 52), y el Excel de ventas del año en 184 MB. Cabe en la app de 512 MB.
+- `cobranzas.servicios.al_dia` corría `generar()` para cada socio de plan sin fin en cada visita, aunque no le tocara cuota (2 consultas por socio). Ahora salta a quien `siguiente_vence(ultima) > hasta`, y `generar()` recibe `cfg`. Resultado: la puerta pasa de 210 a 28 consultas, el Inicio de 242 a 60 y Mensualidades de 221 a 39, unas 3 veces más rápido. Prueba: `AlDiaLivianoTests` (como mucho 4 consultas, sin importar el número de socios).
+- Finanzas sigue en ~360 consultas (decidido el 21/12: no guardar meses cerrados).

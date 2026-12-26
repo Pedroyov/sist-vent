@@ -341,7 +341,8 @@ def modulos(request):
         antes = (ajustes.get_plan_display(), ajustes.usuarios_max)
         ajustes.usuarios_max = max(0, min(entero(request.POST.get("usuarios_max")) or 0, 999))
         ajustes.save(update_fields=["usuarios_max"])
-        encendidos, apagados = aplicar_plan(ajustes, plan)
+        restablecer = request.POST.get("restablecer") == "1"
+        encendidos, apagados = aplicar_plan(ajustes, plan, restablecer=restablecer)
         if antes != (ajustes.get_plan_display(), ajustes.usuarios_max) or encendidos or apagados:
             anotar("config.modulos", f"Plan {ajustes.get_plan_display()}"
                    + (f", hasta {ajustes.usuarios_max} usuarios" if ajustes.usuarios_max else "")
@@ -384,11 +385,11 @@ def modulos(request):
     from .rubros import perfil
 
     p = perfil(ajustes.rubro)
-    from .planes import resumen, usuarios_activos
+    from .planes import resumen, texto_cambios, usuarios_activos
 
     return render(request, "core/config/modulos.html", {
         "rubro": ajustes.get_rubro_display(), "ajustes": ajustes, "planes": resumen(ajustes.rubro), "opciones_plan": Ajustes.Plan.choices,
-        "usuarios_activos": usuarios_activos(),
+        "usuarios_activos": usuarios_activos(), "cambios_a_mano": texto_cambios(ajustes),
         "recomendado": [NOMBRE_MODULO[m[0]] for m in MODULOS if m[0] in p["encendido"]],
         "opcional": [NOMBRE_MODULO[m[0]] for m in MODULOS if m[0] in p["opcional"]],
         "difiere": any((m[0] in p["encendido"]) == (m[0] in inactivos) for m in MODULOS if m[0] in p["encendido"]),

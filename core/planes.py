@@ -2,6 +2,7 @@
 
 El plan lo elige el superusuario (el proveedor del sistema) en Configuración → Módulos. Al elegirlo se encienden los
 módulos y funciones del plan y se apagan los demás **sin borrar nada**: si después sube de plan, todo sigue ahí.
+Lo que el proveedor apaga o enciende a mano después se respeta al guardar o cambiar de plan («Volver a lo del plan» lo limpia).
 Con plan, el cliente ve en Datos del negocio las funciones que no incluye, pero no las puede marcar («Disponible en el
 plan …»). Sin plan («Sin plan») todo se maneja a mano, como antes.
 
@@ -32,8 +33,9 @@ AGREGA = {
     Rubro.PELUQUERIA: [({"mostrador", "caja", "clientes", "reportes"}, {"servicios", "variantes"}),
                        ({"citas", "facturacion"}, {"atendio", "comisiones", "en_linea", "ficha"}),
                        ({"cobranzas", "compras"}, {"pagos", "promociones", "monedero", "combos", "bienes"})],
-    Rubro.ACADEMIA: [({"cobranzas", "clientes", "caja", "reportes"}, {"servicios"}),
-                     ({"mostrador", "facturacion"}, {"ingreso", "variantes", "clases", "bienes"}),
+    # gimnasio: cobrar cuotas y revisar en la puerta es lo básico; la tienda, clases y SUNAT van en el Medio
+    Rubro.ACADEMIA: [({"cobranzas", "clientes", "caja", "reportes"}, {"servicios", "ingreso"}),
+                     ({"mostrador", "facturacion"}, {"variantes", "clases", "bienes"}),
                      ({"compras", "citas"}, {"pagos", "comisiones", "promociones", "monedero", "combos", "en_linea"})],
     Rubro.PANADERIA: [({"mostrador", "caja", "reportes"}, {"variantes", "agotados"}),
                       ({"pedidos", "clientes", "facturacion"}, {"combos", "recetas", "produccion"}),
@@ -93,17 +95,51 @@ def bloqueadas(ajustes):
     return r
 
 
-def aplicar_plan(ajustes, plan):
-    """Deja módulos y funciones como el plan. No borra datos: lo apagado vuelve tal cual al encenderlo.
+def _activos(ajustes):
+    from .permisos import MODULOS
+    from .rubros import CODIGOS_FUNCIONES
+
+    inactivos_m, inactivos_f = set(ajustes.modulos_inactivos or []), set(ajustes.funciones_inactivas or [])
+    return {m[0] for m in MODULOS if m[0] not in inactivos_m}, {c for c in CODIGOS_FUNCIONES if c not in inactivos_f}
+
+
+def cambios_a_mano(ajustes):
+    """Lo que el proveedor cambió a mano sobre el plan: (quitados, agregados), cada uno (módulos, funciones).
+    No se guarda aparte: es la diferencia entre lo encendido y lo que trae el plan."""
+    if ajustes.plan not in ORDEN:
+        return (set(), set()), (set(), set())
+    plan_m, plan_f = incluye(ajustes.rubro, ajustes.plan)
+    act_m, act_f = _activos(ajustes)
+    return (plan_m - act_m, plan_f - act_f), (act_m - plan_m, act_f - plan_f)
+
+
+def texto_cambios(ajustes):
+    """«sin Facturación electrónica, con Compras y proveedores» para la pantalla de Módulos, o ""."""
+    from .permisos import NOMBRE_MODULO
+    from .rubros import FUNCIONES
+
+    nombres = {**{c: n for c, n, _ in FUNCIONES}, **NOMBRE_MODULO}
+    (qm, qf), (am, af) = cambios_a_mano(ajustes)
+    sin = sorted(nombres.get(x, x) for x in qm | qf)
+    con = sorted(nombres.get(x, x) for x in am | af)
+    return ", ".join([f"sin {x}" for x in sin] + [f"con {x}" for x in con])
+
+
+def aplicar_plan(ajustes, plan, restablecer=False):
+    """Deja módulos y funciones como el plan, respetando lo que el proveedor cambió a mano (salvo `restablecer`).
+    Guardar el mismo plan (p. ej., solo cambian los usuarios) no toca nada. No borra datos: lo apagado vuelve tal cual.
     Devuelve (encendidos, apagados) con los nombres, para avisar."""
     from .permisos import MODULOS, NOMBRE_MODULO
     from .rubros import CODIGOS_FUNCIONES, FUNCIONES
 
+    (quit_m, quit_f), (agr_m, agr_f) = cambios_a_mano(ajustes) if not restablecer else ((set(), set()), (set(), set()))
+    mismo = ajustes.plan == plan
     ajustes.plan = plan if plan in ORDEN else ""
-    if ajustes.plan == "":
+    if ajustes.plan == "" or (mismo and not restablecer):
         ajustes.save(update_fields=["plan"])
         return [], []
     modulos, funciones = incluye(ajustes.rubro, ajustes.plan)
+    modulos, funciones = (modulos - quit_m) | agr_m, (funciones - quit_f) | agr_f
     nombres_f = {c: n for c, n, _ in FUNCIONES}
     antes_m = set(ajustes.modulos_inactivos or [])
     antes_f = set(ajustes.funciones_inactivas or [])

@@ -69,7 +69,8 @@ def _visibles(request, d):
 
     ver = {"finanzas": d["ver_costos"], "comparacion": True, "tiempo": True, "personal": True, "control": True,
            "productos": d["con_productos"], "inventario": d["con_productos"], "ganancia": d["con_caja"] or d["ver_costos"],
-           "compras": modulo_activo(u, "compras") or Compra.objects.filter(fecha__gte=d["desde"], fecha__lte=d["hasta"]).exists(),
+           # con Compras apagado, el historial se sigue viendo (en cualquier periodo, sin 404 al cambiar de fechas)
+           "compras": modulo_activo(u, "compras") or Compra.objects.exists(),
            "mesas": d["con_mesas"] or d["con_delivery"], "clientes": d["con_clientes"] or d["con_cobranzas"],
            "impuestos": any(modulo_activo(u, m) for m in ("facturacion", "pedidos", "ordenes"))}
     return [x for x in SECCIONES if ver[x[0]]]
@@ -135,7 +136,7 @@ def _datos(request, solo=None):
     if quiere("compras"):
         from compras.models import Compra
 
-        if modulo_activo(request.user, "compras") or Compra.objects.filter(fecha__gte=desde, fecha__lte=hasta).exists():
+        if modulo_activo(request.user, "compras") or Compra.objects.exists():
             from compras.servicios import por_proveedor, registro
 
             d["compras"] = por_proveedor(desde, hasta)

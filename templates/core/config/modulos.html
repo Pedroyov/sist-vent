@@ -33,10 +33,17 @@
         </div>
         <div class="col-sm-3 small text-body-secondary">Activos ahora: {{ usuarios_activos }}</div>
       </div>
+      {% if cambios_a_mano %}
+      <div class="small mt-3" id="cambios-a-mano"><i class="bi bi-pencil-square me-1"></i>Cambios a mano: {{ cambios_a_mano }}.
+        Se respetan al guardar o cambiar de plan.</div>
+      {% endif %}
     </div>
     <div class="card-footer d-flex flex-wrap gap-2 justify-content-between align-items-center">
       <span class="small text-body-secondary">Para «{{ rubro }}». Al cambiar de plan no se borra nada.</span>
-      <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar plan</button>
+      <div class="d-flex gap-2">
+        {% if cambios_a_mano %}<button class="btn btn-outline-secondary" name="restablecer" value="1">Volver a lo del plan</button>{% endif %}
+        <button class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Guardar plan</button>
+      </div>
     </div>
   </form>
 </div>

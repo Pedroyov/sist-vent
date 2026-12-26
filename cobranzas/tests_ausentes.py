@@ -369,3 +369,30 @@ class PaseDiarioTests(TestCase):
         a.save()
         registrar_venta(self.jefe, [{"variante": self.v.pk, "cantidad": "1"}], [{"metodo": "EFE", "monto": "15"}])
         self.assertFalse(Asistencia.objects.exists())
+
+
+class AlDiaLivianoTests(TestCase):
+    """Revisión de memoria y velocidad (26/12): al_dia() corría generar() para cada socio en cada visita aunque no le
+    tocara cuota (2 consultas por socio: ~210 en la puerta con 100 socios). Ahora solo a quien le toca."""
+
+    def test_no_consulta_por_socio_si_no_toca_cuota(self):
+        from .models import Cuota
+        from .servicios import al_dia
+
+        jefe = User.objects.create_user("jefe_ad", password="x-clave-123")
+        plan = Plan.objects.create(nombre="Mensual", precio=D("80"))
+        hoy = timezone.localdate()
+        for k in range(30):
+            inscribir(Cliente.objects.create(nombre=f"Socio {k}"), plan, jefe, inicio=hoy - timedelta(days=k))
+        al_dia()
+        cuotas = Cuota.objects.count()
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as q:  # config, socios pendientes, pases con vigencia y mora: no depende de cuántos socios
+            al_dia()
+        self.assertLessEqual(len(q.captured_queries), 4)
+        self.assertEqual(Cuota.objects.count(), cuotas)
+        # cuando sí toca (pasa un mes), se crea la cuota siguiente como antes
+        al_dia(hoy + timedelta(days=31))
+        self.assertEqual(Cuota.objects.count(), cuotas + 30)

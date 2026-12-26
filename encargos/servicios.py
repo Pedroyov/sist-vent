@@ -68,7 +68,7 @@ def _items(items, vacio=False, puede_bajar=True, ya=None):
         v = variantes.get(vid)
         if v is None:
             raise EncargoError("Uno de los productos ya no existe. Recarga la página.")
-        cantidad = _cantidad(it.get("cantidad") or 1)
+        cantidad = _cantidad(it.get("cantidad") if it.get("cantidad") not in (None, "") else 1)  # 0 no es «1»
         if not v.producto.fraccionable and cantidad != cantidad.to_integral_value():
             raise EncargoError(f"{v.nombre_completo} se vende por unidades enteras.")
         precio = v.precio_venta if it.get("precio") in (None, "") else _monto(it["precio"], f"Precio de {v.nombre_completo}")
