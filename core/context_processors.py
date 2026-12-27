@@ -31,6 +31,13 @@ def negocio(request):
 
         from .permisos import puede
 
+        # soporte de PyrSoft por WhatsApp: solo para quien administra (el cajero le avisa al dueño)
+        if settings.SOPORTE_WHATSAPP and (user.is_superuser or puede(user, "reportes.ver", "config.negocio")):
+            from .utils import enlace_whatsapp
+
+            contexto["SOPORTE_WA"] = enlace_whatsapp(settings.SOPORTE_WHATSAPP,
+                                                     f"Hola, soy de {datos.nombre_mostrar}. Necesito ayuda con PyrSoft Negocios.")
+
         aceptados = datos.metodos_aceptados
         contexto["METODOS_PAGO"] = [(k, v) for k, v in MetodoPago.choices
                                     if k in aceptados and k != MetodoPago.SALDO and (k != MetodoPago.CREDITO or (puede(user, "clientes.fiar") and datos.tiene_modulo("clientes")))]

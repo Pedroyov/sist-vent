@@ -37,6 +37,7 @@
   <button type="button" class="btn btn-outline-secondary d-lg-none" data-bs-toggle="collapse" data-bs-target="#indice-movil"><i class="bi bi-list-ul me-1"></i>Índice</button>
   <button type="button" class="btn btn-outline-primary ms-lg-auto" id="imprimir-manual"><i class="bi bi-file-earmark-pdf me-1"></i>Imprimir o guardar PDF</button>
   {% if fecha %}<span class="small text-body-secondary w-100">{{ fecha }}</span>{% endif %}
+  {% if SOPORTE_WA %}<div class="w-100">{% include "partials/soporte_pyrsoft.html" %}</div>{% endif %}
   <span class="small fw-semibold w-100 d-none" id="resultados"></span>
 </div>
 <div class="collapse d-lg-none mb-3 no-print" id="indice-movil"><div class="card card-body py-2 indice position-static" style="max-height: 60vh">

@@ -62,3 +62,11 @@ class PorHacerTests(TestCase):
         self.assertEqual(ventas[1].cliente_celular, "987654321")
         self.assertIn("wa.me/51987654321", self.client.get(reverse("ventas:ticket", args=[ventas[1].pk])).content.decode())
         self.assertContains(self.client.get(reverse("ventas:por_hacer")), "Cliente sin nombre")
+
+    def test_linea_sistema_pyrsoft_en_el_ticket(self):
+        """Marca (26/12): «Sistema PyrSoft» al pie del ticket de venta, solo si el superusuario lo enciende."""
+        self.assertEqual(self._vender(None).status_code, 200)
+        url = reverse("ventas:ticket", args=[Venta.objects.get().pk])
+        self.assertNotContains(self.client.get(url), "Sistema PyrSoft")  # apagado por defecto
+        Ajustes.objects.update(ticket_pyrsoft=True)
+        self.assertContains(self.client.get(url), "Sistema PyrSoft")

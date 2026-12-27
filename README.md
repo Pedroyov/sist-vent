@@ -71,6 +71,7 @@ Todo se configura con variables de entorno (ver `.env.example`). La versión de 
 - **Fotos:** `SPACES_BUCKET`, `SPACES_KEY`, `SPACES_SECRET`, `SPACES_ENDPOINT`, `SPACES_REGION` y `SPACES_CARPETA` (una carpeta por empresa). El espacio es privado: las fotos se ven solo dentro del sistema.
 - **IP del cliente:** `CABECERA_IP=do-connecting-ip` (en App Platform, `X-Forwarded-For` trae la IP de DigitalOcean, no la del cliente). Comprobar en el primer despliegue: en la bitácora debe salir la IP de quien entró, no una de DigitalOcean.
 - **Salud:** en la app, *Health check* HTTP en la ruta `/salud/` (responde «ok» si el sistema y la base funcionan). Con eso, DigitalOcean reinicia la app si se cae y puede mandar una alerta.
+- **Soporte:** `SOPORTE_WHATSAPP` con tu número: en la Ayuda, quien administra ve «PyrSoft · Soporte por WhatsApp» (abre el chat con un mensaje listo). Vacío = no sale.
 - **Avisos de errores:** `ALERTAS_CORREO`, `EMAIL_URL` y `CORREO_REMITENTE`: cada error del sistema llega por correo.
 - **Trabajos programados:** `python manage.py reenviar_comprobantes` cada 15 minutos (si usa facturación) y `python manage.py respaldo --nube` una vez al día (copia extra de los datos en Spaces, fuera de la base: deja los últimos 30 y el primero de cada mes de los últimos 12, con `--guardar` y `--meses`). App Platform los corre como tareas programadas (cron) de la app.
 

@@ -95,6 +95,8 @@ class Ajustes(models.Model):
     web = models.URLField("página web o redes", blank=True)
     nota_ticket = models.CharField("nota al pie del ticket", max_length=250, blank=True,
                                    help_text='Ej.: "Gracias por su compra. No se aceptan devoluciones después de 7 días."')
+    ticket_pyrsoft = models.BooleanField("«Sistema PyrSoft» al pie del ticket", default=False,
+                                         help_text="Una línea final en el ticket de venta (nota de venta). Nunca en boletas ni facturas.")
     # --- Opciones de venta ---
     vender_sin_caja = models.BooleanField(
         "permitir vender sin caja abierta", default=False,
@@ -343,9 +345,14 @@ class Ajustes(models.Model):
 
         from .iconos import clave
 
-        if self.logo and self.version_logo:
+        if self.icono_es_logo:
             return f"{settings.MEDIA_URL}negocio/icono-{tam}.png?v={self.version_logo}"
         return reverse("core:icono_completo" if completo else "core:icono", args=[clave(self), tam])
+
+    @property
+    def icono_es_logo(self):
+        """El ícono de la app sale del logo del negocio (en las demos, siempre la P de PyrSoft)."""
+        return self.tiene_logo and not settings.DEMO
 
     @property
     def icono_url_192(self):

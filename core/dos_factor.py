@@ -58,7 +58,7 @@ def enlace_app(secreto, usuario):
     """Lo que lleva el QR: la app del celular lo lee y queda configurada con el nombre del negocio."""
     from .models import Ajustes
 
-    emisor = Ajustes.cargar().nombre_mostrar or "Sistema de ventas"
+    emisor = Ajustes.cargar().nombre_mostrar or "PyrSoft Negocios"
     etiqueta = quote(f"{emisor}:{usuario.username}")
     return f"otpauth://totp/{etiqueta}?secret={secreto}&issuer={quote(emisor)}&digits={DIGITOS}&period={PASO}"
 

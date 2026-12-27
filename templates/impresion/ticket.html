@@ -68,4 +68,5 @@
 <div class="linea"></div>
 {% if monedero %}<div class="c">Ganaste S/ {{ monedero.ganado }} · tu saldo: S/ {{ monedero.saldo }}</div>{% endif %}
 <div class="c">{{ NEGOCIO.nota_ticket|default:"¡Gracias por su compra!" }}</div>
+{% if NEGOCIO.ticket_pyrsoft and not cp %}<div class="c small">Sistema PyrSoft</div>{% endif %}
 {% endblock %}

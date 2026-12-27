@@ -1,7 +1,7 @@
-"""Ícono del sistema cuando el negocio no subió logo: un símbolo (pesa, cubiertos, tijeras…) sobre el color del negocio.
-
-Lo elige solo el superusuario (Datos del negocio). Vacío = el de su tipo de negocio. Si el negocio sube su logo, manda
-el logo. Los PNG se arman al pedirlos (`core:icono`) y el navegador los guarda: la URL lleva el símbolo y el color, así
+"""Ícono de la app. Orden: (a) el logo del negocio, si lo subió; (b) el símbolo que eligió el superusuario o el de su
+tipo de negocio (pesa, cubiertos, tijeras…), sobre el color del negocio; (c) la P de PyrSoft si el negocio es «Otro» o
+aún no tiene nombre comercial. La P va siempre blanca sobre el azul PyrSoft, nunca con el color del negocio, y también
+se puede elegir en la lista. Las demos (DEMO=True) usan siempre la P. Los PNG se arman al pedirlos (`core:icono`) y el navegador los guarda: la URL lleva el símbolo y el color, así
 que cambia sola cuando cambia cualquiera de los dos. Los símbolos son de Bootstrap Icons (licencia MIT, en
 static/img/glifos), salvo la pesa y el polo, dibujados para el sistema.
 """
@@ -12,7 +12,7 @@ from .models import Rubro
 ICONOS = [
     ("bolsa", "Bolsa"), ("carrito", "Carrito"), ("tienda", "Tienda"), ("cubiertos", "Cubiertos"), ("cafe", "Café"),
     ("tijeras", "Tijeras"), ("corazon", "Salud"), ("pesa", "Pesa"), ("libro", "Libro"), ("polo", "Polo"),
-    ("torta", "Torta"), ("llave", "Llave"), ("herramientas", "Herramientas"), ("regalo", "Regalo"),
+    ("torta", "Torta"), ("llave", "Llave"), ("herramientas", "Herramientas"), ("regalo", "Regalo"), ("pyrsoft", "PyrSoft"),
 ]
 CODIGOS = {c for c, _ in ICONOS}
 
@@ -21,11 +21,24 @@ POR_RUBRO = {
     Rubro.PELUQUERIA: "tijeras", Rubro.ACADEMIA: "pesa", Rubro.PANADERIA: "torta", Rubro.TALLER: "llave",
 }
 COLOR = "#0d6efd"  # si el negocio no eligió color
+PYRSOFT = "pyrsoft"
+AZUL_PYRSOFT = "#2438C9"  # la P de PyrSoft va siempre en su azul
+
+
+def por_defecto(ajustes):
+    """Sin elección del superusuario: el de su tipo de negocio, o la P de PyrSoft si es «Otro» o aún no tiene nombre."""
+    if not (ajustes.nombre or "").strip():
+        return PYRSOFT
+    return POR_RUBRO.get(ajustes.rubro, PYRSOFT)
 
 
 def del_negocio(ajustes):
-    """Código del ícono que usa el negocio: el elegido o el de su tipo de negocio."""
-    return ajustes.icono if ajustes.icono in CODIGOS else POR_RUBRO.get(ajustes.rubro, "bolsa")
+    """Código del ícono que usa el negocio: en las demos la P; si no, el elegido o el que le toca por defecto."""
+    from django.conf import settings
+
+    if settings.DEMO:
+        return PYRSOFT
+    return ajustes.icono if ajustes.icono in CODIGOS else por_defecto(ajustes)
 
 
 def color_de(ajustes):
@@ -34,8 +47,10 @@ def color_de(ajustes):
 
 
 def clave(ajustes):
-    """Parte de la URL: cambia cuando cambia el símbolo o el color (el navegador pide el nuevo)."""
-    return f"{del_negocio(ajustes)}{color_de(ajustes)[1:].lower()}"
+    """Parte de la URL: cambia cuando cambia el símbolo o el color (el navegador pide el nuevo). La P lleva su azul."""
+    codigo = del_negocio(ajustes)
+    color = AZUL_PYRSOFT if codigo == PYRSOFT else color_de(ajustes)
+    return f"{codigo}{color[1:].lower()}"
 
 
 def png(codigo, color, tam, completo=False):
@@ -44,7 +59,12 @@ def png(codigo, color, tam, completo=False):
     from django.contrib.staticfiles import finders
     from PIL import Image, ImageDraw
 
-    codigo = codigo if codigo in CODIGOS else "bolsa"
+    codigo = codigo if codigo in CODIGOS else PYRSOFT
+    if codigo == PYRSOFT:  # la P oficial, ya dibujada desde el SVG de la marca (redonda, o cuadrada con margen seguro)
+        with Image.open(finders.find(f"img/pyrsoft/icono-{'completo' if completo else 'redondo'}-512.png")) as im:
+            salida = BytesIO()
+            im.convert("RGBA").resize((tam, tam), Image.LANCZOS).save(salida, "PNG")
+            return salida.getvalue()
     r, g, b = (int(color[i:i + 2], 16) for i in (1, 3, 5))
     claro = (0.299 * r + 0.587 * g + 0.114 * b) > 190
     grande = tam * 4  # se dibuja grande y se achica: bordes suaves

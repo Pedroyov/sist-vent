@@ -41,6 +41,8 @@ ADMIN_ACTIVO = env.bool("ADMIN_ACTIVO", default=DEBUG)
 PROXIES_CONFIABLES = env.int("PROXIES_CONFIABLES", default=0)
 # Cabecera con la IP real del cliente que pone el hosting (DigitalOcean App Platform: do-connecting-ip). Vacía = no se usa.
 CABECERA_IP = env.str("CABECERA_IP", default="")
+# WhatsApp de soporte de PyrSoft (el proveedor). Sale en la Ayuda para quien administra; vacío = no se muestra.
+SOPORTE_WHATSAPP = env.str("SOPORTE_WHATSAPP", default="")
 
 # Modo demostración: muestra un aviso y los usuarios de prueba, y no deja cambiar contraseñas
 DEMO = env.bool("DEMO", default=False)

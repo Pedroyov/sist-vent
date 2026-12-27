@@ -9,7 +9,7 @@
   <div class="text-center mb-3">
     <img src="{{ NEGOCIO.logo_url }}" alt="Logo de {{ NEGOCIO_NOMBRE }}" style="max-width: 120px; max-height: 96px" class="{% if not NEGOCIO.tiene_logo %}rounded-3 shadow-sm {% endif %}mb-2">
     <h1 class="h4 mb-0">{{ NEGOCIO_NOMBRE }}</h1>
-    <div class="text-body-secondary small">{% if NEGOCIO.lema %}{{ NEGOCIO.lema }}{% else %}Sistema de ventas{% endif %}</div>
+    {% if NEGOCIO.lema %}<div class="text-body-secondary small">{{ NEGOCIO.lema }}</div>{% endif %}
   </div>
 
   <div class="card card-outline card-primary">
@@ -72,5 +72,6 @@
       {% endif %}
     </div>
   </div>
+  {% include "partials/firma_pyrsoft.html" %}
 </div>
 {% endblock %}

@@ -173,3 +173,8 @@ textarea::placeholder {
 
 /* Buscador de cliente (static/js/cliente.js): sugerencias bajo el nombre o el celular */
 .sugerencias { position: absolute; z-index: 1065; left: 0; right: 0; top: 100%; max-height: 18rem; overflow-y: auto; }
+
+/* Firma de PyrSoft Negocios bajo la pantalla de ingreso: pequeña y discreta; blanca en modo oscuro. */
+.firma-pyrsoft img { height: 26px; width: auto; opacity: .7; }
+.firma-pyrsoft .firma-oscuro, [data-bs-theme=dark] .firma-pyrsoft .firma-claro { display: none; }
+[data-bs-theme=dark] .firma-pyrsoft .firma-oscuro { display: inline; opacity: .6; }

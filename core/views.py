@@ -55,7 +55,7 @@ def manifest(request):
     from .models import Ajustes
 
     c = Ajustes.cargar()
-    if c.tiene_logo:
+    if c.icono_es_logo:
         iconos = [
             {"src": c.icono_url(192), "sizes": "192x192", "type": "image/png"},
             {"src": c.icono_url(512), "sizes": "512x512", "type": "image/png"},
@@ -70,7 +70,7 @@ def manifest(request):
     data = {
         "name": c.nombre_mostrar,
         "short_name": c.corto_mostrar,
-        "description": "Sistema de ventas",
+        "description": "PyrSoft Negocios",
         "lang": "es-PE",
         "start_url": reverse("core:inicio"),
         "scope": "/",

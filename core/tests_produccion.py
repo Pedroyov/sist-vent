@@ -176,7 +176,7 @@ class IconoDelSistemaTests(TestCase):
         from core.models import Ajustes
 
         a = Ajustes.cargar()
-        a.rubro, a.color, a.icono = "ACA", "#198754", ""
+        a.rubro, a.color, a.icono, a.nombre = "ACA", "#198754", "", "Vida Activa"
         a.save()
         self.assertEqual(a.icono_url(192), "/icono/pesa198754/192.png")  # el de su tipo de negocio, con su color
         r = self.client.get(a.icono_url(512))  # público (pestaña, pantalla de ingreso, app instalada)
@@ -226,3 +226,68 @@ class IpDelClienteTests(TestCase):
             self.assertEqual(ip_cliente(r), "190.234.10.20")
             sin = RequestFactory().get("/", REMOTE_ADDR="10.0.0.5")
             self.assertEqual(ip_cliente(sin), "10.0.0.5")  # sin la cabecera: lo de siempre
+
+
+class MarcaPyrSoftTests(TestCase):
+    """Marca PyrSoft Negocios (26/12): la P al final del orden del ícono, siempre en su azul; las demos con la P; firma
+    en la pantalla de ingreso; soporte por WhatsApp para quien administra; «Sistema PyrSoft» opcional en el ticket."""
+
+    def setUp(self):
+        from core.models import Ajustes
+
+        self.a = Ajustes.cargar()
+        self.a.nombre, self.a.rubro, self.a.color, self.a.icono = "", "TIE", "#198754", ""
+        self.a.save()
+
+    def test_icono_pyrsoft(self):
+        import io
+
+        from PIL import Image
+
+        a = self.a
+        self.assertEqual(a.icono_url(192), "/icono/pyrsoft2438c9/192.png")  # sin nombre: la P, en su azul (no el verde)
+        a.nombre = "Bodega Rosa"
+        self.assertEqual(a.icono_url(192), "/icono/bolsa198754/192.png")  # con nombre: el de su tipo
+        a.rubro = "OTR"
+        self.assertEqual(a.icono_url(192), "/icono/pyrsoft2438c9/192.png")  # «Otro»: la P
+        a.rubro, a.icono = "TIE", "pyrsoft"
+        self.assertEqual(a.icono_url(512, completo=True), "/icono/pyrsoft2438c9/512-completo.png")  # se puede elegir
+        for url, esquina in (("/icono/pyrsoft2438c9/512.png", 0), ("/icono/pyrsoft2438c9/512-completo.png", 255),
+                             ("/icono/pyrsoft198754/180.png", 255)):  # el color de la URL no la cambia; iPhone cuadrado
+            with Image.open(io.BytesIO(self.client.get(url).content)) as im:
+                self.assertEqual(im.getpixel((2, 2))[3], esquina, url)
+                self.assertEqual(im.getpixel((im.width // 2, 30 * im.width // 512))[:3], (36, 56, 201), url)  # azul PyrSoft
+        with self.settings(DEMO=True):  # demos: siempre la P, aunque tengan logo
+            a.icono, a.version_logo, a.logo = "pesa", 1, "negocio/logo.png"
+            self.assertEqual(a.icono_url(192), "/icono/pyrsoft2438c9/192.png")
+        self.assertIn("negocio/icono-192.png", a.icono_url(192))  # fuera de la demo, el logo manda
+
+    def test_ingreso_soporte_y_ticket(self):
+        from django.contrib.auth.models import Group, User
+        from django.urls import reverse
+
+        r = self.client.get(reverse("login"))
+        self.assertContains(r, "img/pyrsoft/negocios-color.svg")
+        self.assertContains(r, "img/pyrsoft/negocios-blanco.svg")  # modo oscuro
+        self.assertNotContains(r, "Sistema de ventas")  # sin lema no se repite
+        cajero = User.objects.create_user("caj", password="x-clave-123")
+        cajero.groups.add(Group.objects.get(name="Cajero"))
+        jefe = User.objects.create_user("jefe", password="x-clave-123")
+        jefe.groups.add(Group.objects.get(name="Administración"))
+        manual = reverse("core:manual")
+        with self.settings(SOPORTE_WHATSAPP="987654321"):
+            self.client.force_login(jefe)
+            r = self.client.get(manual)
+            self.assertContains(r, "PyrSoft · Soporte por WhatsApp")
+            self.assertContains(r, "https://wa.me/51987654321?text=")
+            self.client.force_login(cajero)
+            self.assertNotContains(self.client.get(manual), "Soporte por WhatsApp")
+        with self.settings(SOPORTE_WHATSAPP=""):
+            self.client.force_login(jefe)
+            self.assertNotContains(self.client.get(manual), "Soporte por WhatsApp")
+        # ticket: apagado por defecto y solo el superusuario lo cambia
+        from core.forms import DatosNegocioForm
+
+        self.assertFalse(self.a.ticket_pyrsoft)
+        self.assertNotIn("ticket_pyrsoft", DatosNegocioForm(instance=self.a, es_superusuario=False).fields)
+        self.assertIn("ticket_pyrsoft", DatosNegocioForm(instance=self.a, es_superusuario=True).fields)
