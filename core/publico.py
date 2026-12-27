@@ -69,3 +69,27 @@ def reservar_qr(request):
         return redirect("core:datos_negocio")
     url = request.build_absolute_uri(reverse("reservar"))
     return render(request, "publico/qr.html", {"url": url, "qr": qr_svg(url, 260), "qr_chico": qr_svg(url, 150)})
+
+
+def recibo(request, token):
+    """Ticket o recibo por enlace firmado (sin usuario): lo que abre el cliente desde el mensaje de WhatsApp. La página
+    lleva og:image para que WhatsApp muestre la imagen del recibo como vista previa del enlace."""
+    from .recibo import a_texto, por_token, respuesta_png
+
+    r = por_token(token)
+    if r is None:
+        raise Http404
+    tipo, obj, lineas, archivo = r
+    negocio = Ajustes.cargar()
+    pie = "Sistema PyrSoft" if negocio.ticket_pyrsoft else ""
+    if request.GET.get("imagen"):
+        resp = respuesta_png(lineas, archivo, pie)
+        if request.GET.get("descargar"):
+            resp["Content-Disposition"] = f'attachment; filename="{archivo}"'
+        return resp
+    titulo = next((l[1] for l in lineas if l[0] == "sub"), "Recibo")
+    total = next((f"{l[1]}: {l[2]}" for l in lineas if l[0] == "total"), "")
+    enlaces = [(l[1], l[2]) for l in lineas if l[0] == "enlace"]
+    return render(request, "publico/recibo.html", {"negocio": negocio, "titulo": titulo, "total": total, "archivo": archivo,
+                                                   "imagen": request.build_absolute_uri(request.path) + "?imagen=1",
+                                                   "enlaces": enlaces, "texto": a_texto([l for l in lineas if l[0] != "enlace"])})

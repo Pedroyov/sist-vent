@@ -130,3 +130,47 @@ def respuesta_png(lineas, archivo, pie=""):
     r["Content-Disposition"] = f'inline; filename="{archivo}"'
     r["Cache-Control"] = "private, no-store"
     return r
+
+
+# --- Enlace público al ticket o recibo: «Ver tu recibo: https://…» en el mensaje de WhatsApp ------------------------
+# WhatsApp no deja adjuntar un archivo desde un enlace wa.me, pero sí muestra la vista previa de un enlace: la página
+# lleva og:image con la imagen del recibo, así el cliente lo ve en el chat. El enlace va firmado (como «Mi carné»):
+# nadie puede adivinar el de otro. No se guarda nada: la imagen se arma cuando alguien abre el enlace.
+
+TIPOS = {"v": "venta", "c": "recibo de cuotas"}
+
+
+def token(tipo, pk):
+    from django.core.signing import Signer
+
+    return f"{tipo}{pk}-{Signer(salt='recibo-publico').signature(f'{tipo}{pk}')[:12]}"
+
+
+def por_token(valor):
+    """(tipo, objeto, líneas, nombre del archivo) o None si el enlace no es válido."""
+    import re
+
+    m = re.fullmatch(r"([vc])(\d+)-([\w-]{12})", str(valor or ""))
+    if not m or token(m.group(1), int(m.group(2))) != valor:
+        return None
+    from .models import Ajustes
+
+    negocio, pk = Ajustes.cargar(), int(m.group(2))
+    if m.group(1) == "v":
+        from ventas.models import Venta
+        from ventas.views import lineas_ticket
+
+        v = Venta.objects.prefetch_related("items", "comprobantes").filter(pk=pk).first()
+        return v and ("v", v, lineas_ticket(v, negocio), f"ticket-{v.numero_str}.png")
+    from cobranzas.models import Pago
+    from cobranzas.servicios import lineas_recibo
+
+    p = Pago.objects.prefetch_related("detalles__cuota__inscripcion__plan", "comprobantes").filter(pk=pk).first()
+    return p and ("c", p, lineas_recibo(p, negocio.nombre_mostrar), f"recibo-{p.numero}.png")
+
+
+def enlace(request, tipo, pk):
+    """La dirección completa (https://…) para el mensaje de WhatsApp."""
+    from django.urls import reverse
+
+    return request.build_absolute_uri(reverse("recibo_publico", args=[token(tipo, pk)]))

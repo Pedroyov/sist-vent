@@ -1,0 +1,19 @@
+{% extends "publico/base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block head %}
+  {# vista previa en WhatsApp: el título, el total y la imagen del recibo #}
+  <meta property="og:title" content="{{ negocio.nombre_mostrar }} · {{ titulo }}">
+  <meta property="og:description" content="{{ total }}">
+  <meta property="og:image" content="{{ imagen }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:type" content="website">
+{% endblock %}
+{% block content %}
+<div class="card shadow-sm mb-3">
+  <img src="?imagen=1" alt="{{ texto }}" class="card-img-top">
+</div>
+<div class="d-grid gap-2">
+  <a href="?imagen=1&amp;descargar=1" class="btn btn-primary"><i class="bi bi-download me-1"></i>Descargar imagen</a>
+  {% for etiqueta, url in enlaces %}<a href="{{ url }}" target="_blank" rel="noopener" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf me-1"></i>{{ etiqueta }} (PDF)</a>{% endfor %}
+</div>
+{% endblock %}

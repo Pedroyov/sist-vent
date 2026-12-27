@@ -37,6 +37,7 @@ urlpatterns = [
     path("impresion/", include("impresion.urls")),
     path("carta/", carta_views.carta, name="carta"),
     path("mi-carne/<str:token>/", cobranzas_views.mi_carne, name="mi_carne"),  # carné del socio: público, con enlace firmado  # carta digital: pública, sin usuario
+    path("r/<str:token>/", publico.recibo, name="recibo_publico"),  # ticket o recibo por enlace firmado (WhatsApp)
     path("reservar/", publico.reservar, name="reservar"),  # reservar por internet: público, sin usuario
     path("reservar/cita/", citas_publico.pedir, name="pedir_cita"),
     path("reservar/mesa/", reservas_publico.pedir, name="pedir_mesa"),

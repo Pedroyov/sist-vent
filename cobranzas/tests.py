@@ -523,5 +523,12 @@ class ReciboImagenTests(Base):
         self.assertContains(r, reverse("cobranzas:recibo_imagen", args=[pago.pk]))
         r = self.client.get(reverse("cobranzas:recibo_imagen", args=[pago.pk]))
         self.assertEqual((r.status_code, r["Content-Type"]), (200, "image/png"))
+        from urllib.parse import unquote
+
+        from core.recibo import token
+        enlace = f"http://testserver/r/{token('c', pago.pk)}/"
+        self.assertIn(f"Ver tu recibo: {enlace}", unquote(self.client.get(reverse("cobranzas:cuenta", args=[self.ana.pk])).content.decode()))
+        self.client.logout()
+        self.assertContains(self.client.get(enlace), "og:image")  # sin usuario: lo abre el socio
         self.client.force_login(User.objects.create_user("nadie", password="x-clave-123"))  # sin permiso de cobranzas
         self.assertEqual(self.client.get(reverse("cobranzas:recibo_imagen", args=[pago.pk])).status_code, 403)

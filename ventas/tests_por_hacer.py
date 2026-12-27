@@ -80,5 +80,19 @@ class PorHacerTests(TestCase):
         self.assertEqual((r.status_code, r["Content-Type"]), (200, "image/png"))
         self.assertTrue(r.content.startswith(b"\x89PNG"))
         self.assertIn(f"ticket-{v.numero_str}.png", r["Content-Disposition"])
+        # el mensaje de WhatsApp lleva el enlace firmado al ticket: abre sin usuario, con vista previa (og:image)
+        import re
+        from urllib.parse import unquote
+
+        from core.recibo import token
+        r = self.client.get(reverse("ventas:ticket", args=[v.pk]))
+        self.assertIn(f"Ver tu ticket: http://testserver/r/{token('v', v.pk)}/", unquote(r.content.decode()))
         self.client.logout()
         self.assertEqual(self.client.get(reverse("ventas:ticket_imagen", args=[v.pk])).status_code, 302)  # sin usuario, no
+        publico = reverse("recibo_publico", args=[token("v", v.pk)])
+        r = self.client.get(publico)
+        self.assertContains(r, f'<meta property="og:image" content="http://testserver{publico}?imagen=1">')
+        self.assertEqual(self.client.get(publico + "?imagen=1")["Content-Type"], "image/png")
+        self.assertEqual(self.client.get(reverse("recibo_publico", args=[f"v{v.pk}-" + "x" * 12])).status_code, 404)  # firma falsa
+        self.assertEqual(self.client.get(reverse("recibo_publico", args=[token("c", v.pk)])).status_code, 404)  # otro tipo
+        self.assertTrue(re.fullmatch(r"v\d+-[\w-]{12}", token("v", v.pk)))

@@ -131,13 +131,14 @@ def cuenta(request, pk):
             i.congelo = dias_congelados(x, hoy.year)
             if aj.usa_ingreso and i.estado != Inscripcion.Estado.BAJA:
                 i.carne = datos_carne(request, x, 120)
+    from core.recibo import enlace
     from core.utils import enlace_whatsapp as wa
 
     from .servicios import texto_recibo
 
     pagos = list(c.pagos_cobranza.select_related("usuario").prefetch_related("detalles__cuota__inscripcion__plan", "comprobantes")[:30])
     for p in pagos:  # cada recibo se puede mandar por WhatsApp (al celular del cliente, o elegir a quién)
-        t = texto_recibo(p, aj.nombre_mostrar)
+        t = texto_recibo(p, aj.nombre_mostrar, enlace(request, "c", p.pk))
         p.wa = wa(c.telefono, t) or wa(None, t)
     return render(request, "cobranzas/cuenta.html", {
         "cfg": cfg, "usa_ingreso": aj.usa_ingreso,

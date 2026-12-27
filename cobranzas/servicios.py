@@ -740,7 +740,7 @@ def codigo_carne(insc):
     return f"SOCIO-{insc.pk}-{Signer(salt='carne').signature(str(insc.pk))[:8]}"
 
 
-def lineas_recibo(pago, nombre_negocio):
+def lineas_recibo(pago, nombre_negocio, url=""):
     """El recibo una sola vez: qué cuotas pagó, cuánto, cómo y el enlace de su boleta o factura si hay. De aquí salen el
     mensaje de WhatsApp y la imagen para compartir (core.recibo)."""
     lineas = [("titulo", nombre_negocio), ("sub", f"Recibo {pago.numero} · {timezone.localtime(pago.fecha):%d/%m/%Y %H:%M}")]
@@ -751,6 +751,8 @@ def lineas_recibo(pago, nombre_negocio):
         i = d.cuota.inscripcion
         lineas.append(("item", f"{d.cuota.concepto} · {i.plan.nombre}" + (f" ({i.alumno})" if i.alumno else ""), f"S/ {d.monto:.2f}"))
     lineas.append(("total", f"Pagó ({pago.get_metodo_display()})", f"S/ {pago.monto:.2f}"))
+    if url:  # el enlace público al recibo va primero: WhatsApp hace la vista previa del primer enlace
+        lineas += [("",), ("enlace", "Ver tu recibo", url)]
     cp = next((c for c in pago.comprobantes.all() if not c.es_nota and c.enlace_pdf), None)
     if cp:
         lineas += [("",), ("enlace", f"Tu {cp.get_tipo_display().lower()} {cp.numero_str}", cp.enlace_pdf)]
@@ -758,11 +760,11 @@ def lineas_recibo(pago, nombre_negocio):
     return lineas
 
 
-def texto_recibo(pago, nombre_negocio):
-    """El recibo como mensaje de WhatsApp."""
+def texto_recibo(pago, nombre_negocio, url=""):
+    """El recibo como mensaje de WhatsApp (con `url`, el enlace al recibo con su vista previa)."""
     from core.recibo import a_texto
 
-    return a_texto(lineas_recibo(pago, nombre_negocio))
+    return a_texto(lineas_recibo(pago, nombre_negocio, url))
 
 
 def token_mi_carne(insc):

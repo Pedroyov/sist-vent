@@ -270,9 +270,9 @@ def ticket(request, pk):
         raise PermissionDenied
     from core.models import Ajustes
 
-    from core.recibo import a_texto
+    from core.recibo import a_texto, enlace
 
-    texto = a_texto(lineas_ticket(venta, Ajustes.cargar()))
+    texto = a_texto(lineas_ticket(venta, Ajustes.cargar(), enlace(request, "v", venta.pk)))
     volver = request.GET.get("volver", "")
     from .devoluciones import por_que_no
 
@@ -472,8 +472,9 @@ def devolver(request, pk):
 
 # --- Boletas y facturas hechas aparte (sin el módulo de facturación) ----------------
 
-def lineas_ticket(venta, negocio):
-    """El ticket una sola vez: de aquí salen el mensaje de WhatsApp y la imagen para compartir (core.recibo)."""
+def lineas_ticket(venta, negocio, url=""):
+    """El ticket una sola vez: de aquí salen el mensaje de WhatsApp y la imagen para compartir (core.recibo).
+    `url`: el enlace público al ticket (va primero entre los enlaces: WhatsApp hace la vista previa del primero)."""
     lineas = [("titulo", negocio.nombre_mostrar), ("sub", f"Venta N° {venta.numero_str} · {timezone.localtime(venta.fecha):%d/%m/%Y %H:%M}")]
     if venta.anulada:
         lineas.append(("aviso", "ANULADA"))
@@ -485,6 +486,8 @@ def lineas_ticket(venta, negocio):
     lineas.append(("total", "Total", f"S/ {venta.total}"))
     if venta.propina:
         lineas.append(("item", "Propina", f"S/ {venta.propina}"))
+    if url:
+        lineas += [("",), ("enlace", "Ver tu ticket", url)]
     if negocio.nota_ticket:
         lineas += [("",), ("nota", negocio.nota_ticket)]
     comp = next((c for c in venta.comprobantes.all() if c.enlace_pdf and c.tipo != "07"), None)  # boleta/factura electrónica
