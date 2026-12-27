@@ -35,3 +35,21 @@ class AjustesPorPedido:
             return self.get_response(request)
         finally:
             _AJUSTES.reset(token)
+
+
+class PaginasFrescas:
+    """Las pantallas con usuario no se guardan en el navegador: al volver «atrás» (deslizar en el celular) se vuelven a pedir
+    y muestran lo actual, no la copia de antes de conciliar o cobrar. Lo que ya fija su caché (íconos, manifest) no se toca."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.utils.cache import add_never_cache_headers
+
+        response = self.get_response(request)
+        user = getattr(request, "user", None)
+        if (user is not None and user.is_authenticated and "Cache-Control" not in response
+                and response.get("Content-Type", "").startswith("text/html")):
+            add_never_cache_headers(response)
+        return response

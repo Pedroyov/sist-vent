@@ -214,8 +214,15 @@ def _cobranzas(user, c):
     from core.models import Ajustes
 
     activas = list(c.inscripciones.filter(estado=Inscripcion.Estado.ACTIVA).select_related("plan", "cliente"))
-    return {"inscripciones": [str(i) for i in activas],
-            "carnes": activas if Ajustes.cargar().usa_ingreso else []}  # con Control de ingreso: el carné a un toque
+    usa_ingreso = Ajustes.cargar().usa_ingreso
+    if usa_ingreso and activas:  # gimnasio: hasta cuándo está al día, como en la puerta
+        from cobranzas.servicios import estado_ingreso, para_ingreso
+
+        extra = {x.pk: x for x in para_ingreso(c.inscripciones.filter(pk__in=[i.pk for i in activas]))}
+        for i in activas:
+            i.e = estado_ingreso(extra[i.pk])
+    return {"inscripciones": activas,
+            "carnes": activas if usa_ingreso else []}  # con Control de ingreso: el carné a un toque
 
 
 @permiso_requerido("clientes.limite")

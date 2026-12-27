@@ -106,6 +106,7 @@ MIDDLEWARE = [
     "core.middleware.ModoDemoMiddleware",
     "core.bitacora.BitacoraMiddleware",
     "core.dos_factor.SegundoFactorMiddleware",
+    "core.middleware.PaginasFrescas",  # al volver atrás, la pantalla se pide de nuevo (no la copia vieja)
 ]
 
 ROOT_URLCONF = "config.urls"

@@ -82,8 +82,16 @@ class ProduccionTests(TestCase):
         self.assertTrue(u.is_superuser)
         clave = salida.getvalue().split("clave temporal: ")[1].split()[0]
         self.assertTrue(u.check_password(clave))
+        self.assertIn("CRE", a.metodos_aceptados)  # un restaurante viene con Fiado
         with self.assertRaisesMessage(CommandError, "ya tiene usuarios"):
             call_command("crear_empresa", nombre="Otra", rubro="TIE", usuario="otro", segundo_paso="no", stdout=StringIO())
+
+    def test_gimnasio_nuevo_viene_sin_fiado(self):
+        """Cobra cuotas, no fía: «Fiado» viene desmarcado (solo cómo viene; se marca en Datos del negocio)."""
+        call_command("crear_empresa", nombre="Vida Activa", rubro="ACA", usuario="ana", segundo_paso="no", stdout=StringIO())
+        a = Ajustes.cargar()
+        self.assertNotIn("CRE", a.metodos_aceptados)
+        self.assertIn("EFE", a.metodos_aceptados)
 
     @override_settings(STORAGES=MEMORIA)
     def test_fotos_en_cualquier_almacen(self):

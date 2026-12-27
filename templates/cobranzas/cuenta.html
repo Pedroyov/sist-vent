@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load sis %}
 {% block title %}{{ c.nombre }} · Cobranzas{% endblock %}
+{% block pretitulo %}<div class="pretitulo">Cuenta de {{ T.cobranzas|lower }}</div>{% endblock %}
 {% block page_title %}{{ c.nombre }}{% endblock %}
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li><li class="breadcrumb-item active">{{ c.nombre|truncatechars:30 }}</li>{% endblock %}
 {% block extra_css %}{% include "cobranzas/partials/estilo_carne.html" %}{% endblock %}

@@ -532,3 +532,47 @@ class ReciboImagenTests(Base):
         self.assertContains(self.client.get(enlace), "og:image")  # sin usuario: lo abre el socio
         self.client.force_login(User.objects.create_user("nadie", password="x-clave-123"))  # sin permiso de cobranzas
         self.assertEqual(self.client.get(reverse("cobranzas:recibo_imagen", args=[pago.pk])).status_code, 403)
+
+
+class FichaPrincipalTests(Base):
+    """La ficha del cliente es la principal; la cuenta de Mensualidades es para cobrar. Cada una dice cuál es."""
+
+    def setUp(self):
+        super().setUp()
+        a = Ajustes.cargar()
+        a.funciones_inactivas = []  # con Control de ingreso
+        a.save()
+
+    def _insc(self, insc):
+        from .servicios import para_ingreso
+
+        return para_ingreso(Inscripcion.objects.filter(pk=insc.pk)).get()
+
+    def test_ficha_y_cuenta_dicen_que_pantalla_son_y_la_fecha_lejana_lleva_anio(self):
+        from .servicios import dia_mes, estado_ingreso
+
+        self.assertEqual(dia_mes(date(2026, 11, 15), date(2026, 12, 27)), "15/11")
+        self.assertEqual(dia_mes(date(2027, 11, 15), date(2026, 12, 27)), "15/11/2027")
+        anual = Plan.objects.create(nombre="Anual", precio=D("900"), frecuencia=Plan.Frecuencia.ANUAL)
+        insc = inscribir(self.ana, anual, self.cajero, inicio=self.hoy)
+        cobrar(self.ana, list(insc.cuotas.values_list("pk", flat=True)), D("900"), "EFE", self.cajero)
+        self.client.force_login(self.jefe)
+        r = self.client.get(reverse("clientes:detalle", args=[self.ana.pk]))
+        self.assertContains(r, "Ficha del cliente")
+        hasta = estado_ingreso(self._insc(insc))["hasta"]
+        self.assertNotEqual(hasta.year, self.hoy.year)
+        self.assertContains(r, f"Al día hasta el {hasta:%d/%m/%Y}")  # en la tarjeta de la ficha, con el año
+        self.assertContains(self.client.get(reverse("cobranzas:cuenta", args=[self.ana.pk])), "Cuenta de ")
+
+
+class ReporteColorTests(Base):
+    def test_el_porcentaje_cobrado_tiene_color_segun_lo_ya_vencido(self):
+        """Verde desde 90 %, amarillo desde 70 %, rojo debajo; lo que aún no vence no cuenta para el color."""
+        insc = inscribir(self.ana, self.gym, self.cajero, inicio=self.hoy.replace(day=1))
+        q = insc.cuotas.get(vence__month=self.hoy.month, vence__year=self.hoy.year)
+        self.client.force_login(self.jefe)
+        url = reverse("cobranzas:reporte") + f"?mes={self.hoy:%Y-%m}"
+        r = self.client.get(url)
+        self.assertEqual(r.context["color_pct"], "danger" if q.vence <= self.hoy else "light border")
+        cobrar(self.ana, [q.pk], D("90"), "EFE", self.cajero)
+        self.assertEqual(self.client.get(url).context["color_pct"], "success" if q.vence <= self.hoy else "light border")

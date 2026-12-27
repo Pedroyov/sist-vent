@@ -45,7 +45,10 @@
       <div class="container-fluid">
         <div class="row align-items-center">
           <div class="col-sm-6">
+            {% block pretitulo %}{% endblock %}
             <div class="d-flex align-items-center gap-2">
+              {# celular: la ruta de la derecha no se ve; la flecha lleva a la pantalla de arriba (app.js la arma con la ruta) #}
+              <a href="#" class="btn btn-link p-0 text-body d-sm-none" data-atras hidden title="Volver" aria-label="Volver"><i class="bi bi-arrow-left fs-4"></i></a>
               <h3 class="mb-0">{% block page_title %}{% endblock %}</h3>
               {% if AYUDA %}<button type="button" class="btn btn-link p-0 text-body-secondary ayuda-pantalla" data-bs-toggle="offcanvas" data-bs-target="#ayuda-pantalla"
                       title="¿Para qué sirve esta pantalla?" aria-label="Ayuda de esta pantalla"><i class="bi bi-question-circle fs-5"></i></button>{% endif %}

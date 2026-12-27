@@ -79,7 +79,7 @@ PERFILES = {
     Rubro.PELUQUERIA: {"encendido": {"mostrador", "caja", "clientes", "reportes"}, "opcional": {"facturacion", "cobranzas", "citas", "compras"},
                        "funciones": {"servicios", "variantes"}, "nivel_pedido": 1},
     Rubro.ACADEMIA: {"encendido": {"cobranzas", "clientes", "caja", "reportes"}, "opcional": {"mostrador", "facturacion", "compras"},
-                     "funciones": {"servicios"}, "nivel_pedido": 1},
+                     "funciones": {"servicios"}, "nivel_pedido": 1, "sin_fiado": True},  # cobra cuotas, no fía
     Rubro.PANADERIA: {"encendido": {"mostrador", "caja", "reportes", "pedidos"}, "opcional": {"clientes", "facturacion", "compras", "delivery"},
                       "funciones": {"variantes", "agotados"}, "nivel_pedido": 1},
     Rubro.TALLER: {"encendido": {"ordenes", "clientes", "caja", "reportes"}, "opcional": {"mostrador", "facturacion", "compras", "delivery", "pedidos", "cotizaciones"},
@@ -272,5 +272,18 @@ def aplicar(ajustes, rubro=None, modulos=False, forzar=False):
                 inactivos.add(codigo)
         ajustes.modulos_inactivos = [m[0] for m in MODULOS if m[0] in inactivos]
         campos.append("modulos_inactivos")
+    if p.get("sin_fiado") and not ajustes.metodos_pago and (forzar or not _hay_fiado()):
+        # solo cómo viene: si nunca eligió sus métodos de pago, «Fiado» queda desmarcado (se marca en Datos del negocio)
+        from ventas.models import MetodoPago
+
+        ajustes.metodos_pago = [m for m in MetodoPago.values if m != MetodoPago.CREDITO]
+        campos.append("metodos_pago")
     ajustes.save(update_fields=campos)
     return encendidos, apagados
+
+
+def _hay_fiado():
+    """¿Ya se vendió al fiado alguna vez? Entonces «Fiado» no se desmarca solo."""
+    from ventas.models import MetodoPago, Pago
+
+    return Pago.objects.filter(metodo=MetodoPago.CREDITO).exists()

@@ -632,6 +632,11 @@ def congelado_hoy(insc, hoy=None):
     return next((c for c in _congelados(insc) if c.desde <= hoy <= c.hasta), None)
 
 
+def dia_mes(fecha, hoy):
+    """«15/11» si es de este año; «15/11/2027» si no (un anual al día no debe parecer vencido)."""
+    return f"{fecha:%d/%m}" if fecha.year == hoy.year else f"{fecha:%d/%m/%Y}"
+
+
 def estado_ingreso(insc, hoy=None, cfg=None):
     """¿Puede entrar hoy? Lo que se muestra en la puerta:
     {"puede", "color" (success/warning/danger/secondary), "titulo", "detalle", "hasta", "clases", "quedan", "hoy_entro"}."""
@@ -652,13 +657,13 @@ def estado_ingreso(insc, hoy=None, cfg=None):
         return e
     cong = congelado_hoy(insc, hoy)
     if cong:
-        e.update(color="info", titulo=f"Congelado hasta el {cong.hasta:%d/%m}", detalle=cong.motivo)
+        e.update(color="info", titulo=f"Congelado hasta el {dia_mes(cong.hasta, hoy)}", detalle=cong.motivo)
         return e
     hasta = v["hasta"]
     if hasta is not None and hasta < hoy:
         vencio = hasta + timedelta(days=1)
         if hasta >= insc.inicio or v["debe_desde"] is None:
-            texto = f"Pagado hasta el {hasta:%d/%m}"  # no «Venció el 23/12»: chocaba con «vence 24/12» de la cuota nueva
+            texto = f"Pagado hasta el {dia_mes(hasta, hoy)}"  # no «Venció el 23/12»: chocaba con «vence 24/12» de la cuota nueva
         else:
             texto = "Aún no paga"
         recurrente = insc.plan.frecuencia != Plan.Frecuencia.UNICO  # un pase o paquete vencido no tiene tolerancia
@@ -682,9 +687,9 @@ def estado_ingreso(insc, hoy=None, cfg=None):
     elif hasta is None:
         e.update(color="success", titulo="Al día")
     elif (hasta - hoy).days < 3:
-        e.update(color="warning", titulo=f"Al día hasta el {hasta:%d/%m}", detalle="Vence pronto: recuérdale renovar.")
+        e.update(color="warning", titulo=f"Al día hasta el {dia_mes(hasta, hoy)}", detalle="Vence pronto: recuérdale renovar.")
     else:
-        e.update(color="success", titulo=f"Al día hasta el {hasta:%d/%m}")
+        e.update(color="success", titulo=f"Al día hasta el {dia_mes(hasta, hoy)}")
     if e["quedan"] is not None:
         e["detalle"] = (e["detalle"] + " " if e["detalle"] else "") + (f"Le queda 1 clase." if e["quedan"] == 1 else f"Le quedan {e['quedan']} clases.")
     return e

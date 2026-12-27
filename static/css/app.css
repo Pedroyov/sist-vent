@@ -9,12 +9,16 @@ body {
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
 }
 
+/* Tarjetas de números: lo que se lee es el número; el texto de abajo va chico y sin quitarle espacio */
+.small-box .inner p { font-size: .9rem; line-height: 1.3; }
+.small-box .inner p.small { font-size: .78rem; }
+
 /* Botones y campos un poco más grandes en pantallas táctiles */
 @media (max-width: 575.98px) {
   .btn { padding: .5rem .9rem; }
   .form-control, .form-select { min-height: 44px; }
   .small-box .inner h3 { font-size: 1.6rem; }
-  .small-box .inner p { font-size: .85rem; }
+  .small-box .inner p { font-size: .8rem; }
   .app-content-header h3 { font-size: 1.35rem; }
 }
 
@@ -182,3 +186,6 @@ textarea::placeholder {
 /* flecha de una tarjeta plegable (carné en la cuenta de cobranzas): gira al abrir */
 .plegable-flecha { transition: transform .2s; }
 [aria-expanded="true"] > .plegable-flecha { transform: rotate(180deg); }
+
+/* línea chica sobre el nombre: en qué pantalla estás (Ficha del cliente / Cuenta de mensualidades) */
+.pretitulo { font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--bs-secondary-color); }

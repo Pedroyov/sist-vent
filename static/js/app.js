@@ -278,3 +278,19 @@ document.addEventListener("htmx:beforeSwap", function (e) {
     });
   });
 })();
+
+// Volver atrás. 1) Si el navegador muestra su copia guardada de la página (deslizar atrás en el celular), se recarga para
+// ver lo actual: lo ya conciliado o cobrado no debe seguir apareciendo pendiente. 2) En el celular la ruta de arriba no
+// se ve: la flecha ← junto al título lleva a la pantalla de arriba (el último enlace de la ruta), siempre la misma.
+window.addEventListener("pageshow", function (e) {
+  if (e.persisted) location.reload();
+});
+(function () {
+  var flecha = document.querySelector("[data-atras]");
+  if (!flecha) return;
+  var enlaces = document.querySelectorAll(".breadcrumb a[href]");
+  var arriba = enlaces.length ? enlaces[enlaces.length - 1] : null;
+  if (!arriba || arriba.pathname === location.pathname) return;
+  flecha.href = arriba.getAttribute("href");
+  flecha.hidden = false;
+})();

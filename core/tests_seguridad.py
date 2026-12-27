@@ -297,3 +297,13 @@ class BloqueoYSoporteTests(TestCase):
         self.client.post(reverse("login"), {"username": "caja", "password": "x-clave-123"})
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.cajero.pk)
         call_command("desbloquear", "--todos", stdout=StringIO())
+
+
+class VolverAtrasTests(TestCase):
+    def test_las_pantallas_con_usuario_no_se_guardan_y_traen_la_flecha(self):
+        """Al deslizar atrás en el celular la pantalla se pide de nuevo (no la copia de antes de conciliar o cobrar)."""
+        u = User.objects.create_superuser("jefa", password="x-clave-123")
+        self.client.force_login(u)
+        r = self.client.get(reverse("clientes:lista"))
+        self.assertIn("no-store", r["Cache-Control"])
+        self.assertContains(r, "data-atras")  # la flecha ← del celular (la arma app.js con la ruta)

@@ -517,6 +517,13 @@ def reporte(request):
     cuotas_mes = Cuota.objects.filter(vence__gte=desde, vence__lt=hasta, anulada=False)
     emitido = cuotas_mes.aggregate(m=Sum("monto"), mo=Sum("mora"), p=Sum("pagado"))
     total_mes = (emitido["m"] or CERO) + (emitido["mo"] or CERO)
+    # el color sale de lo que ya venció hasta hoy: el día 1 el mes en curso no debe salir en rojo por cuotas que aún no vencen
+    ya = cuotas_mes.filter(vence__lte=hoy).aggregate(m=Sum("monto"), mo=Sum("mora"), p=Sum("pagado"))
+    total_ya = (ya["m"] or CERO) + (ya["mo"] or CERO)
+    pct_ya = round((ya["p"] or 0) * 100 / total_ya) if total_ya else None
+    color_pct = "light border" if pct_ya is None else "success" if pct_ya >= 90 else "warning" if pct_ya >= 70 else "danger"
+    nuevos = Inscripcion.objects.filter(inicio__gte=desde, inicio__lt=hasta).count()
+    bajas = Inscripcion.objects.filter(estado=Inscripcion.Estado.BAJA, fin__gte=desde, fin__lt=hasta).count()
     if request.GET.get("excel"):
         return _excel(f"Cobros {desde:%Y-%m}", ["Recibo", "Fecha", "Cliente", "Documento", "Cuotas", "Método", "Monto", "Cobró"],
                       [[p.numero, timezone.localtime(p.fecha).replace(tzinfo=None), p.cliente.nombre, p.cliente.numero_documento,
@@ -530,8 +537,9 @@ def reporte(request):
         "total": pagos.aggregate(t=Sum("monto"))["t"] or CERO, "por_metodo": por_metodo, "por_plan": por_plan, "por_usuario": por_usuario,
         "emitido": total_mes, "cobrado_emitido": emitido["p"] or CERO,
         "porcentaje": round((emitido["p"] or 0) * 100 / total_mes) if total_mes else None,
-        "nuevos": Inscripcion.objects.filter(inicio__gte=desde, inicio__lt=hasta).count(),
-        "bajas": Inscripcion.objects.filter(estado=Inscripcion.Estado.BAJA, fin__gte=desde, fin__lt=hasta).count(),
+        "color_pct": color_pct, "pct_ya": pct_ya if total_ya != total_mes else None,  # solo si el mes aún tiene cuotas por vencer
+        "nuevos": nuevos, "bajas": bajas,
+        "se_achica": bajas > nuevos,  # más bajas que inscripciones: la tarjeta de bajas en amarillo
         "anulados": Pago.objects.filter(anulado=True, **dias("fecha", desde, antes_de=hasta)).select_related("cliente", "anulado_por"),
     })
 

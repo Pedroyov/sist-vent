@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load sis crispy_forms_tags %}
 {% block title %}{{ c.nombre }}{% endblock %}
+{% block pretitulo %}<div class="pretitulo">Ficha del cliente</div>{% endblock %}
 {% block page_title %}{{ c.nombre }}{% if not c.activo %} <span class="badge text-bg-secondary fs-6 align-middle">Inactivo</span>{% endif %}{% endblock %}
 {% block breadcrumb %}<li class="breadcrumb-item"><a href="{% url 'clientes:lista' %}">Clientes</a></li><li class="breadcrumb-item active">{{ c.nombre|truncatechars:30 }}</li>{% endblock %}
 {% block content %}
@@ -71,12 +72,17 @@
     </div>
     {% endif %}
     {% if P.cobranzas_ver %}
-    <a href="{% url 'cobranzas:cuenta' c.pk %}" class="card mb-3 text-decoration-none text-body">
-      <div class="card-body py-2 d-flex align-items-center gap-2"><i class="bi bi-calendar-check fs-4 text-primary"></i>
-        <div><div class="fw-semibold">Cobranzas</div><div class="small text-body-secondary">{% if inscripciones %}{{ inscripciones|join:", " }}{% else %}No está inscrito en ningún plan{% endif %}</div></div>
-        {% if deuda_cuotas %}<strong class="ms-auto text-danger text-nowrap">Debe {{ deuda_cuotas|soles }}</strong>{% else %}<i class="bi bi-chevron-right ms-auto"></i>{% endif %}</div>
-    </a>
-    {% for i in carnes %}<a href="{% url 'cobranzas:carne' i.pk %}" class="btn btn-outline-primary w-100 mb-3"><i class="bi bi-person-vcard me-1"></i>Carné{% if carnes|length > 1 %} · {{ i.plan.nombre }}{% endif %}</a>{% endfor %}
+    {# sus planes con su estado (al día / debe); toda la cuenta y el cobro, en Mensualidades #}
+    <div class="card mb-3" id="tarjeta-cobranzas">
+      <a href="{% url 'cobranzas:cuenta' c.pk %}" class="card-body py-2 d-flex align-items-center gap-2 text-decoration-none text-body">
+        <i class="bi bi-calendar-check fs-4 text-primary"></i>
+        <div class="flex-grow-1"><div class="fw-semibold">{{ T.cobranzas }}</div>
+          {% for i in inscripciones %}<div class="small text-body-secondary">{{ i.plan.nombre }}{% if i.alumno %} · {{ i.alumno }}{% endif %}{% if i.e %} <span class="badge text-bg-{{ i.e.color }}">{{ i.e.titulo }}</span>{% endif %}</div>
+          {% empty %}<div class="small text-body-secondary">No está inscrito en ningún plan</div>{% endfor %}</div>
+        {% if deuda_cuotas %}<strong class="text-danger text-nowrap">Debe {{ deuda_cuotas|soles }}</strong>{% endif %}<i class="bi bi-chevron-right"></i>
+      </a>
+      {% if carnes %}<div class="card-footer py-2 d-flex flex-wrap gap-2">{% for i in carnes %}<a href="{% url 'cobranzas:carne' i.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-person-vcard me-1"></i>Carné{% if carnes|length > 1 %} · {{ i.plan.nombre }}{% endif %}</a>{% endfor %}</div>{% endif %}
+    </div>
     {% endif %}
     {% if pendientes and con_plazo %}
     <div class="card mb-3 {% if vencido %}border-danger{% endif %}">
