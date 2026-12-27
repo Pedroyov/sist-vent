@@ -286,7 +286,7 @@ class DatosNegocioForm(forms.ModelForm):
 
         model = Ajustes
         fields = ["rubro", "nombre", "nombre_corto", "lema", "logo", "razon_social", "ruc",
-                  "direccion", "distrito", "telefono", "whatsapp", "email", "web", "nota_ticket", "color",
+                  "direccion", "distrito", "telefono", "whatsapp", "email", "web", "nota_ticket", "color", "icono",
                   "vender_sin_caja", "cierre_ciego", "codigo_ingreso", "propina_activa", "exigir_operacion", "dias_devolucion", "dias_fiado", "limite_fiado", "monedero_porcentaje", "monedero_dias", "balanza_prefijo", "balanza_digitos", "balanza_trae", "descuentos_activos", "cortesias_activas",
                   "ticket_ancho", "imprimir_auto", "nivel_pedido", "delivery_costo", "carta", "carta_archivo", "carta_estilo", "carta_portada"]
         widgets = {
@@ -307,13 +307,20 @@ class DatosNegocioForm(forms.ModelForm):
         self.fields["carta_estilo"].required = False  # vacío = se queda como estaba
         from ventas.models import MetodoPago
 
+        from .iconos import ICONOS, POR_RUBRO, color_de
         from .rubros import CODIGOS_FUNCIONES, FUNCIONES
 
-        if not es_superusuario:  # las funciones las maneja solo el proveedor del sistema (el superusuario)
+        if not es_superusuario:  # las funciones y el ícono los maneja solo el proveedor del sistema (el superusuario)
             del self.fields["funciones"]
+            del self.fields["icono"]
         else:
             self.fields["funciones"].choices = [(c, n) for c, n, _ in FUNCIONES]
             self.fields["funciones"].initial = [c for c in CODIGOS_FUNCIONES if self.instance.usa(c)]
+            del_rubro = POR_RUBRO.get(self.instance.rubro, "bolsa")
+            self.fields["icono"].widget = forms.RadioSelect(choices=[("", "Según el tipo de negocio")] + ICONOS)
+            # cada opción se dibuja con el color del negocio: [(código, nombre, símbolo que se ve)]
+            self.opciones_icono = [("", "Según el tipo de negocio", del_rubro)] + [(c, n, c) for c, n in ICONOS]
+            self.color_icono = color_de(self.instance)[1:].lower()
         self.explicacion_funciones = {c: t for c, _, t in FUNCIONES}
         from .planes import bloqueadas
 

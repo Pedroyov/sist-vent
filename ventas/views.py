@@ -371,7 +371,7 @@ def lista(request):
     if request.GET.get("excel") and _ciego_en_ventas(request.user):
         raise PermissionDenied
     if request.GET.get("excel"):
-        return _excel(ventas.prefetch_related("pagos"))
+        return _excel(ventas)
     r = resumen(ventas)
     pagina = Paginator(ventas.prefetch_related("pagos").annotate(n_dev=Count("devoluciones")).order_by("-fecha", "-numero"), 40).get_page(request.GET.get("page"))
     query = request.GET.copy()
@@ -400,26 +400,22 @@ def _ciego_en_ventas(user):
 
 
 def _excel(ventas):
-    from openpyxl import Workbook
-    from openpyxl.styles import Font
+    """Excel de ventas, por partes: las ventas se leen de a 2 000 (con sus pagos) y se escriben sin juntarlas en memoria."""
+    from core.excel import descargar
 
-    from core.excel import a_bytes
-
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Ventas"
-    ws.append(["N°", "Fecha", "Hora", "Estado", "Cliente", "DNI/RUC", "Subtotal", "Descuento", "Total", "Pagos", "Vendedor", "Motivo anulación"])
-    for c in ws[1]:
-        c.font = Font(bold=True)
-    for v in ventas[:50000]:
-        f = timezone.localtime(v.fecha)
-        ws.append([v.numero_str, f.strftime("%d/%m/%Y"), f.strftime("%H:%M"), v.get_estado_display(), v.cliente_nombre,
-                   v.cliente_documento, float(v.subtotal), float(v.descuento), float(v.total),
+    def filas():
+        qs = ventas.select_related("usuario").prefetch_related("pagos").order_by("-fecha", "-numero")
+        for k, v in enumerate(qs.iterator(chunk_size=2000)):
+            if k >= 50000:
+                break
+            f = timezone.localtime(v.fecha)
+            yield [v.numero_str, f.strftime("%d/%m/%Y"), f.strftime("%H:%M"), v.get_estado_display(), v.cliente_nombre,
+                   v.cliente_documento, v.subtotal, v.descuento, v.total,
                    ", ".join(f"{p.get_metodo_display()} {p.monto}" for p in v.pagos.all()),
-                   v.usuario.get_full_name() or v.usuario.username, v.motivo_anulacion])
-    resp = HttpResponse(a_bytes(wb), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    resp["Content-Disposition"] = content_disposition_header(True, f"ventas_{timezone.localdate():%Y%m%d}.xlsx")
-    return resp
+                   v.usuario.get_full_name() or v.usuario.username, v.motivo_anulacion]
+
+    return descargar("ventas", [("Ventas", ["N°", "Fecha", "Hora", "Estado", "Cliente", "DNI/RUC", "Subtotal", "Descuento", "Total", "Pagos",
+                                            "Vendedor", "Motivo anulación"], filas())])
 
 
 @permiso_requerido("ventas.anular")

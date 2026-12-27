@@ -61,11 +61,11 @@ def manifest(request):
             {"src": c.icono_url(512), "sizes": "512x512", "type": "image/png"},
             {"src": c.icono_url(512), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ]
-    else:
+    else:  # el símbolo elegido (o el de su tipo de negocio) sobre el color del negocio
         iconos = [
-            {"src": static("img/icons/icon-192.png"), "sizes": "192x192", "type": "image/png"},
-            {"src": static("img/icons/icon-512.png"), "sizes": "512x512", "type": "image/png"},
-            {"src": static("img/icons/icon-maskable-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            {"src": c.icono_url(192), "sizes": "192x192", "type": "image/png"},
+            {"src": c.icono_url(512), "sizes": "512x512", "type": "image/png"},
+            {"src": c.icono_url(512, completo=True), "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
         ]
     data = {
         "name": c.nombre_mostrar,
@@ -81,6 +81,22 @@ def manifest(request):
         "icons": iconos,
     }
     return JsonResponse(data, content_type="application/manifest+json")
+
+
+@cache_control(max_age=31536000, immutable=True)
+def icono(request, clave, tam, completo=False):
+    """PNG del ícono del sistema (sin logo). La `clave` = símbolo + color («pesa0d6efd»): la imagen depende solo de la
+    URL, así que el navegador la guarda para siempre y, si cambia el símbolo o el color, la URL es otra."""
+    import re
+
+    from django.http import Http404, HttpResponse
+
+    from .iconos import CODIGOS, png
+
+    m = re.fullmatch(r"([a-z]+)([0-9a-f]{6})", clave)
+    if not m or m.group(1) not in CODIGOS or tam not in (32, 180, 192, 512):
+        raise Http404
+    return HttpResponse(png(m.group(1), "#" + m.group(2), tam, completo=completo or tam == 180), content_type="image/png")
 
 
 @cache_control(no_cache=True)

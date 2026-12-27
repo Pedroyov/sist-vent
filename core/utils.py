@@ -5,6 +5,16 @@ from django.core.exceptions import ValidationError
 from django.utils.deconstruct import deconstructible
 
 
+def abrir_reducida(im, lado):
+    """Pide a Pillow que abra un JPG ya reducido (1/2, 1/4 u 1/8) sin bajar de `lado` en su lado más largo: una foto de
+    celular de 12 megapíxeles no se carga entera (≈ 100 MB menos al subirla). Otros formatos se abren igual que siempre."""
+    w, h = im.size
+    largo = max(w, h)
+    if largo > lado:
+        im.draft("RGB", (max(1, lado * w // largo), max(1, lado * h // largo)))  # Pillow exige que ambos lados alcancen
+    return im
+
+
 def leer_fecha(texto):
     """Fecha de un enlace o formulario (AAAA-MM-DD). None si no es una fecha real: «2026-02-31» o «hola» no rompen la pantalla."""
     from django.utils.dateparse import parse_date
@@ -31,12 +41,20 @@ def dias(campo, desde, hasta=None, *, antes_de=None):
 
 
 def ip_cliente(request):
-    """IP de quien hace la petición. Detrás de N proxies de confianza (settings.PROXIES_CONFIABLES), la N-ésima desde el
-    final de X-Forwarded-For (la que agregó nuestro proxy); sin proxies, la de la conexión."""
+    """IP de quien hace la petición (bitácora, bloqueo por claves equivocadas, freno de reservas por internet).
+    Con settings.CABECERA_IP (en DigitalOcean App Platform: «do-connecting-ip»), la de esa cabecera: allí X-Forwarded-For
+    trae la IP del servidor de entrada de DigitalOcean, no la del cliente. Solo se usa si se configura, porque fuera de
+    ese hosting cualquiera podría escribirla. Si no, detrás de N proxies de confianza (settings.PROXIES_CONFIABLES), la
+    N-ésima desde el final de X-Forwarded-For; sin proxies, la de la conexión."""
     from django.conf import settings
 
     if request is None:
         return ""
+    cabecera = getattr(settings, "CABECERA_IP", "")
+    if cabecera:
+        valor = request.META.get("HTTP_" + cabecera.upper().replace("-", "_"), "").split(",")[0].strip()
+        if valor:
+            return valor[:45]
     n = getattr(settings, "PROXIES_CONFIABLES", 0)
     if n > 0:
         cadena = [x.strip() for x in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",") if x.strip()]

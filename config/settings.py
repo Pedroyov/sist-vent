@@ -39,6 +39,8 @@ ADMIN_ACTIVO = env.bool("ADMIN_ACTIVO", default=DEBUG)
 # la que deja el proxy en X-Forwarded-For (para el bloqueo de ingresos y la bitácora). Nunca más de los que hay de verdad:
 # si no, un atacante podría inventarse la IP.
 PROXIES_CONFIABLES = env.int("PROXIES_CONFIABLES", default=0)
+# Cabecera con la IP real del cliente que pone el hosting (DigitalOcean App Platform: do-connecting-ip). Vacía = no se usa.
+CABECERA_IP = env.str("CABECERA_IP", default="")
 
 # Modo demostración: muestra un aviso y los usuarios de prueba, y no deja cambiar contraseñas
 DEMO = env.bool("DEMO", default=False)

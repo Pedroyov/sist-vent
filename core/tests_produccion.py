@@ -115,3 +115,114 @@ class ProduccionTests(TestCase):
         self.assertEqual((r.status_code, r.content), (200, b"ok"))
         with self.assertRaisesMessage(CommandError, "SPACES_BUCKET"):
             call_command("respaldo", carpeta=tempfile.gettempdir(), nube=True, stdout=StringIO())
+
+
+class FotoReducidaTests(TestCase):
+    """Lote 26/12: una foto JPG de celular se abre ya reducida (menos memoria en la app de 512 MB) sin quedar chica."""
+
+    def test_abre_reducida_sin_bajar_del_lado_pedido(self):
+        import io
+
+        from PIL import Image
+
+        from core.utils import abrir_reducida
+
+        b = io.BytesIO()
+        Image.new("RGB", (4000, 3000), (200, 120, 40)).save(b, "JPEG")
+        for lado, esperado in ((800, (1000, 750)), (1200, (2000, 1500)), (5000, (4000, 3000))):
+            b.seek(0)
+            with Image.open(b) as im:
+                abrir_reducida(im, lado)
+                im.load()
+                self.assertEqual(im.size, esperado, lado)
+        b2 = io.BytesIO()
+        Image.new("RGB", (900, 600)).save(b2, "PNG")  # otros formatos: igual que siempre
+        with Image.open(b2) as im:
+            self.assertEqual(abrir_reducida(im, 800).size, (900, 600))
+
+
+class RespaldosMensualesTests(TestCase):
+    """Lote 26/12: además de los últimos 30 diarios, se conserva el primero de cada mes de los últimos 12 meses."""
+
+    def test_que_se_borra(self):
+        from datetime import date, timedelta
+
+        from core.management.commands.respaldo import a_borrar
+
+        dias = [date(2025, 1, 1) + timedelta(days=k) for k in range(730)]  # dos años, uno por día
+        nombres = [f"respaldo_{d:%Y%m%d}_030000.zip" for d in dias] + ["otro.zip"]
+        borrar = set(a_borrar(nombres, 30, 12))
+        quedan = sorted(set(nombres) - borrar - {"otro.zip"})
+        self.assertNotIn("otro.zip", borrar)  # solo toca los respaldos
+        self.assertEqual(len(quedan), 30 + 12)  # 2–31 dic + el 1.º de cada mes de 2026 (el 1 de dic no está entre los 30)
+        self.assertIn("respaldo_20260101_030000.zip", quedan)
+        self.assertNotIn("respaldo_20251201_030000.zip", quedan)  # 13 meses atrás: se borra
+        self.assertEqual(quedan[-30:], sorted(nombres[:-1])[-30:])
+        self.assertEqual(a_borrar(nombres, 0, 12), [])  # guardar 0 = no borra nada
+        self.assertEqual(len(a_borrar(nombres, 30, 0)), 730 - 30)  # sin mensuales: como antes
+
+
+class IconoDelSistemaTests(TestCase):
+    """Lote 26/12: sin logo, el ícono es un símbolo sobre el color del negocio. Lo elige solo el superusuario; vacío =
+    el de su tipo de negocio; si sube logo, manda el logo."""
+
+    def test_icono_por_rubro_elegido_y_logo(self):
+        import io
+
+        from django.contrib.auth.models import User
+        from django.urls import reverse
+        from PIL import Image
+
+        from core.models import Ajustes
+
+        a = Ajustes.cargar()
+        a.rubro, a.color, a.icono = "ACA", "#198754", ""
+        a.save()
+        self.assertEqual(a.icono_url(192), "/icono/pesa198754/192.png")  # el de su tipo de negocio, con su color
+        r = self.client.get(a.icono_url(512))  # público (pestaña, pantalla de ingreso, app instalada)
+        self.assertEqual((r.status_code, r["Content-Type"]), (200, "image/png"))
+        self.assertIn("immutable", r["Cache-Control"])
+        with Image.open(io.BytesIO(r.content)) as im:
+            self.assertEqual(im.size, (512, 512))
+            self.assertEqual(im.getpixel((256, 40))[:3], (25, 135, 84))  # fondo con el color del negocio
+            self.assertEqual(im.getpixel((2, 2))[3], 0)  # esquinas redondeadas (transparentes)
+        with Image.open(io.BytesIO(self.client.get(a.icono_url(512, completo=True)).content)) as im:
+            self.assertEqual(im.getpixel((2, 2))[3], 255)  # «maskable»: cuadrado entero
+        for malo in ("/icono/pesa19875/192.png", "/icono/nada198754/192.png", "/icono/pesa198754/999.png"):
+            self.assertEqual(self.client.get(malo).status_code, 404, malo)
+        iconos = self.client.get(reverse("core:manifest")).json()["icons"]
+        self.assertEqual(iconos[0]["src"], "/icono/pesa198754/192.png")
+        self.assertEqual(iconos[2]["purpose"], "maskable")
+        # solo el superusuario lo elige
+        su = User.objects.create_superuser("prov", password="x-clave-123")
+        self.client.force_login(su)
+        self.assertContains(self.client.get(reverse("core:datos_negocio")), 'name="icono"')
+        from core.forms import DatosNegocioForm
+
+        self.assertNotIn("icono", DatosNegocioForm(instance=a, es_superusuario=False).fields)
+        a.icono = "cubiertos"
+        a.save()
+        self.assertEqual(a.icono_url(180), "/icono/cubiertos198754/180.png")
+        a.version_logo, a.logo = 1, "negocio/logo.png"  # con logo, manda el logo
+        self.assertIn("negocio/icono-192.png", a.icono_url(192))
+
+
+class IpDelClienteTests(TestCase):
+    """Lote 26/12: en DigitalOcean App Platform la IP real viene en do-connecting-ip (X-Forwarded-For trae la de su
+    servidor de entrada). Solo se lee si CABECERA_IP está configurada."""
+
+    def test_cabecera_del_hosting(self):
+        from django.test import RequestFactory
+
+        from core.utils import ip_cliente
+
+        r = RequestFactory().get("/", REMOTE_ADDR="10.0.0.5", HTTP_X_FORWARDED_FOR="203.0.113.9, 10.244.1.1",
+                                 HTTP_DO_CONNECTING_IP="190.234.10.20")
+        with self.settings(CABECERA_IP="", PROXIES_CONFIABLES=0):
+            self.assertEqual(ip_cliente(r), "10.0.0.5")  # sin configurar: la de la conexión (no se cree a la cabecera)
+        with self.settings(CABECERA_IP="", PROXIES_CONFIABLES=1):
+            self.assertEqual(ip_cliente(r), "10.244.1.1")  # lo de antes: en App Platform daba la IP de DigitalOcean
+        with self.settings(CABECERA_IP="do-connecting-ip", PROXIES_CONFIABLES=1):
+            self.assertEqual(ip_cliente(r), "190.234.10.20")
+            sin = RequestFactory().get("/", REMOTE_ADDR="10.0.0.5")
+            self.assertEqual(ip_cliente(sin), "10.0.0.5")  # sin la cabecera: lo de siempre

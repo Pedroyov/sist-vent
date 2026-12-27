@@ -56,7 +56,7 @@ Abre http://127.0.0.1:8000 e ingresa con el usuario que creaste.
 
 Toda la información del negocio está en `db.sqlite3` y las fotos en `media/`. Si la PC se malogra o la roban, se pierde todo. Por eso:
 
-- `respaldo.bat` (o `python manage.py respaldo`) crea un `.zip` con la base de datos y las fotos en la carpeta `respaldos/`, y deja los últimos 30.
+- `respaldo.bat` (o `python manage.py respaldo`) crea un `.zip` con la base de datos y las fotos en la carpeta `respaldos/`, y deja los últimos 30 y el primero de cada mes de los últimos 12.
 - Para que sea **automático todos los días**: Programador de tareas de Windows → *Crear tarea básica* → *Diariamente* (por ejemplo a las 11 p. m.) → *Iniciar un programa* → elige `respaldo.bat`.
 - **Facturación electrónica:** si la usas, programa también `reenviar.bat` cada hora (igual que el respaldo) para que lo que no se envió por falta de internet llegue a SUNAT dentro de los 3 días.
 - Guarda los respaldos **fuera de la PC**: `respaldo.bat "C:\Users\TU_USUARIO\Google Drive\Respaldos"` (o OneDrive, o una USB).
@@ -64,15 +64,15 @@ Toda la información del negocio está en `db.sqlite3` y las fotos en `media/`. 
 
 ## En la nube (DigitalOcean App Platform, una instancia por empresa)
 
-Todo se configura con variables de entorno (ver `.env.example`):
+Todo se configura con variables de entorno (ver `.env.example`). La versión de Python la fija `.python-version` (3.12, igual que las demos en Render; sin ese archivo, App Platform usaría la más nueva).
 
 - **Base de datos:** `DATABASE_URL` del clúster PostgreSQL (una base y un usuario por empresa). DigitalOcean hace respaldos diarios automáticos de la base.
 - **Secretos:** `SECRET_KEY` y `CLAVE_CIFRADO` (distintas, largas, guardadas aparte). El token de Nubefact y el código del celular se guardan cifrados con `CLAVE_CIFRADO`: si se pierde, hay que volver a escribirlos.
 - **Fotos:** `SPACES_BUCKET`, `SPACES_KEY`, `SPACES_SECRET`, `SPACES_ENDPOINT`, `SPACES_REGION` y `SPACES_CARPETA` (una carpeta por empresa). El espacio es privado: las fotos se ven solo dentro del sistema.
-- **Proxy:** `PROXIES_CONFIABLES=1`.
+- **IP del cliente:** `CABECERA_IP=do-connecting-ip` (en App Platform, `X-Forwarded-For` trae la IP de DigitalOcean, no la del cliente). Comprobar en el primer despliegue: en la bitácora debe salir la IP de quien entró, no una de DigitalOcean.
 - **Salud:** en la app, *Health check* HTTP en la ruta `/salud/` (responde «ok» si el sistema y la base funcionan). Con eso, DigitalOcean reinicia la app si se cae y puede mandar una alerta.
 - **Avisos de errores:** `ALERTAS_CORREO`, `EMAIL_URL` y `CORREO_REMITENTE`: cada error del sistema llega por correo.
-- **Trabajos programados:** `python manage.py reenviar_comprobantes` cada 15 minutos (si usa facturación) y `python manage.py respaldo --nube` una vez al día (copia extra de los datos en Spaces, fuera de la base).
+- **Trabajos programados:** `python manage.py reenviar_comprobantes` cada 15 minutos (si usa facturación) y `python manage.py respaldo --nube` una vez al día (copia extra de los datos en Spaces, fuera de la base: deja los últimos 30 y el primero de cada mes de los últimos 12, con `--guardar` y `--meses`). App Platform los corre como tareas programadas (cron) de la app.
 
 **Empresa nueva:** después del primer despliegue (que corre `migrate`), en la consola de la app:
 
@@ -168,9 +168,6 @@ Ver [ARQUITECTURA.md](ARQUITECTURA.md).
 - [x] **Ficha clínica, clases con cupo y garantías** – Funciones apagadas: alergias, antecedentes y notas por atención (con permiso propio); clases con días, hora, cupo y asistencia; días de garantía en las órdenes y orden de garantía sin cobro
 - [x] **Metas, clientes y antigüedad de deudas** – Meta de ventas del mes con lo que falta por día; ingresos que suman las cuotas cobradas; mejores clientes, nuevos y los que volvieron; deudas por antigüedad (0–30, 31–60, 61–90, +90 días) de clientes y proveedores; desde los reportes se abren las ventas de un día, una categoría, un cliente o una persona
 - [x] **Controles del dinero (revisión QA)** – Devolver o anular una venta al fiado respeta lo que se debe y lo pagado; límite general de fiado; un cajón, un turno; no sale de caja más efectivo del que hay; cierre ciego también en Ventas; sueldo hasta el último día de quien se va; precios especiales en cuotas y pedidos con permiso y bitácora; servicios «ya cobrados» con motivo y supervisor
-- [x] **Rastro y bloqueos (revisión QA, 2.ª parte)** – Bitácora de contraseñas, sueldos, moras, platos quitados y precios importados; anular una compra devuelve el costo; plato quitado ya preparado sale del stock; horario de reservas por internet; DNI incompleto no se emite; impresión solo de lo que uno puede ver
-- [x] **Boleta de las cuotas** – Al cobrar una mensualidad: recibo, boleta o factura; nota de crédito al anular; entra al reporte de IGV y al Excel del contador
-- [x] **IGV por producto y velocidad** – Productos exonerados o inafectos en la misma boleta; bolsas con ICBPER; tasa reducida de restaurantes y hoteles MYPE por año; comisión guardada en cada venta; reporte Personal y ajustes más rápidos
 - [ ] Despliegue con HTTPS
 
 ## Ver el sistema con datos de ejemplo

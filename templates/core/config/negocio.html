@@ -25,6 +25,21 @@
             <div class="col-md-8">{{ form.logo|as_crispy_field }}</div>
             <div class="col-md-4">{{ form.color|as_crispy_field }}</div>
           </div>
+          {% if form.icono %}
+          <div class="mb-1" id="elegir-icono">
+            <label class="form-label">{{ form.icono.label|capfirst }} <span class="small text-body-secondary">(solo lo ves tú)</span></label>
+            <div class="d-flex flex-wrap gap-2">
+              {% for cod, nombre, sim in form.opciones_icono %}
+              <input type="radio" class="btn-check" name="icono" id="ico-{{ cod|default:'rubro' }}" value="{{ cod }}" {% if form.icono.value|default:'' == cod %}checked{% endif %}>
+              <label class="btn btn-outline-secondary p-1 text-center" for="ico-{{ cod|default:'rubro' }}" style="width: 84px" title="{{ nombre }}">
+                <img src="{% url 'core:icono' sim|add:form.color_icono 192 %}" data-sim="{{ sim }}" alt="" width="40" height="40" class="d-block mx-auto mb-1">
+                <span class="small d-block text-truncate">{% if cod %}{{ nombre }}{% else %}Su tipo{% endif %}</span>
+              </label>
+              {% endfor %}
+            </div>
+            <div class="form-text">{{ form.icono.help_text }} Si sube su logo, manda el logo.</div>
+          </div>
+          {% endif %}
         </div>
       </div>
 
@@ -185,7 +200,20 @@
     enlazar("id_nombre_corto", "prev-corto", "{{ c.corto_mostrar|escapejs }}");
     enlazar("id_lema", "prev-lema", "Sistema de ventas");
     var color = document.getElementById("id_color");
-    if (color) color.addEventListener("input", function () { document.getElementById("prev-color").style.background = color.value; });
+    var conLogo = {{ c.tiene_logo|yesno:"true,false" }};
+    function pintarIconos() {  // las opciones de ícono (y la vista previa, si no hay logo) con el color elegido
+      var hex = (color ? color.value : "#0d6efd").replace("#", "").toLowerCase();
+      document.querySelectorAll("#elegir-icono img[data-sim]").forEach(function (img) {
+        img.src = img.src.replace(/\/icono\/[a-z]+[0-9a-f]{6}\//, "/icono/" + img.dataset.sim + hex + "/");
+      });
+      var marcado = document.querySelector("#elegir-icono input:checked + label img");
+      if (marcado && !conLogo) {
+        document.getElementById("prev-icono").src = marcado.src;
+        document.getElementById("prev-logo").src = marcado.src.replace("/192.png", "/512.png");
+      }
+    }
+    if (color) color.addEventListener("input", function () { document.getElementById("prev-color").style.background = color.value; pintarIconos(); });
+    document.querySelectorAll("#elegir-icono input").forEach(function (r) { r.addEventListener("change", pintarIconos); });
     var logo = document.getElementById("id_logo");
     if (logo) logo.addEventListener("change", function () {
       if (!logo.files.length) return;

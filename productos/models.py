@@ -311,9 +311,11 @@ class Producto(models.Model):
         """Reduce la imagen subida a 800 px como máximo (las fotos del celular pesan mucho)."""
         from PIL import Image, ImageOps
 
-        from core.utils import guardar_archivo, imagen_a_bytes
+        from core.utils import abrir_reducida, guardar_archivo, imagen_a_bytes
 
         with self.imagen.open("rb") as archivo, Image.open(archivo) as im:  # en disco o en Spaces
+            # una foto JPG del celular se abre ya reducida (no se cargan los 12 megapíxeles): mucha menos memoria al subirla
+            abrir_reducida(im, 800)
             im = ImageOps.exif_transpose(im)
             if im.mode not in ("RGB", "RGBA"):
                 im = im.convert("RGB")

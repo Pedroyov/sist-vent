@@ -3,7 +3,7 @@
 <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
   <div class="sidebar-brand">
     <a href="{% url 'core:inicio' %}" class="brand-link">
-      <img src="{{ NEGOCIO.icono_url_192 }}" alt="" class="brand-image {% if not NEGOCIO.tiene_logo %}opacity-75 {% endif %}shadow bg-white">
+      <img src="{{ NEGOCIO.icono_url_192 }}" alt="" class="brand-image shadow{% if NEGOCIO.tiene_logo %} bg-white{% endif %}">
       <span class="brand-text fw-light">{{ NEGOCIO_NOMBRE_CORTO }}</span>
     </a>
   </div>

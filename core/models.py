@@ -155,6 +155,8 @@ class Ajustes(models.Model):
         help_text="Lo que no uses no aparece ni se configura. Puedes cambiarlo cuando quieras.")
     color = models.CharField("color principal", max_length=7, default="#0d6efd",
                              help_text="Color de la barra del celular cuando el sistema está instalado como app.")
+    icono = models.CharField("ícono del sistema", max_length=20, blank=True,
+                             help_text="Sale en la pestaña, al instalar la app y en el menú si no hay logo. Vacío = el de su tipo de negocio.")
     version_logo = models.PositiveIntegerField(default=0, editable=False)
 
     class Meta:
@@ -334,14 +336,16 @@ class Ajustes(models.Model):
     def corto_mostrar(self):
         return self.nombre_corto or settings.NEGOCIO_NOMBRE_CORTO
 
-    def icono_url(self, tam=192):
-        """Ícono cuadrado generado del logo; si no hay logo, el ícono del sistema."""
-        from django.templatetags.static import static
+    def icono_url(self, tam=192, completo=False):
+        """Ícono cuadrado generado del logo; si no hay logo, el símbolo elegido (o el de su tipo de negocio) sobre el
+        color del negocio (`core.iconos`). `completo` = cuadrado entero (ícono «maskable»)."""
+        from django.urls import reverse
+
+        from .iconos import clave
 
         if self.logo and self.version_logo:
             return f"{settings.MEDIA_URL}negocio/icono-{tam}.png?v={self.version_logo}"
-        return static({192: "img/icons/icon-192.png", 512: "img/icons/icon-512.png",
-                       180: "img/icons/apple-touch-icon.png"}.get(tam, "img/icons/icon-192.png"))
+        return reverse("core:icono_completo" if completo else "core:icono", args=[clave(self), tam])
 
     @property
     def icono_url_192(self):
@@ -378,10 +382,13 @@ class Ajustes(models.Model):
         """Del logo subido saca: logo.png (máx. 600 px) e íconos cuadrados 180/192/512 para el celular."""
         from PIL import Image, ImageOps
 
-        from .utils import guardar_archivo, imagen_a_bytes
+        from .utils import abrir_reducida, guardar_archivo, imagen_a_bytes
 
         with self.logo.open("rb") as archivo, Image.open(archivo) as im:  # en disco o en Spaces
-            im = ImageOps.exif_transpose(im).convert("RGBA")
+            abrir_reducida(im, 1200)  # un JPG grande se abre ya reducido (menos memoria)
+            im = ImageOps.exif_transpose(im)
+            im.thumbnail((1200, 1200))  # basta para el logo (600) y el ícono más grande (512); los recortes pesan menos
+            im = im.convert("RGBA")
             # recorta bordes vacíos (transparentes o blancos)
             fondo = Image.new("RGBA", im.size, (255, 255, 255, 0))
             caja = Image.alpha_composite(fondo, im).getbbox()

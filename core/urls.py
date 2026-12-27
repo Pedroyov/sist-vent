@@ -24,6 +24,8 @@ urlpatterns = [
 
     # PWA: se sirven desde la raíz para que el service worker controle todo el sitio
     path("manifest.webmanifest", views.manifest, name="manifest"),
+    path("icono/<str:clave>/<int:tam>.png", views.icono, name="icono"),
+    path("icono/<str:clave>/<int:tam>-completo.png", views.icono, {"completo": True}, name="icono_completo"),
     path("sw.js", views.service_worker, name="service_worker"),
     path("offline/", views.offline, name="offline"),
     path("archivos/<path:ruta>", views.archivo, name="archivo"),
