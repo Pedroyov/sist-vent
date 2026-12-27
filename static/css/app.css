@@ -178,3 +178,7 @@ textarea::placeholder {
 .firma-pyrsoft img { height: 26px; width: auto; opacity: .7; }
 .firma-pyrsoft .firma-oscuro, [data-bs-theme=dark] .firma-pyrsoft .firma-claro { display: none; }
 [data-bs-theme=dark] .firma-pyrsoft .firma-oscuro { display: inline; opacity: .6; }
+
+/* flecha de una tarjeta plegable (carné en la cuenta de cobranzas): gira al abrir */
+.plegable-flecha { transition: transform .2s; }
+[aria-expanded="true"] > .plegable-flecha { transform: rotate(180deg); }

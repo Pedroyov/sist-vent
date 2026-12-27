@@ -222,3 +222,59 @@ document.addEventListener("htmx:beforeSwap", function (e) {
   function todos() { document.querySelectorAll("[data-mostrar-si]").forEach(iniciar); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", todos); else todos();
 })();
+
+// Mandar un ticket o recibo como imagen por WhatsApp (gratis): el menú Compartir del celular adjunta el archivo.
+// <button data-compartir="/ventas/12/imagen/" data-archivo="ticket-000012.png">. Donde no se puede compartir archivos
+// (algunas PC) se descarga, para adjuntarlo a mano en WhatsApp Web. La imagen se pide al empezar a tocar el botón, así
+// el menú abre al instante (iPhone no deja compartir si la espera es larga); si aun así lo rechaza, se toca otra vez.
+(function () {
+  var cache = {};
+  function pedir(b) {
+    var url = b.dataset.compartir;
+    if (!cache[url]) {
+      cache[url] = fetch(url, { credentials: "same-origin" }).then(function (r) {
+        if (!r.ok) throw new Error("http " + r.status);
+        return r.blob();
+      }).catch(function (e) { delete cache[url]; throw e; });
+    }
+    return cache[url];
+  }
+  function descargar(blob, nombre) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = nombre;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+  ["pointerdown", "focusin"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      var b = e.target.closest && e.target.closest("[data-compartir]");
+      if (b) pedir(b).catch(function () {});
+    });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-compartir]");
+    if (!b) return;
+    e.preventDefault();
+    var nombre = b.dataset.archivo || "recibo.png";
+    pedir(b).then(function (blob) {
+      var archivo = new File([blob], nombre, { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+        return navigator.share({ files: [archivo] }).catch(function (err) {
+          if (err && err.name === "NotAllowedError") {
+            b.dataset.titulo = b.dataset.titulo || b.title;
+            b.title = "Toca otra vez para compartir";
+            b.classList.add("btn-success");
+          } else if (!err || err.name !== "AbortError") {
+            descargar(blob, nombre);
+          }
+        });
+      }
+      descargar(blob, nombre);
+    }).catch(function () {
+      b.title = "No se pudo preparar la imagen. Prueba otra vez.";
+    });
+  });
+})();

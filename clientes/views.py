@@ -129,8 +129,10 @@ def detalle(request, pk):
             return f"{doc} S/ {d['pendiente']:.2f}{cuando}"
         texto += " Detalle: " + "; ".join(linea(d) for d in pendientes[:6]) + ("; …" if len(pendientes) > 6 else "") + "."
     texto += " ¡Gracias!"
+    movimientos = estado_de_cuenta(c, 100)
+    deuda = _deuda_total(c, saldo, movimientos)
     return render(request, "clientes/detalle.html", {
-        "c": c, "saldo": saldo, "movimientos": estado_de_cuenta(c, 100),
+        "c": c, "saldo": saldo, "movimientos": movimientos, **deuda,
         "compras": c.ventas.select_related("usuario").prefetch_related("pagos").order_by("-fecha")[:15],
         "form_abono": AbonoForm(initial={"monto": saldo if saldo > 0 else None, "metodo": "EFE"}),
         "wa": enlace_whatsapp(c.telefono, texto),
@@ -184,21 +186,36 @@ def _historial(c):
     return h if any(h.get(k) for k in ("pedidos", "reservas", "citas")) else {}
 
 
+def _deuda_total(c, saldo, movimientos):
+    """Lo que debe en total para la tarjeta grande de la ficha: fiado + cuotas (gimnasio, academia). Antes la tarjeta
+    mostraba solo el fiado: «No debe nada» con S/ 270 de cuotas al lado. Lo del fiado se oculta si el negocio no fía y
+    el cliente nunca tuvo fiado (`mostrar_fiado`)."""
+    from django.db.models import Sum
+
+    from core.models import Ajustes
+    from ventas.models import MetodoPago
+
+    ajustes = Ajustes.cargar()
+    cuotas = None
+    if ajustes.tiene_modulo("cobranzas"):
+        from cobranzas.servicios import pendientes
+
+        cuotas = pendientes(c).aggregate(t=Sum("falta"))["t"] or 0
+    fia = MetodoPago.CREDITO in ajustes.metodos_aceptados and ajustes.tiene_modulo("clientes")
+    mostrar_fiado = fia or bool(movimientos) or saldo != 0
+    return {"deuda_total": saldo + (cuotas or 0), "deuda_cuotas": cuotas, "mostrar_fiado": mostrar_fiado}
+
+
 def _cobranzas(user, c):
     """Resumen de sus mensualidades para la ficha (si el módulo Cobranzas está activo)."""
     if not puede(user, "cobranzas.ver"):
         return {}
-    from django.db.models import Sum
-
     from cobranzas.models import Inscripcion
-    from cobranzas.servicios import pendientes
-
     from core.models import Ajustes
 
     activas = list(c.inscripciones.filter(estado=Inscripcion.Estado.ACTIVA).select_related("plan", "cliente"))
     return {"inscripciones": [str(i) for i in activas],
-            "carnes": activas if Ajustes.cargar().usa_ingreso else [],  # con Control de ingreso: el carné a un toque
-            "cuotas_debe": pendientes(c).aggregate(t=Sum("falta"))["t"] or 0}
+            "carnes": activas if Ajustes.cargar().usa_ingreso else []}  # con Control de ingreso: el carné a un toque
 
 
 @permiso_requerido("clientes.limite")

@@ -658,7 +658,7 @@ def estado_ingreso(insc, hoy=None, cfg=None):
     if hasta is not None and hasta < hoy:
         vencio = hasta + timedelta(days=1)
         if hasta >= insc.inicio or v["debe_desde"] is None:
-            texto = f"Venció el {hasta:%d/%m}"
+            texto = f"Pagado hasta el {hasta:%d/%m}"  # no «Venció el 23/12»: chocaba con «vence 24/12» de la cuota nueva
         else:
             texto = "Aún no paga"
         recurrente = insc.plan.frecuencia != Plan.Frecuencia.UNICO  # un pase o paquete vencido no tiene tolerancia
@@ -740,18 +740,29 @@ def codigo_carne(insc):
     return f"SOCIO-{insc.pk}-{Signer(salt='carne').signature(str(insc.pk))[:8]}"
 
 
-def texto_recibo(pago, nombre_negocio):
-    """El recibo como mensaje de WhatsApp: qué cuotas pagó, cuánto, cómo y el enlace de su boleta o factura si hay."""
-    lineas = [f"*{nombre_negocio}*", f"Recibo {pago.numero} · {timezone.localtime(pago.fecha):%d/%m/%Y %H:%M}", ""]
+def lineas_recibo(pago, nombre_negocio):
+    """El recibo una sola vez: qué cuotas pagó, cuánto, cómo y el enlace de su boleta o factura si hay. De aquí salen el
+    mensaje de WhatsApp y la imagen para compartir (core.recibo)."""
+    lineas = [("titulo", nombre_negocio), ("sub", f"Recibo {pago.numero} · {timezone.localtime(pago.fecha):%d/%m/%Y %H:%M}")]
+    if pago.anulado:
+        lineas.append(("aviso", "ANULADO"))
+    lineas.append(("",))
     for d in pago.detalles.all():
         i = d.cuota.inscripcion
-        lineas.append(f"{d.cuota.concepto} · {i.plan.nombre}" + (f" ({i.alumno})" if i.alumno else "") + f": S/ {d.monto:.2f}")
-    lineas += ["", f"*Pagó: S/ {pago.monto:.2f}* ({pago.get_metodo_display()})"]
+        lineas.append(("item", f"{d.cuota.concepto} · {i.plan.nombre}" + (f" ({i.alumno})" if i.alumno else ""), f"S/ {d.monto:.2f}"))
+    lineas.append(("total", f"Pagó ({pago.get_metodo_display()})", f"S/ {pago.monto:.2f}"))
     cp = next((c for c in pago.comprobantes.all() if not c.es_nota and c.enlace_pdf), None)
     if cp:
-        lineas += ["", f"Tu {cp.get_tipo_display().lower()} {cp.numero_str}: {cp.enlace_pdf}"]
-    lineas += ["", "¡Gracias!"]
-    return "\n".join(lineas)
+        lineas += [("",), ("enlace", f"Tu {cp.get_tipo_display().lower()} {cp.numero_str}", cp.enlace_pdf)]
+    lineas += [("",), ("nota", "¡Gracias!")]
+    return lineas
+
+
+def texto_recibo(pago, nombre_negocio):
+    """El recibo como mensaje de WhatsApp."""
+    from core.recibo import a_texto
+
+    return a_texto(lineas_recibo(pago, nombre_negocio))
 
 
 def token_mi_carne(insc):

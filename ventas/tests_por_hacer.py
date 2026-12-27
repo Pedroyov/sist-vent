@@ -70,3 +70,15 @@ class PorHacerTests(TestCase):
         self.assertNotContains(self.client.get(url), "Sistema PyrSoft")  # apagado por defecto
         Ajustes.objects.update(ticket_pyrsoft=True)
         self.assertContains(self.client.get(url), "Sistema PyrSoft")
+
+    def test_ticket_como_imagen_para_compartir(self):
+        """WhatsApp no acepta archivos por enlace: el ticket sale como imagen y el celular lo comparte (gratis)."""
+        self._vender(None)
+        v = Venta.objects.get()
+        self.assertContains(self.client.get(reverse("ventas:ticket", args=[v.pk])), reverse("ventas:ticket_imagen", args=[v.pk]))
+        r = self.client.get(reverse("ventas:ticket_imagen", args=[v.pk]))
+        self.assertEqual((r.status_code, r["Content-Type"]), (200, "image/png"))
+        self.assertTrue(r.content.startswith(b"\x89PNG"))
+        self.assertIn(f"ticket-{v.numero_str}.png", r["Content-Disposition"])
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("ventas:ticket_imagen", args=[v.pk])).status_code, 302)  # sin usuario, no

@@ -324,7 +324,7 @@ class GimnasioTests(Base):
         i1 = inscribir(self.ana, pase, self.cajero, inicio=self.hoy - timedelta(days=2))
         self._pagar(i1)
         e = estado_ingreso(self._insc(i1), self.hoy, self.cfg)
-        self.assertEqual((e["puede"], e["titulo"]), (False, f"Venció el {self.hoy - timedelta(days=2):%d/%m}"))  # un pase no tiene tolerancia
+        self.assertEqual((e["puede"], e["titulo"]), (False, f"Pagado hasta el {self.hoy - timedelta(days=2):%d/%m}"))  # un pase no tiene tolerancia
         al_dia()
         i1.refresh_from_db()
         self.assertEqual(i1.estado, Inscripcion.Estado.TERMINADA)
@@ -477,3 +477,51 @@ class PaquetesTests(Base):
                                                               "matricula": "0", "duracion_dias": "120", "clases": "", "servicio": self.masaje.pk,
                                                               "activo": "on", "orden": "0"})
         self.assertContains(r, "necesita cuántas sesiones")
+
+
+class FichaDelClienteTests(Base):
+    """La tarjeta grande de la ficha suma fiado y cuotas: antes decía «No debe nada» con cuotas impagas al lado."""
+
+    def test_la_ficha_suma_las_cuotas_y_oculta_el_fiado_si_no_se_fia(self):
+        inscribir(self.ana, self.gym, self.jefe, inicio=sumar_meses(self.hoy, -2, self.hoy.day))
+        self.client.force_login(self.jefe)
+        url = reverse("clientes:detalle", args=[self.ana.pk])
+        r = self.client.get(url)
+        self.assertEqual(r.context["deuda_total"], D("270"))
+        self.assertContains(r, "en cuotas")
+        self.assertNotContains(r, "No debe nada")
+        self.assertContains(r, "Estado de cuenta (fiado)")  # acepta Fiado (lo de siempre)
+        a = Ajustes.cargar()
+        a.metodos_pago = ["EFE", "YAP"]  # un gimnasio que no fía
+        a.save()
+        r = self.client.get(url)
+        self.assertNotContains(r, "Estado de cuenta (fiado)")
+        self.assertNotContains(r, "formato=a4")
+        self.assertContains(r, "Debe")
+
+
+class ReciboImagenTests(Base):
+    def test_recibo_como_imagen_y_el_mismo_texto(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        from core.recibo import a_png
+        from .servicios import lineas_recibo, texto_recibo
+
+        insc = inscribir(self.ana, self.gym, self.cajero)
+        pago = cobrar(self.ana, list(insc.cuotas.values_list("pk", flat=True)[:1]), D("90"), "EFE", self.cajero)
+        texto = texto_recibo(pago, "Vida Activa Gym")
+        self.assertIn("*Vida Activa Gym*", texto)
+        self.assertIn("*Pagó (Efectivo): S/ 90.00*", texto)
+        self.assertIn("¡Gracias!", texto)
+        # la imagen sale de las mismas líneas; con más cuotas, más alta
+        alto = Image.open(BytesIO(a_png(lineas_recibo(pago, "Vida Activa Gym")))).height
+        self.assertGreater(Image.open(BytesIO(a_png(lineas_recibo(pago, "Vida Activa Gym") + [("item", "Otra", "S/ 1.00")] * 3))).height, alto)
+        self.client.force_login(self.cajero)
+        r = self.client.get(reverse("cobranzas:cuenta", args=[self.ana.pk]))
+        self.assertContains(r, reverse("cobranzas:recibo_imagen", args=[pago.pk]))
+        r = self.client.get(reverse("cobranzas:recibo_imagen", args=[pago.pk]))
+        self.assertEqual((r.status_code, r["Content-Type"]), (200, "image/png"))
+        self.client.force_login(User.objects.create_user("nadie", password="x-clave-123"))  # sin permiso de cobranzas
+        self.assertEqual(self.client.get(reverse("cobranzas:recibo_imagen", args=[pago.pk])).status_code, 403)

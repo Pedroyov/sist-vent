@@ -270,21 +270,9 @@ def ticket(request, pk):
         raise PermissionDenied
     from core.models import Ajustes
 
-    negocio = Ajustes.cargar()
-    lineas = [f"*{negocio.nombre_mostrar}*", f"Venta N° {venta.numero_str} · {timezone.localtime(venta.fecha):%d/%m/%Y %H:%M}", ""]
-    for i in venta.items.all():
-        lineas.append(f"{i.cantidad.normalize():f} x {i.descripcion} = S/ {i.subtotal}")
-    if venta.descuento:
-        lineas.append(f"Descuento: -S/ {venta.descuento}")
-    lineas += ["", f"*Total: S/ {venta.total}*"]
-    if venta.propina:
-        lineas.append(f"Propina: S/ {venta.propina}")
-    if negocio.nota_ticket:
-        lineas += ["", negocio.nota_ticket]
-    comp = next((c for c in venta.comprobantes.all() if c.enlace_pdf and c.tipo != "07"), None)  # boleta/factura electrónica
-    if comp:
-        lineas += ["", f"Tu comprobante: {comp.enlace_pdf}"]
-    texto = "\n".join(lineas)
+    from core.recibo import a_texto
+
+    texto = a_texto(lineas_ticket(venta, Ajustes.cargar()))
     volver = request.GET.get("volver", "")
     from .devoluciones import por_que_no
 
@@ -483,6 +471,40 @@ def devolver(request, pk):
 
 
 # --- Boletas y facturas hechas aparte (sin el módulo de facturación) ----------------
+
+def lineas_ticket(venta, negocio):
+    """El ticket una sola vez: de aquí salen el mensaje de WhatsApp y la imagen para compartir (core.recibo)."""
+    lineas = [("titulo", negocio.nombre_mostrar), ("sub", f"Venta N° {venta.numero_str} · {timezone.localtime(venta.fecha):%d/%m/%Y %H:%M}")]
+    if venta.anulada:
+        lineas.append(("aviso", "ANULADA"))
+    lineas.append(("",))
+    for i in venta.items.all():
+        lineas.append(("item", f"{i.cantidad.normalize():f} x {i.descripcion}", f"S/ {i.subtotal}"))
+    if venta.descuento:
+        lineas.append(("item", "Descuento", f"-S/ {venta.descuento}"))
+    lineas.append(("total", "Total", f"S/ {venta.total}"))
+    if venta.propina:
+        lineas.append(("item", "Propina", f"S/ {venta.propina}"))
+    if negocio.nota_ticket:
+        lineas += [("",), ("nota", negocio.nota_ticket)]
+    comp = next((c for c in venta.comprobantes.all() if c.enlace_pdf and c.tipo != "07"), None)  # boleta/factura electrónica
+    if comp:
+        lineas += [("",), ("enlace", "Tu comprobante", comp.enlace_pdf)]
+    return lineas
+
+
+@permiso_requerido("ventas.vender", "ventas.ver")
+def ticket_imagen(request, pk):
+    """El ticket como imagen, para mandarlo como archivo por WhatsApp desde el menú Compartir del celular."""
+    from core.models import Ajustes
+    from core.recibo import respuesta_png
+
+    venta = get_object_or_404(Venta.objects.prefetch_related("items", "comprobantes"), pk=pk)
+    if not _puede_ver(request.user, venta):
+        raise PermissionDenied
+    negocio = Ajustes.cargar()
+    return respuesta_png(lineas_ticket(venta, negocio), f"ticket-{venta.numero_str}.png", "Sistema PyrSoft" if negocio.ticket_pyrsoft else "")
+
 
 def texto_comprobante(venta, numero=""):
     """Mensaje de WhatsApp para mandarle al cliente su boleta o factura (el archivo se adjunta en WhatsApp)."""

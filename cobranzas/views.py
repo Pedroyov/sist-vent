@@ -178,6 +178,19 @@ def cobrar_vista(request, pk):
 
 
 @permiso_requerido("cobranzas.ver")
+def recibo_imagen(request, pk):
+    """El recibo como imagen, para mandarlo como archivo por WhatsApp desde el menú Compartir del celular."""
+    from core.models import Ajustes
+    from core.recibo import respuesta_png
+
+    from .servicios import lineas_recibo
+
+    p = get_object_or_404(Pago.objects.prefetch_related("detalles__cuota__inscripcion__plan", "comprobantes"), pk=pk)
+    aj = Ajustes.cargar()
+    return respuesta_png(lineas_recibo(p, aj.nombre_mostrar), f"recibo-{p.numero}.png", "Sistema PyrSoft" if aj.ticket_pyrsoft else "")
+
+
+@permiso_requerido("cobranzas.ver")
 def recibo(request, pk):
     p = get_object_or_404(Pago.objects.select_related("cliente", "usuario"), pk=pk)
     from .servicios import pendientes as pend

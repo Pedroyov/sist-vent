@@ -18,6 +18,7 @@ urlpatterns = [
     path("conciliar/", views.conciliar, name="conciliar"),
     path("conciliar/<str:fecha>/<str:metodo>/", views.conciliar_dia, name="conciliar_dia"),
     path("<int:pk>/", views.ticket, name="ticket"),
+    path("<int:pk>/imagen/", views.ticket_imagen, name="ticket_imagen"),
     path("<int:pk>/anular/", views.anular, name="anular"),
     path("<int:pk>/devolver/", views.devolver, name="devolver"),
     path("<int:pk>/imprimir/", views.imprimir, name="imprimir"),

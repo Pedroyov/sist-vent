@@ -280,11 +280,11 @@ class MarcaPyrSoftTests(TestCase):
             r = self.client.get(manual)
             self.assertContains(r, "PyrSoft · Soporte por WhatsApp")
             self.assertContains(r, "https://wa.me/51987654321?text=")
-            self.client.force_login(cajero)
-            self.assertNotContains(self.client.get(manual), "Soporte por WhatsApp")
+            self.client.force_login(cajero)  # el texto del manual nombra el soporte: se busca el enlace, no la frase
+            self.assertNotContains(self.client.get(manual), 'id="soporte-pyrsoft"')
         with self.settings(SOPORTE_WHATSAPP=""):
             self.client.force_login(jefe)
-            self.assertNotContains(self.client.get(manual), "Soporte por WhatsApp")
+            self.assertNotContains(self.client.get(manual), 'id="soporte-pyrsoft"')
         # ticket: apagado por defecto y solo el superusuario lo cambia
         from core.forms import DatosNegocioForm
 

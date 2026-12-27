@@ -3398,6 +3398,14 @@ principal quedan fijos abajo de la pantalla.</p>
 configurado). En la pantalla de la venta también funciona Ctrl+P.</li>
 <li><strong>WhatsApp</strong>: envía el detalle de la compra al celular
 del cliente.</li>
+<li><strong>Imagen</strong> (junto a Enviar por WhatsApp): manda el
+ticket como <strong>imagen</strong>. En el celular se abre el menú
+Compartir: eliges WhatsApp y el contacto, y el cliente recibe el ticket
+como foto (negocio, número, fecha, cada producto y el total). Es gratis
+y no se guarda nada en el sistema: la imagen se arma al tocar el botón.
+En una PC sin menú Compartir, la imagen se descarga para adjuntarla en
+WhatsApp Web. El menú Compartir solo funciona entrando por la dirección
+segura (https) del sistema.</li>
 <li><strong>Nueva venta</strong> para seguir atendiendo. Si tu pantalla
 de trabajo es otra (Ahora en la barbería, Ingreso en el gimnasio, ver
 2.3), el botón grande dice <strong>Volver a Ahora</strong> o
@@ -4259,10 +4267,18 @@ estado de cuenta y sus compras.</figcaption>
 </figure>
 <p>En la ficha ves lo que debe, su estado de cuenta (fiados y pagos con
 el saldo), sus últimas compras y, si hay módulo Cobranzas, sus planes y
-cuotas. Si además hizo pedidos de delivery, reservas o citas, la tarjeta
-<strong>En el negocio</strong> muestra cuántos de cada uno, con quién
-suele atenderse y cuántas veces <strong>no vino</strong> (sumando
-reservas y citas). Botones de arriba:</p>
+cuotas. La tarjeta grande de arriba es <strong>todo lo que
+debe</strong>: fiado más cuotas de Mensualidades. Si debe de las dos
+cosas, debajo dice cuánto es de cada una («Cuotas S/ 270.00 · Fiado S/
+50.00»); solo sale en verde «No debe nada» si no debe ni lo uno ni lo
+otro. Si el negocio no acepta <strong>Fiado</strong> como forma de pago
+(Configuración → Negocio, métodos de pago) y al cliente nunca se le fió,
+no aparecen el estado de cuenta del fiado ni sus botones <strong>Estado
+de cuenta</strong> y <strong>PDF</strong>: un gimnasio que solo cobra
+cuotas no ve nada de fiado. Si además hizo pedidos de delivery, reservas
+o citas, la tarjeta <strong>En el negocio</strong> muestra cuántos de
+cada uno, con quién suele atenderse y cuántas veces <strong>no
+vino</strong> (sumando reservas y citas). Botones de arriba:</p>
 <ul>
 <li><strong>Registrar pago</strong>: monto, método y, si paga con Yape,
 Plin, tarjeta o transferencia, el <strong>N° de operación</strong> (para
@@ -5551,6 +5567,11 @@ a su PDF. Cualquier recibo anterior se manda igual desde
 <strong>Pagos</strong> (botón verde junto a la impresora). Si el socio
 no tiene celular registrado, WhatsApp te deja elegir a quién
 mandarlo.</p>
+<p><strong>El recibo como imagen:</strong> el botón
+<strong>Imagen</strong> (junto a Enviar por WhatsApp, y el iconito de
+imagen en cada pago) manda el recibo como foto desde el menú Compartir
+del celular: eliges WhatsApp y el contacto. Funciona igual que en el
+ticket de venta (7.3).</p>
 </section>
 <section id="s-15-5" class="level2">
 <h2>15.5 En la cuenta de cada persona</h2>
@@ -5789,7 +5810,8 @@ tolerancia</td>
 </tr>
 <tr>
 <td>Rojo</td>
-<td>Venció, aún no paga o ya usó sus clases</td>
+<td>Venció (dice «Pagado hasta el 23/12»: lo pagado le alcanzó hasta ese
+día), aún no paga o ya usó sus clases</td>
 <td><strong>Cobrar</strong>; si quien cobra lo deja pasar igual,
 <strong>Dejar pasar igual</strong> con el motivo (queda en la
 bitácora)</td>
@@ -5822,9 +5844,12 @@ alt="Ingresos de socios por hora." />
 <figcaption aria-hidden="true">Ingresos de socios por hora.</figcaption>
 </figure>
 <p><strong>Carné con QR:</strong> en la cuenta de Mensualidades del
-socio está su carné a la vista (también el botón <strong>Carné</strong>
-en su ficha de cliente). Tiene el logo y el color del negocio, su
-nombre, el plan y el QR.</p>
+socio está la fila <strong>Carné</strong> con su estado («Al día hasta
+el 29/12»); al tocarla se abre el carné con <strong>Imprimir</strong> y
+<strong>Enviar por WhatsApp</strong>, y al tocarla otra vez se pliega.
+Así no ocupa la pantalla del celular mientras cobras. También está el
+botón <strong>Carné</strong> en su ficha de cliente. Tiene el logo y el
+color del negocio, su nombre, el plan y el QR.</p>
 <ul>
 <li><strong>Imprimir:</strong> sale en tamaño tarjeta (85.6 × 54 mm) en
 una hoja A4, para recortar y plastificar.</li>
