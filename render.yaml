@@ -169,7 +169,7 @@ services:
       - key: NEGOCIO_NOMBRE_CORTO
         value: "Demo"
 
-  # academia / gimnasio (cobranzas)
+  # academia de talleres (matrícula, mensualidades, asistencia, horarios con cupo)
   - type: web
     name: sistema-ventas-academia
     runtime: python
@@ -197,6 +197,39 @@ services:
         sync: false
       - key: DEMO_RUBRO
         value: "ACA"
+      - key: NEGOCIO_NOMBRE
+        value: "Demo"
+      - key: NEGOCIO_NOMBRE_CORTO
+        value: "Demo"
+
+  # gimnasio (mensualidades, ingreso con carné, pase diario)
+  - type: web
+    name: sistema-ventas-gimnasio
+    runtime: python
+    plan: free
+    region: oregon
+    autoDeployTrigger: "off"
+    buildCommand: >-
+      pip install -r requirements.txt &&
+      python manage.py collectstatic --noinput &&
+      python manage.py migrate --noinput &&
+      python manage.py datos_demo --rubro "${DEMO_RUBRO}"
+    startCommand: gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: DEBUG
+        value: "False"
+      - key: DEMO
+        value: "True"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DEMO_CLAVE_ADMIN
+        sync: false
+      - key: DEMO_RUBRO
+        value: "GIM"
       - key: NEGOCIO_NOMBRE
         value: "Demo"
       - key: NEGOCIO_NOMBRE_CORTO

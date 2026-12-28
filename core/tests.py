@@ -205,11 +205,18 @@ class RubrosTests(TestCase):
         r = self.client.get(reverse("core:inicio"))
         self.assertContains(r, "<p>Carta <i")
         self.assertContains(r, "Venta rápida")
-        a.rubro = Rubro.ACADEMIA
+        a.rubro = Rubro.GIMNASIO
         a.save()
         r = self.client.get(reverse("cobranzas:planes"))
         self.assertContains(r, "Mensualidades")
-        self.assertContains(r, "Alumnos y socios")
+        self.assertContains(r, "Socios")
+        a.rubro = Rubro.ACADEMIA  # la academia: alumnos, matricular y la asistencia (el mismo control de ingreso)
+        a.funciones_inactivas = []
+        a.save()
+        r = self.client.get(reverse("cobranzas:planes"))
+        self.assertContains(r, "Alumnos")
+        self.assertContains(r, "<p>Asistencia</p>")
+        self.assertNotContains(r, "Ingreso de socios")
 
 
 class TurnosTests(TestCase):
@@ -321,9 +328,12 @@ class PlanesTests(TestCase):
                 self.assertTrue(previo[0] <= m and previo[1] <= f, (rubro, plan))
                 previo = (m, f)
         # gimnasio: la puerta (control de ingreso) viene desde el Básico, la tienda desde el Medio
-        m, f = incluye(Rubro.ACADEMIA, ORDEN[0])
+        m, f = incluye(Rubro.GIMNASIO, ORDEN[0])
         self.assertIn("ingreso", f)
         self.assertNotIn("mostrador", m)
+        # academia: en el Básico solo se cobran matrícula y mensualidades; la asistencia y los horarios, desde el Medio
+        self.assertNotIn("ingreso", incluye(Rubro.ACADEMIA, ORDEN[0])[1])
+        self.assertTrue({"ingreso", "clases"} <= incluye(Rubro.ACADEMIA, ORDEN[1])[1])
 
     def test_cambios_a_mano_se_respetan(self):
         """Elegir el plan y luego apagar o encender a mano: guardar el plan (p. ej., otros usuarios) o subir de plan lo respeta."""

@@ -184,7 +184,7 @@ class IconoDelSistemaTests(TestCase):
         from core.models import Ajustes
 
         a = Ajustes.cargar()
-        a.rubro, a.color, a.icono, a.nombre = "ACA", "#198754", "", "Vida Activa"
+        a.rubro, a.color, a.icono, a.nombre = "GIM", "#198754", "", "Vida Activa"
         a.save()
         self.assertEqual(a.icono_url(192), "/icono/pesa198754/192.png")  # el de su tipo de negocio, con su color
         r = self.client.get(a.icono_url(512))  # público (pestaña, pantalla de ingreso, app instalada)

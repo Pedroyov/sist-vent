@@ -8,7 +8,7 @@
 <div class="d-flex flex-wrap gap-2 mb-3 align-items-start">
   <div class="flex-grow-1 position-relative" style="min-width: 240px">
     <div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span>
-      <input type="search" name="q" class="form-control" placeholder="Buscar alumno, socio, DNI o celular" autocomplete="off"
+      <input type="search" name="q" class="form-control" placeholder="Buscar {{ T.socio }}, DNI o celular" autocomplete="off"
              hx-get="{% url 'cobranzas:buscar' %}" hx-trigger="input changed delay:250ms, search" hx-target="#resultados"></div>
     <div id="resultados" class="position-absolute w-100" style="z-index: 1050"></div>
   </div>
@@ -16,7 +16,7 @@
 </div>
 
 {% if n_ausentes %}<div class="alert alert-secondary d-flex flex-wrap align-items-center gap-2 py-2">
-  <span><i class="bi bi-person-dash me-1"></i><strong>{{ n_ausentes }} socio{{ n_ausentes|pluralize }} ya no viene{{ n_ausentes|pluralize:"n" }}:</strong> más de {{ cfg.dias_baja }} días sin pagar. Conviene darlos de baja.</span>
+  <span><i class="bi bi-person-dash me-1"></i><strong>{{ n_ausentes }} {{ T.socio }}{{ n_ausentes|pluralize }} ya no viene{{ n_ausentes|pluralize:"n" }}:</strong> más de {{ cfg.dias_baja }} días sin pagar. Conviene darlos de baja.</span>
   <a href="{% url 'cobranzas:ausentes' %}" class="btn btn-sm btn-outline-secondary ms-sm-auto">Ver la lista</a></div>{% endif %}
 <div class="row g-2 g-md-3 mb-3">
   <div class="col-6 col-lg-3"><a href="{% url 'cobranzas:morosos' %}" class="small-box {% if r.vencido %}text-bg-danger{% else %}text-bg-light border{% endif %} mb-0 d-block text-decoration-none h-100">
@@ -26,7 +26,7 @@
   <div class="col-6 col-lg-3"><div class="small-box text-bg-success mb-0 h-100">
     <div class="inner"><h3>{{ r.cobrado_mes|soles }}</h3><p class="mb-0">Cobrado este mes{% if r.cobrado_hoy %} · hoy {{ r.cobrado_hoy|soles }}{% endif %}</p></div><i class="small-box-icon bi bi-cash-coin"></i></div></div>
   <div class="col-6 col-lg-3"><a href="{% url 'cobranzas:inscritos' %}" class="small-box text-bg-light border mb-0 d-block text-decoration-none h-100">
-    <div class="inner"><h3>{{ r.activos }}</h3><p class="mb-0">Inscrito{{ r.activos|pluralize }} activo{{ r.activos|pluralize }}</p></div><i class="small-box-icon bi bi-people"></i></a></div>
+    <div class="inner"><h3>{{ r.activos }}</h3><p class="mb-0">{% if NEGOCIO.rubro == 'ACA' or NEGOCIO.rubro == 'GIM' %}{{ T.socio|capfirst }}{% else %}Inscrito{% endif %}{{ r.activos|pluralize }} activo{{ r.activos|pluralize }}</p></div><i class="small-box-icon bi bi-people"></i></a></div>
 </div>
 
 <div class="row g-3">

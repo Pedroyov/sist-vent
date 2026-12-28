@@ -30,7 +30,7 @@ USUARIOS = [
 POR_RUBRO = {
     Rubro.RESTAURANTE: {"vendedor", "cocina"},
     Rubro.TIENDA: {"vendedor"}, Rubro.ROPA: {"vendedor"}, Rubro.LIBRERIA: {"vendedor"}, Rubro.PANADERIA: {"vendedor"},
-    Rubro.TALLER: {"tecnico"}, Rubro.PELUQUERIA: set(), Rubro.ACADEMIA: set(),
+    Rubro.TALLER: {"tecnico"}, Rubro.PELUQUERIA: set(), Rubro.ACADEMIA: set(), Rubro.GIMNASIO: set(),
 }
 
 
@@ -39,7 +39,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--rubro", default=Rubro.TIENDA, choices=Rubro.values,
-                            help="TIE tienda, RES restaurante, ROP ropa, LIB librería, PEL peluquería, ACA academia o gimnasio")
+                            help="TIE tienda, RES restaurante, ROP ropa, LIB librería, PEL peluquería, ACA academia de talleres, GIM gimnasio")
 
     @transaction.atomic
     def handle(self, *args, **opciones):
@@ -58,7 +58,8 @@ class Command(BaseCommand):
         if rubro == Rubro.TIENDA:  # la bodega muestra el delivery sin mesas
             a.modulos_inactivos = [m for m in a.modulos_inactivos if m != "delivery"]
         a.modulos_inactivos = [m for m in a.modulos_inactivos if m != "facturacion"]  # la demo la trae en modo prueba
-        if rubro == Rubro.ACADEMIA:
+        cuotas = rubro in (Rubro.GIMNASIO, Rubro.ACADEMIA)  # los que viven de mensualidades
+        if cuotas:
             a.modulos_inactivos = [m for m in a.modulos_inactivos if m not in ("cobranzas", "clientes")]
         elif "cobranzas" not in a.modulos_inactivos:
             a.modulos_inactivos.append("cobranzas")
@@ -108,7 +109,7 @@ class Command(BaseCommand):
                     rol = MOZO
                 u.groups.add(Group.objects.get(name=rol))
         n = cargar_catalogo(rubro, User.objects.get(username="admin"))
-        if rubro == Rubro.ACADEMIA:  # el pase diario hace entrar al visitante (Ingreso de socios → «Entraron hoy»)
+        if rubro == Rubro.GIMNASIO:  # el pase diario hace entrar al visitante (Ingreso de socios → «Entraron hoy»)
             from productos.models import Producto
 
             Producto.objects.filter(nombre="Pase diario").update(da_ingreso=True)
@@ -126,7 +127,8 @@ class Command(BaseCommand):
 
         # en restaurante casi todo pasa por las mesas: en el mostrador, pocas ventas por día
         nv = (cargar_ventas(dias=14, por_dia=(3, 7)) if rubro == Rubro.RESTAURANTE
-              else cargar_ventas(dias=35, por_dia=(4, 10), gastos=False) if rubro == Rubro.ACADEMIA  # el gimnasio: un mes, para comparar periodos
+              else cargar_ventas(dias=35, por_dia=(4, 10), gastos=False) if rubro == Rubro.GIMNASIO  # el gimnasio: un mes, para comparar periodos
+              else cargar_ventas(dias=35, por_dia=(1, 4), gastos=False) if rubro == Rubro.ACADEMIA  # la academia vende poco: materiales y uniformes
               else cargar_ventas())
         from clientes.demo import cargar_clientes
 
@@ -146,10 +148,14 @@ class Command(BaseCommand):
             from citas.demo import cargar_citas
 
             cargar_citas()
-        if rubro == Rubro.ACADEMIA:
+        if rubro == Rubro.GIMNASIO:
             from cobranzas.demo import cargar_cobranzas
 
             cargar_cobranzas()
+        if rubro == Rubro.ACADEMIA:
+            from cobranzas.demo_academia import cargar_academia
+
+            cargar_academia()
         from personal.demo import cargar_personal
 
         cargar_personal(rubro)  # después de las mesas: ahí se crea el usuario del mozo
@@ -165,7 +171,7 @@ class Command(BaseCommand):
 
         aplicar_plan(a, P.TOTAL)
         a.refresh_from_db()
-        if rubro == Rubro.ACADEMIA and "citas" not in a.modulos_inactivos:  # el gimnasio usa clases con cupo, no la agenda de citas
+        if cuotas and "citas" not in a.modulos_inactivos:  # usan clases con cupo, no la agenda de citas
             a.modulos_inactivos = [*a.modulos_inactivos, "citas"]
             a.save(update_fields=["modulos_inactivos"])
         from productos.demo import cargar_funciones
@@ -189,11 +195,16 @@ class Command(BaseCommand):
             from clientes.demo import cargar_fichas
 
             cargar_fichas()
-        if rubro == Rubro.ACADEMIA:
+        if rubro == Rubro.GIMNASIO:
             from cobranzas.demo import cargar_clases, cargar_roles
 
             cargar_clases()
             cargar_roles()
+        if rubro == Rubro.ACADEMIA:
+            from cobranzas.demo_academia import cargar_clases_academia, cargar_roles_academia
+
+            cargar_clases_academia()
+            cargar_roles_academia()
         if rubro == Rubro.RESTAURANTE:  # dos cajas: la principal (series generales) y la barra con su propia serie
             from caja.models import PuntoCaja, SesionCaja
 

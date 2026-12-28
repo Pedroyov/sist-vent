@@ -12,7 +12,7 @@
 <form method="get" class="mb-3" autocomplete="off">
   <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
   <div class="input-group">
-    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Socio: DNI, nombre o celular" aria-label="Buscar socio">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="{{ T.socio|capfirst }}: DNI, nombre o celular" aria-label="Buscar {{ T.socio }}">
     <button class="btn btn-primary">Buscar</button>
   </div>
 </form>

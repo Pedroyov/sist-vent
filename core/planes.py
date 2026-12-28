@@ -34,9 +34,14 @@ AGREGA = {
                        ({"citas", "facturacion"}, {"atendio", "comisiones", "en_linea", "ficha"}),
                        ({"cobranzas", "compras"}, {"pagos", "promociones", "monedero", "combos", "bienes"})],
     # gimnasio: cobrar cuotas y revisar en la puerta es lo básico; la tienda, clases y SUNAT van en el Medio
-    Rubro.ACADEMIA: [({"cobranzas", "clientes", "caja", "reportes"}, {"servicios", "ingreso"}),
+    Rubro.GIMNASIO: [({"cobranzas", "clientes", "caja", "reportes"}, {"servicios", "ingreso"}),
                      ({"mostrador", "facturacion"}, {"variantes", "clases", "bienes"}),
                      ({"compras", "citas"}, {"pagos", "comisiones", "promociones", "monedero", "combos", "en_linea"})],
+    # academia de talleres: cobrar matrícula y mensualidades es lo básico; la asistencia (el mismo control de ingreso),
+    # los horarios con cupo, la venta de materiales y SUNAT van en el Medio; profesores pagados y clases particulares, en el Total
+    Rubro.ACADEMIA: [({"cobranzas", "clientes", "caja", "reportes"}, {"servicios"}),
+                     ({"mostrador", "facturacion"}, {"ingreso", "clases", "variantes", "bienes"}),
+                     ({"compras", "citas"}, {"pagos", "comisiones", "promociones", "combos", "en_linea"})],
     Rubro.PANADERIA: [({"mostrador", "caja", "reportes"}, {"variantes", "agotados"}),
                       ({"pedidos", "clientes", "facturacion"}, {"combos", "recetas", "produccion"}),
                       ({"compras", "delivery"}, {"precios", "promociones", "monedero", "pagos", "lotes", "balanza", "bienes"})],

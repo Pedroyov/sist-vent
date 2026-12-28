@@ -12,13 +12,14 @@ from .models import Rubro
 ICONOS = [
     ("bolsa", "Bolsa"), ("carrito", "Carrito"), ("tienda", "Tienda"), ("cubiertos", "Cubiertos"), ("cafe", "Café"),
     ("tijeras", "Tijeras"), ("corazon", "Salud"), ("pesa", "Pesa"), ("libro", "Libro"), ("polo", "Polo"),
-    ("torta", "Torta"), ("llave", "Llave"), ("herramientas", "Herramientas"), ("regalo", "Regalo"), ("pyrsoft", "PyrSoft"),
+    ("torta", "Torta"), ("llave", "Llave"), ("herramientas", "Herramientas"), ("regalo", "Regalo"), ("birrete", "Birrete"),
+    ("musica", "Música"), ("pyrsoft", "PyrSoft"),
 ]
 CODIGOS = {c for c, _ in ICONOS}
 
 POR_RUBRO = {
     Rubro.TIENDA: "bolsa", Rubro.RESTAURANTE: "cubiertos", Rubro.ROPA: "polo", Rubro.LIBRERIA: "libro",
-    Rubro.PELUQUERIA: "tijeras", Rubro.ACADEMIA: "pesa", Rubro.PANADERIA: "torta", Rubro.TALLER: "llave",
+    Rubro.PELUQUERIA: "tijeras", Rubro.ACADEMIA: "birrete", Rubro.GIMNASIO: "pesa", Rubro.PANADERIA: "torta", Rubro.TALLER: "llave",
 }
 COLOR = "#0d6efd"  # si el negocio no eligió color
 PYRSOFT = "pyrsoft"

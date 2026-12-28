@@ -8,7 +8,10 @@ from core.models import Rubro
 
 # (nombre, detalle, años atrás, costo, años que dura, revisar cada meses)
 BIENES = {
-    Rubro.ACADEMIA: [("Trotadora 1", "Life Fitness T5", 2, "6000", 5, 3), ("Trotadora 2", "Life Fitness T5", 1, "6500", 5, 3),
+    Rubro.ACADEMIA: [("Piano digital", "Yamaha P-145", 3, "3800", 8, 12), ("Guitarras acústicas (6)", "", 2, "1800", 6, None),
+                     ("Espejos y barra de ballet", "Salón de danza", 4, "3200", 10, None), ("Equipo de sonido", "", 2, "1500", 6, 12),
+                     ("Proyector y pizarra", "Salón de inglés", 1, "1900", 5, None)],
+    Rubro.GIMNASIO: [("Trotadora 1", "Life Fitness T5", 2, "6000", 5, 3), ("Trotadora 2", "Life Fitness T5", 1, "6500", 5, 3),
                      ("Bicicletas de spinning (10)", "", 3, "12000", 6, 6), ("Rack de pesas y discos", "", 4, "4500", 10, None)],
     Rubro.RESTAURANTE: [("Cocina industrial 6 hornillas", "", 3, "4200", 10, 6), ("Refrigeradora vertical", "Coldex", 2, "3800", 8, 6),
                         ("Mesas y sillas del salón", "12 mesas, 48 sillas", 4, "7200", 8, None)],
@@ -22,7 +25,12 @@ BIENES = {
 }
 
 
-# Gastos de un gimnasio en un mes: (tipo de gasto, detalle, monto, día del mes en que se paga)
+# Gastos de un mes: (tipo de gasto, detalle, monto, día del mes en que se paga)
+GASTOS_ACADEMIA = [
+    ("Alquiler", "Alquiler del local", "2500", 1), ("Luz", "Luz (Enel)", "260", 8), ("Agua", "Agua (Sedapal)", "80", 8),
+    ("Internet y teléfono", "Internet y celular", "120", 10), ("Contador", "Honorarios del contador", "250", 5),
+    ("Publicidad y redes", "Publicidad en Facebook e Instagram", "120", 12), ("Limpieza", "Útiles de limpieza", "60", 15),
+]
 GASTOS_GIMNASIO = [
     ("Alquiler", "Alquiler del local", "3500", 1), ("Luz", "Luz (Enel)", "680", 8), ("Agua", "Agua (Sedapal)", "140", 8),
     ("Internet y teléfono", "Internet y celular", "120", 10), ("Contador", "Honorarios del contador", "250", 5),
@@ -32,19 +40,20 @@ GASTOS_GIMNASIO = [
 
 
 def cargar_gastos(rubro, usuario):
-    """Para el gimnasio: sus tipos de gasto (sin los de restaurante) y los gastos del mes pasado y de este, pagados
+    """Para el gimnasio y la academia: sus tipos de gasto (sin los de restaurante) y los gastos del mes pasado y de este, pagados
     fuera de caja (transferencia o Yape). El mantenimiento de las máquinas va con cada bien (cargar_bienes)."""
     from .models import MovimientoCaja, TipoGasto
     from .servicios import gasto_fuera_de_caja
 
-    if rubro != Rubro.ACADEMIA:
+    gastos = {Rubro.GIMNASIO: GASTOS_GIMNASIO, Rubro.ACADEMIA: GASTOS_ACADEMIA}.get(rubro)
+    if not gastos:
         return
     TipoGasto.objects.filter(nombre__in=["Gas", "Empaques y descartables"]).update(activo=False)
     TipoGasto.objects.get_or_create(nombre="Publicidad y redes", defaults={"clase": TipoGasto.Clase.VARIABLE, "orden": 20})
     hoy = timezone.localdate()
     pasado = (hoy.replace(day=1) - timedelta(days=1)).replace(day=1)
     for mes in (pasado, hoy.replace(day=1)):
-        for tipo, detalle, monto, dia in GASTOS_GIMNASIO:
+        for tipo, detalle, monto, dia in gastos:
             fecha = mes.replace(day=dia)
             if fecha <= hoy:
                 gasto_fuera_de_caja(Decimal(monto), detalle, usuario, MovimientoCaja.Categoria.GASTO, fecha,

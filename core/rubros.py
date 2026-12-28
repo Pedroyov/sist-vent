@@ -80,6 +80,8 @@ PERFILES = {
                        "funciones": {"servicios", "variantes"}, "nivel_pedido": 1},
     Rubro.ACADEMIA: {"encendido": {"cobranzas", "clientes", "caja", "reportes"}, "opcional": {"mostrador", "facturacion", "compras"},
                      "funciones": {"servicios"}, "nivel_pedido": 1, "sin_fiado": True},  # cobra cuotas, no fía
+    Rubro.GIMNASIO: {"encendido": {"cobranzas", "clientes", "caja", "reportes"}, "opcional": {"mostrador", "facturacion", "compras"},
+                     "funciones": {"servicios"}, "nivel_pedido": 1, "sin_fiado": True},
     Rubro.PANADERIA: {"encendido": {"mostrador", "caja", "reportes", "pedidos"}, "opcional": {"clientes", "facturacion", "compras", "delivery"},
                       "funciones": {"variantes", "agotados"}, "nivel_pedido": 1},
     Rubro.TALLER: {"encendido": {"ordenes", "clientes", "caja", "reportes"}, "opcional": {"mostrador", "facturacion", "compras", "delivery", "pedidos", "cotizaciones"},

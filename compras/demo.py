@@ -17,7 +17,8 @@ PROVEEDORES = {
     Rubro.ROPA: [("Textiles Gamarra", "Rosa Quispe"), ("Confecciones Andinas", "Miguel Torres"), ("Accesorios Lima", "")],
     Rubro.LIBRERIA: [("Útiles Escolares Perú", "Ana Flores"), ("Papelera Central", "Jorge Díaz"), ("Editorial Arco", "")],
     Rubro.RESTAURANTE: [("Bebidas del Norte", "Lucía Ramos"), ("Avícola La Granja", "Pedro Huamán"), ("Gas Express", "")],
-    Rubro.ACADEMIA: [("Distribuidora Fit Nutrition", "Renzo Paredes"), ("Bebidas del Norte", "Lucía Ramos"),
+    Rubro.ACADEMIA: [("Útiles Escolares Perú", "Ana Flores"), ("Casa Musical Lima", "Raúl Torres"), ("Confecciones Gamarra", "")],
+    Rubro.GIMNASIO: [("Distribuidora Fit Nutrition", "Renzo Paredes"), ("Bebidas del Norte", "Lucía Ramos"),
                      ("Accesorios Deportivos Lima", "")],
 }
 
@@ -61,7 +62,7 @@ def cargar_compras(rubro):
             telefono=f"98765{4320 + i}" if contacto else "", plazo=15 if i < 2 else 0))
     if rubro == Rubro.RESTAURANTE:
         return _compras_restaurante(admin, provs, variantes, hoy)
-    if rubro == Rubro.ACADEMIA:
+    if rubro == Rubro.GIMNASIO:
         return _compras_gimnasio(admin, provs, variantes, hoy)
     azar.shuffle(variantes)
     tercio = max(1, len(variantes) // 3)

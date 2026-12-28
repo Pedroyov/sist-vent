@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load sis %}
-{% block title %}Ingreso{% endblock %}
-{% block page_title %}Ingreso de socios{% endblock %}
-{% block breadcrumb %}{% if P.cobranzas_ver %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li>{% endif %}<li class="breadcrumb-item active">Ingreso</li>{% endblock %}
+{% block title %}{{ T.ingreso }}{% endblock %}
+{% block page_title %}{{ T.ingreso }}{% endblock %}
+{% block breadcrumb %}{% if P.cobranzas_ver %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li>{% endif %}<li class="breadcrumb-item active">{% if NEGOCIO.rubro == 'ACA' %}{{ T.ingreso }}{% else %}Ingreso{% endif %}</li>{% endblock %}
 {% block content %}
 {% include "cobranzas/partials/menu.html" with activo="ingreso" %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-  <span class="fs-5"><i class="bi bi-door-open me-1"></i><strong id="n-hoy">{{ n_hoy }}</strong> entraron hoy</span>
+  <span class="fs-5"><i class="bi bi-door-open me-1"></i><strong id="n-hoy">{{ n_hoy }}</strong> {{ T.entraron|lower }}</span>
   <div class="ms-auto d-flex gap-2">
     {% if pase %}<button type="button" class="btn btn-outline-success" data-bs-toggle="collapse" data-bs-target="#f-pase"><i class="bi bi-ticket-perforated me-1"></i>{{ pase.producto.nombre }} <span class="d-none d-sm-inline">· S/ {{ pase.precio_venta }}</span></button>{% endif %}
     <button type="button" class="btn btn-outline-secondary" id="b-puerta" title="Pantalla completa (tablet en la puerta)" aria-label="Pantalla completa"><i class="bi bi-arrows-fullscreen"></i></button>
@@ -22,7 +22,7 @@
 {% endif %}
 <form method="get" class="mb-3" autocomplete="off">
   <div class="input-group input-group-lg">
-    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="DNI, nombre, celular o QR del carné" autofocus data-escaner="buscar" data-escaner-aviso="Apunta al QR del carné del socio." aria-label="Buscar socio">
+    <input type="search" name="q" value="{{ q }}" class="form-control" placeholder="DNI, nombre, celular o QR del carné" autofocus data-escaner="buscar" data-escaner-aviso="Apunta al QR del carné del {{ T.socio }}." aria-label="Buscar {{ T.socio }}">
     <button class="btn btn-primary">Buscar</button>
   </div>
 </form>
@@ -49,13 +49,13 @@
       <div class="small text-body-secondary">{{ i.plan.nombre }}{% if i.alumno %} · paga {{ i.cliente.nombre }}{% endif %}</div>
       <div class="fw-semibold text-{% if e.color == 'warning' %}warning-emphasis{% else %}{{ e.color }}{% endif %}">{{ e.titulo }}</div>
       {% if e.detalle %}<div class="small">{{ e.detalle }}</div>{% endif %}
-      {% if e.hoy_entro %}<div class="small text-body-secondary"><i class="bi bi-clock-history me-1"></i>Ya entró hoy a las {{ e.hoy_entro|time:"H:i" }}</div>{% endif %}
+      {% if e.hoy_entro %}<div class="small text-body-secondary"><i class="bi bi-clock-history me-1"></i>{% if NEGOCIO.rubro == 'ACA' %}Ya vino hoy{% else %}Ya entró hoy{% endif %} a las {{ e.hoy_entro|time:"H:i" }}</div>{% endif %}
     </div>
     <div class="d-flex flex-column gap-2 ms-auto">
       {% if e.hoy_entro %}
       {% elif e.puede %}
       <form method="post" action="{% url 'cobranzas:ingreso_registrar' i.pk %}">{% csrf_token %}
-        <button class="btn btn-success btn-lg"><i class="bi bi-door-open me-1"></i>Registrar ingreso</button></form>
+        <button class="btn btn-success btn-lg"><i class="bi bi-door-open me-1"></i>{{ T.entrar }}</button></form>
       {% elif i.estado != "BAJ" and P.cobranzas_cobrar %}
       {% if e.color == "info" or not e.debe %}<a href="{% url 'cobranzas:cuenta' i.cliente_id %}" class="btn btn-outline-primary"><i class="bi bi-person me-1"></i>Ver su cuenta</a>
       {% else %}<a href="{% url 'cobranzas:cuenta' i.cliente_id %}" class="btn btn-primary"><i class="bi bi-cash-coin me-1"></i>Cobrar</a>{% endif %}
@@ -78,7 +78,7 @@
 {% endfor %}
 
 <div class="card">
-  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-door-open me-1"></i> Entraron hoy <span class="badge text-bg-secondary">{{ n_hoy }}</span></h3></div>
+  <div class="card-header"><h3 class="card-title mb-0"><i class="bi bi-door-open me-1"></i> {{ T.entraron }} <span class="badge text-bg-secondary">{{ n_hoy }}</span></h3></div>
   <ul class="list-group list-group-flush small">
     {% for a in ultimos %}
     <li class="list-group-item d-flex gap-2 {% if forloop.counter > 10 %}d-none mas-hoy{% endif %}"><span class="text-body-secondary">{{ a.fecha|time:"H:i" }}</span>

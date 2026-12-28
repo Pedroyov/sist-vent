@@ -576,3 +576,29 @@ class ReporteColorTests(Base):
         self.assertEqual(r.context["color_pct"], "danger" if q.vence <= self.hoy else "light border")
         cobrar(self.ana, [q.pk], D("90"), "EFE", self.cajero)
         self.assertEqual(self.client.get(url).context["color_pct"], "success" if q.vence <= self.hoy else "light border")
+
+
+class DemoAcademiaTests(TestCase):
+    def test_demo_de_la_academia_de_talleres(self):
+        """Academia (no gimnasio): alumnos con apoderado, matrícula, horarios con profesor y la asistencia con sus palabras."""
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from .models import Asistencia, Clase
+
+        call_command("datos_demo", "--rubro", "ACA", stdout=StringIO())
+        a = Ajustes.cargar()
+        self.assertEqual(a.rubro, "ACA")
+        self.assertTrue(a.usa_ingreso and a.usa_clases)
+        self.assertNotIn("CRE", a.metodos_aceptados)  # no fía
+        self.assertTrue(Inscripcion.objects.exclude(alumno="").exists())  # paga el papá, va el hijo
+        self.assertTrue(Plan.objects.filter(nombre="Guitarra", matricula__gt=0).exists())
+        self.assertEqual(Clase.objects.count(), 9)
+        self.assertTrue(Asistencia.objects.exists())
+        self.client.force_login(User.objects.get(username="admin"))
+        r = self.client.get(reverse("cobranzas:ingreso"))
+        self.assertContains(r, "Vinieron hoy")
+        self.assertEqual(r.context["AYUDA"]["titulo"], "Asistencia")  # la ayuda también dice alumno y Asistencia
+        self.assertNotContains(r, "socio")
+        self.assertTrue(User.objects.filter(username="profesor", groups__name="Profesor").exists())

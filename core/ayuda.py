@@ -521,4 +521,10 @@ def de(request):
     pasos, ojo = GUIA.get(clave, ([], []))
     # ancla de la sección en el manual dentro del sistema (la misma que pone `manage.py generar_manual`)
     ancla = "s-" + str(seccion).strip(".").replace(".", "-")
-    return {"titulo": titulo, "para_que": para_que, "puntos": puntos, "seccion": seccion, "pasos": pasos, "ojo": ojo, "ancla": ancla}
+    from .glosario import adaptar
+    from .models import Ajustes
+
+    a = Ajustes.cargar()
+    t = lambda x: adaptar(x, a)  # noqa: E731  (en la academia: «alumno», «Asistencia»)
+    return {"titulo": t(titulo), "para_que": t(para_que), "puntos": [t(x) for x in puntos], "seccion": seccion,
+            "pasos": [t(x) for x in pasos], "ojo": [t(x) for x in ojo], "ancla": ancla}

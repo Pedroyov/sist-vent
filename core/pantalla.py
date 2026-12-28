@@ -21,13 +21,17 @@ def pantalla_trabajo(user):
             return reverse("citas:ahora"), "Ahora", "bi-people-fill"
         if puede(user, "citas.mi_agenda"):
             return reverse("citas:mi_agenda"), "Mi agenda", "bi-person-badge"
-    if rubro == Rubro.ACADEMIA and puede(user, "cobranzas.ingreso"):
+    if rubro in (Rubro.GIMNASIO, Rubro.ACADEMIA) and puede(user, "cobranzas.ingreso"):
+        from .glosario import palabras
+
+        # gimnasio: «Ingreso de socios» (la puerta); academia: «Asistencia» (la misma pantalla)
+        ingreso = (reverse("cobranzas:ingreso"), palabras(a)["ingreso"], "bi-door-open" if rubro == Rubro.GIMNASIO else "bi-person-check")
         if a.usa_ingreso and puede(user, "cobranzas.inscribir", "cobranzas.cobrar", "ventas.vender"):
-            return reverse("cobranzas:ingreso"), "Ingreso de socios", "bi-door-open"
+            return ingreso
         if a.usa_clases:
             return reverse("cobranzas:clases"), "Clases", "bi-people-fill"
         if a.usa_ingreso:
-            return reverse("cobranzas:ingreso"), "Ingreso de socios", "bi-door-open"
+            return ingreso
     if rubro == Rubro.RESTAURANTE and puede(user, "mesas.atender", "mesas.cobrar"):
         return reverse("mesas:mapa"), "Mesas", "bi-grid-3x3-gap"
     if rubro == Rubro.TALLER and puede(user, "ordenes.ver"):

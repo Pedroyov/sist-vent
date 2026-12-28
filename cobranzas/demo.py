@@ -1,4 +1,4 @@
-"""Gimnasio de ejemplo (python manage.py datos_demo --rubro ACA): planes, unos 100 socios con sus pagos, ingresos de las
+"""Gimnasio de ejemplo (python manage.py datos_demo --rubro GIM): planes, unos 100 socios con sus pagos, ingresos de las
 últimas dos semanas y clases grupales con sus instructores."""
 import random
 from datetime import datetime, time, timedelta
