@@ -3,8 +3,8 @@
 <p>El sistema sirve para vender y controlar un negocio pequeño:
 restaurantes, tiendas y bodegas, librerías, tiendas de ropa,
 peluquerías, panaderías y pastelerías, talleres y servicio técnico y,
-con el módulo Cobranzas, academias, gimnasios y talleres que cobran
-mensualidades.</p>
+con el módulo Cobranzas, academias de talleres, gimnasios y otros
+negocios que cobran mensualidades.</p>
 <p>Funciona <strong>en internet</strong>, desde el navegador (Chrome) de
 una PC y de los celulares del personal. <strong>No hay que instalar
 nada</strong>: se entra con la dirección web del negocio (capítulo
@@ -18,8 +18,8 @@ pulsa <strong>Cobrar</strong>.</li>
 Productos → Nuevo</strong> quiere decir “en el menú, grupo Gestión,
 entra a Productos y pulsa Nuevo”.</li>
 <li>Las capturas vienen de los datos de ejemplo (un restaurante, una
-bodega y un gimnasio). En tu negocio verás tus propios productos y
-nombres.</li>
+bodega, un gimnasio y una academia). En tu negocio verás tus propios
+productos y nombres.</li>
 <li>Algunas palabras cambian según el tipo de negocio (3.5): en un
 restaurante “Productos” se llama <strong>Carta</strong> y “Vender” se
 llama <strong>Venta rápida</strong>. Este manual usa los nombres
@@ -554,15 +554,20 @@ panadería)</td>
 <td>Kevin Rojas</td>
 <td>Instructor (solo en gimnasio)</td>
 </tr>
+<tr>
+<td>profesor</td>
+<td>Andrés Molina</td>
+<td>Profesor (solo en academia)</td>
+</tr>
 </tbody>
 </table></div>
 <p>Cada demo trae solo los usuarios que ese negocio usa: por ejemplo, la
 peluquería no tiene cocina ni mozo. En <strong>Personal</strong> está
 también el cajero, con su sueldo de ejemplo, para ver <strong>Pagos al
 personal</strong>; la gerente es la dueña y no figura ahí.</p>
-<p>La demo de <strong>academia o gimnasio</strong> es un gimnasio con
-unos 100 socios: planes mensual, estudiante, trimestral, anual y paquete
-de clases; morosos, ingresos del día y de las últimas semanas, clases
+<p>La demo de <strong>gimnasio</strong> («Vida Activa Gym») tiene unos
+100 socios: planes mensual, estudiante, trimestral, anual y paquete de
+clases; morosos, ingresos del día y de las últimas semanas, clases
 grupales con sus instructores y venta de suplementos. Trae dos roles
 propios de gimnasio, cada uno con su usuario: <strong>recepcion</strong>
 (Fiorella Campos) con el rol <strong>Recepción</strong> (puerta,
@@ -573,6 +578,19 @@ Cajero. También trae 3 socios que ya no vienen (15.7), compras a sus
 proveedores (suplementos a crédito, bebidas y accesorios), los gastos
 del mes (alquiler, luz, agua, internet, contador, publicidad, limpieza)
 y sus máquinas en Bienes del negocio con su mantenimiento.</p>
+<p>La demo de <strong>academia</strong> («Academia Crescendo») es una
+academia de talleres para niños y jóvenes: guitarra, piano, danza
+moderna, ballet infantil, inglés kids y dibujo, cada uno con
+<strong>matrícula y mensualidad</strong>, más un taller de vacaciones de
+pago único. Casi siempre <strong>paga el papá o la mamá</strong> (el
+cliente) y <strong>va el hijo</strong> (el alumno); algunas familias
+pagan por dos hermanos y algunos jóvenes pagan lo suyo. Trae los
+horarios de cada taller con su profesor y cupo (Clases), la asistencia
+de las últimas dos semanas, morosos, venta de materiales y uniformes
+(con tallas), los gastos del mes y sus bienes (piano, guitarras, espejos
+de ballet, equipo de sonido). Viene sin «Fiado» y con el rol
+<strong>Profesor</strong> (usuario <strong>profesor</strong>, Andrés
+Molina): ve sus clases y marca la asistencia, pero no cobra.</p>
 <p>La demo de <strong>restaurante</strong> trae además jugos y batidos y
 una heladería (helados por bolas con sabores y toppings, copas,
 milkshakes, raspadilla). La de <strong>peluquería</strong> trae también
@@ -682,8 +700,12 @@ Inicio.</p>
 <td>Ahora (el barbero o estilista que solo atiende: Mi agenda)</td>
 </tr>
 <tr>
-<td>Gimnasio o academia</td>
+<td>Gimnasio</td>
 <td>Ingreso de socios (el instructor: Clases)</td>
+</tr>
+<tr>
+<td>Academia</td>
+<td>Asistencia (el profesor: Clases)</td>
 </tr>
 <tr>
 <td>Taller o servicio técnico</td>
@@ -1298,7 +1320,13 @@ que usa:</p>
 <td>Servicios, Variantes</td>
 </tr>
 <tr>
-<td>Academia / gimnasio</td>
+<td>Academia / talleres</td>
+<td>Cobranzas, Clientes, Caja, Reportes</td>
+<td>Mostrador, Facturación</td>
+<td>Servicios</td>
+</tr>
+<tr>
+<td>Gimnasio</td>
 <td>Cobranzas, Clientes, Caja, Reportes</td>
 <td>Mostrador, Facturación</td>
 <td>Servicios</td>
@@ -1440,9 +1468,15 @@ rápida</strong></td>
 <strong>Cobrar</strong>; Cobranzas → <strong>Paquetes</strong></td>
 </tr>
 <tr>
-<td>Academia / gimnasio</td>
+<td>Gimnasio</td>
 <td>Cobranzas → <strong>Mensualidades</strong>; Inscritos →
-<strong>Alumnos y socios</strong></td>
+<strong>Socios</strong></td>
+</tr>
+<tr>
+<td>Academia</td>
+<td>Cobranzas → <strong>Mensualidades</strong>; Inscritos →
+<strong>Alumnos</strong>; Inscribir → <strong>Matricular</strong>;
+Ingreso de socios → <strong>Asistencia</strong></td>
 </tr>
 <tr>
 <td>Taller / servicio técnico</td>
@@ -3415,10 +3449,11 @@ configurado). En la pantalla de la venta también funciona Ctrl+P.</li>
 del cliente. El mensaje termina con <strong>«Ver tu ticket:
 https://…»</strong>: en el chat, WhatsApp muestra ese enlace con la
 imagen del ticket como vista previa, y al tocarlo el cliente lo ve
-grande y lo puede descargar (y abrir el PDF de su boleta o factura, si
-hubo). El enlace abre sin usuario ni clave y lleva una firma: nadie
-puede adivinar el ticket de otro. No se guarda nada; la imagen se arma
-al abrirlo.</li>
+grande y lo puede descargar como <strong>imagen</strong> o como
+<strong>PDF</strong> (y abrir el PDF de su boleta o factura, si hubo).
+El enlace abre sin usuario ni clave y lleva una firma: nadie puede
+adivinar el ticket de otro. No se guarda nada; la imagen se arma al
+abrirlo.</li>
 <li><strong>Imagen</strong> (junto a Enviar por WhatsApp): manda el
 ticket como <strong>imagen</strong>. En el celular se abre el menú
 Compartir: eliges WhatsApp y el contacto, y el cliente recibe el ticket
@@ -5398,8 +5433,9 @@ Reportes.</figcaption>
 <p>Para academias, gimnasios, talleres, cunas o cualquier negocio que
 cobra todos los meses (o por cuotas). Se activa en Módulos del sistema →
 <strong>Cobranzas</strong>, y se enciende solo si en Datos del negocio
-el rubro es “Academia / gimnasio / taller”. Funciona aunque el negocio
-no use el punto de venta: basta con Cobranzas, Clientes y Caja.</p>
+el tipo de negocio es «Academia / talleres» o «Gimnasio». Funciona
+aunque el negocio no use el punto de venta: basta con Cobranzas,
+Clientes y Caja.</p>
 <section id="s-15-1" class="level2">
 <h2>15.1 La pantalla de Cobranzas</h2>
 <p><strong>Atención → Cobranzas</strong> (en una academia se llama
@@ -5786,11 +5822,15 @@ En <strong>Reportes</strong> está todo el negocio: ventas de mostrador
 más cuotas cobradas, gastos y ganancia (¿cuánto gana el negocio?).</p>
 </section>
 <section id="s-15-10" class="level2">
-<h2>15.10 Control de ingreso (gimnasios)</h2>
-<p>Para saber en la puerta si el socio puede entrar. Se enciende en
-<strong>Datos del negocio → Funciones → Control de ingreso</strong> y
-aparece <strong>Ingreso de socios</strong> en el menú (lo usan el cajero
-y el vendedor).</p>
+<h2>15.10 Control de ingreso (gimnasios) y asistencia (academias)</h2>
+<p>Para saber en la puerta si el socio puede entrar. <strong>En una
+academia es la misma pantalla con otras palabras: se llama
+Asistencia</strong>, se busca al alumno al llegar a clase, el botón dice
+<strong>Marcar asistencia</strong> y arriba cuenta cuántos
+<strong>vinieron hoy</strong>; la academia la trae desde el plan Medio y
+el gimnasio desde el Básico. Se enciende en <strong>Datos del negocio →
+Funciones → Control de ingreso</strong> y aparece <strong>Ingreso de
+socios</strong> en el menú (lo usan el cajero y el vendedor).</p>
 <p><strong>La pantalla:</strong> arriba dice cuántos <strong>entraron
 hoy</strong>. Buscar o leer un carné no recarga la página: el resultado
 aparece al instante con un <strong>pitido</strong> (uno corto si entra,

@@ -123,6 +123,16 @@ def a_png(lineas, pie=""):
     return buf.getvalue()
 
 
+def a_pdf(lineas, pie=""):
+    """El mismo recibo en PDF (una página con la imagen; Pillow lo guarda sin otra librería)."""
+    from PIL import Image
+
+    img = Image.open(BytesIO(a_png(lineas, pie))).convert("RGB")
+    buf = BytesIO()
+    img.save(buf, "PDF", resolution=150)  # 600 px a 150 ppp ≈ 10 cm de ancho, como un ticket grande
+    return buf.getvalue()
+
+
 def respuesta_png(lineas, archivo, pie=""):
     from django.http import HttpResponse
 

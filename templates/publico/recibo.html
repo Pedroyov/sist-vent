@@ -13,7 +13,10 @@
   <img src="?imagen=1" alt="{{ texto }}" class="card-img-top">
 </div>
 <div class="d-grid gap-2">
-  <a href="?imagen=1&amp;descargar=1" class="btn btn-primary"><i class="bi bi-download me-1"></i>Descargar imagen</a>
+  <div class="d-flex gap-2">
+    <a href="?imagen=1&amp;descargar=1" class="btn btn-primary flex-fill"><i class="bi bi-image me-1"></i>Descargar imagen</a>
+    <a href="?pdf=1" class="btn btn-outline-primary flex-fill"><i class="bi bi-file-earmark-pdf me-1"></i>Descargar PDF</a>
+  </div>
   {% for etiqueta, url in enlaces %}<a href="{{ url }}" target="_blank" rel="noopener" class="btn btn-outline-secondary"><i class="bi bi-file-earmark-pdf me-1"></i>{{ etiqueta }} (PDF)</a>{% endfor %}
 </div>
 {% endblock %}

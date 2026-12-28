@@ -70,6 +70,7 @@ class ManualPorNegocioTests(TestCase):
         self.assertIn(f'src="{b}aca/41_vender.jpg" width="760" height="460"', h)
         self.assertIn(f'src="{b}20_mi_caja.jpg" width="760" height="594"', h)  # sin la propia: la de siempre
         self.assertEqual(capturas_del_rubro(html, "TIE", {"ACA": {"41_vender": [1, 1]}}), html)
+        self.assertIn("capturas/aca/41_vender.jpg", capturas_del_rubro(html, "GIM", {"ACA": {"41_vender": [760, 460]}}))  # el gimnasio usa las suyas
 
 
 class PantallaDeTrabajoTests(TestCase):

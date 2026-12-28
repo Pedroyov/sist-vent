@@ -93,6 +93,10 @@ class PorHacerTests(TestCase):
         r = self.client.get(publico)
         self.assertContains(r, f'<meta property="og:image" content="http://testserver{publico}?imagen=1">')
         self.assertEqual(self.client.get(publico + "?imagen=1")["Content-Type"], "image/png")
+        r = self.client.get(publico + "?pdf=1")  # el mismo recibo en PDF
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertTrue(r.content.startswith(b"%PDF"))
+        self.assertIn(f"ticket-{v.numero_str}.pdf", r["Content-Disposition"])
         self.assertEqual(self.client.get(reverse("recibo_publico", args=[f"v{v.pk}-" + "x" * 12])).status_code, 404)  # firma falsa
         self.assertEqual(self.client.get(reverse("recibo_publico", args=[token("c", v.pk)])).status_code, 404)  # otro tipo
         self.assertTrue(re.fullmatch(r"v\d+-[\w-]{12}", token("v", v.pk)))

@@ -72,10 +72,15 @@ def ocultas(ajustes, user):
     return {i for i, c in CONDICIONES.items() if not cumple(c, activos, ajustes, user)}
 
 
+# Las capturas de la carpeta «aca» se tomaron en la demo del gimnasio (antes «Academia / gimnasio»): el gimnasio usa esas.
+CAPTURAS_DE = {"GIM": "ACA"}
+
+
 def capturas_del_rubro(contenido, rubro, por_rubro):
     """Cambia cada captura por la de este rubro si existe (generar_manual guarda sus medidas en indice.json)."""
     from django.conf import settings
 
+    rubro = CAPTURAS_DE.get(rubro, rubro)
     propias = por_rubro.get(rubro) or {}
     if not propias:
         return contenido

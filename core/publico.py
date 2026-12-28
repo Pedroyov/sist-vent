@@ -82,6 +82,15 @@ def recibo(request, token):
     tipo, obj, lineas, archivo = r
     negocio = Ajustes.cargar()
     pie = "Sistema PyrSoft" if negocio.ticket_pyrsoft else ""
+    if request.GET.get("pdf"):  # para guardarlo o mandarlo al contador
+        from django.http import HttpResponse
+
+        from .recibo import a_pdf
+
+        resp = HttpResponse(a_pdf(lineas, pie), content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="{archivo[:-4]}.pdf"'
+        resp["Cache-Control"] = "private, no-store"
+        return resp
     if request.GET.get("imagen"):
         resp = respuesta_png(lineas, archivo, pie)
         if request.GET.get("descargar"):
