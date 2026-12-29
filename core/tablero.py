@@ -208,7 +208,8 @@ class Tablero:
             if aj.usa_ingreso:
                 from .glosario import palabras
 
-                a.append({"texto": palabras(aj)["ingreso"], "url": reverse("cobranzas:ingreso"), "icono": "bi-door-open", "color": "success"})
+                t = palabras(aj)
+                a.append({"texto": t["ingreso"], "url": reverse("cobranzas:ingreso"), "icono": t["ingreso_icono"], "color": "success"})
             if aj.usa_clases:
                 a.append({"texto": "Clases", "url": reverse("cobranzas:clases"), "icono": "bi-people-fill", "color": "info"})
         if puede(u, "cobranzas.ver"):

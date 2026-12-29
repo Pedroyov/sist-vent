@@ -189,3 +189,8 @@ textarea::placeholder {
 
 /* línea chica sobre el nombre: en qué pantalla estás (Ficha del cliente / Cuenta de mensualidades) */
 .pretitulo { font-size: .75rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--bs-secondary-color); }
+
+/* Barra de «cargando» arriba de todo (app.js) */
+#barra-carga { position: fixed; top: 0; left: 0; height: 3px; width: 0; opacity: 0; z-index: 2000; background: #2438C9;
+  box-shadow: 0 0 6px rgba(36, 56, 201, .6); pointer-events: none; }
+[data-bs-theme="dark"] #barra-carga { background: #6f86ff; box-shadow: 0 0 6px rgba(111, 134, 255, .6); }

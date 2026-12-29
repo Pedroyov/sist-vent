@@ -25,7 +25,8 @@ def pantalla_trabajo(user):
         from .glosario import palabras
 
         # gimnasio: «Ingreso de socios» (la puerta); academia: «Asistencia» (la misma pantalla)
-        ingreso = (reverse("cobranzas:ingreso"), palabras(a)["ingreso"], "bi-door-open" if rubro == Rubro.GIMNASIO else "bi-person-check")
+        t = palabras(a)
+        ingreso = (reverse("cobranzas:ingreso"), t["ingreso"], t["ingreso_icono"])
         if a.usa_ingreso and puede(user, "cobranzas.inscribir", "cobranzas.cobrar", "ventas.vender"):
             return ingreso
         if a.usa_clases:

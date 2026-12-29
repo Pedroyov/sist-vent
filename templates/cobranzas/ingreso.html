@@ -2,7 +2,7 @@
 {% load sis %}
 {% block title %}{{ T.ingreso }}{% endblock %}
 {% block page_title %}{{ T.ingreso }}{% endblock %}
-{% block breadcrumb %}{% if P.cobranzas_ver %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li>{% endif %}<li class="breadcrumb-item active">{% if NEGOCIO.rubro == 'ACA' %}{{ T.ingreso }}{% else %}Ingreso{% endif %}</li>{% endblock %}
+{% block breadcrumb %}{% if P.cobranzas_ver %}<li class="breadcrumb-item"><a href="{% url 'cobranzas:inicio' %}">{{ T.cobranzas }}</a></li>{% endif %}<li class="breadcrumb-item active">{{ T.ingreso_corto }}</li>{% endblock %}
 {% block content %}
 {% include "cobranzas/partials/menu.html" with activo="ingreso" %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -49,7 +49,7 @@
       <div class="small text-body-secondary">{{ i.plan.nombre }}{% if i.alumno %} · paga {{ i.cliente.nombre }}{% endif %}</div>
       <div class="fw-semibold text-{% if e.color == 'warning' %}warning-emphasis{% else %}{{ e.color }}{% endif %}">{{ e.titulo }}</div>
       {% if e.detalle %}<div class="small">{{ e.detalle }}</div>{% endif %}
-      {% if e.hoy_entro %}<div class="small text-body-secondary"><i class="bi bi-clock-history me-1"></i>{% if NEGOCIO.rubro == 'ACA' %}Ya vino hoy{% else %}Ya entró hoy{% endif %} a las {{ e.hoy_entro|time:"H:i" }}</div>{% endif %}
+      {% if e.hoy_entro %}<div class="small text-body-secondary"><i class="bi bi-clock-history me-1"></i>{{ T.ya_entro }} a las {{ e.hoy_entro|time:"H:i" }}</div>{% endif %}
     </div>
     <div class="d-flex flex-column gap-2 ms-auto">
       {% if e.hoy_entro %}

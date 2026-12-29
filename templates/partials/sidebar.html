@@ -115,7 +115,7 @@
         {% if NEGOCIO.usa_ingreso and P.cobranzas_ingreso and P.mod_cobranzas %}
         <li class="nav-item">
           <a href="{% url 'cobranzas:ingreso' %}" class="nav-link {% if ns == 'cobranzas' and url == 'ingreso' %}active{% endif %}">
-            <i class="nav-icon bi {% if NEGOCIO.rubro == 'ACA' %}bi-person-check{% else %}bi-door-open{% endif %}"></i>
+            <i class="nav-icon bi {{ T.ingreso_icono }}"></i>
             <p>{{ T.ingreso }}</p>
           </a>
         </li>

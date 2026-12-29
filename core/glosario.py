@@ -17,16 +17,23 @@ GENERAL = {
     "ingreso": "Ingreso de socios",    # la pantalla del control de ingreso
     "entraron": "Entraron hoy",
     "entrar": "Registrar ingreso",     # el botón de la puerta
+    "ya_entro": "Ya entró hoy",
+    "ingreso_corto": "Ingreso",        # pestaña de Cobranzas y ruta de arriba
+    "ingreso_icono": "bi-door-open",
+    "ingreso_por_hora": "Ingresos de socios por hora",  # Reportes → Días y horas
+    "inscrito": "Inscrito",            # «Inscritos activos» en el Inicio de Cobranzas (pluralize en la plantilla)
 }
 
 POR_RUBRO = {
     Rubro.RESTAURANTE: {"productos": "Carta", "vender": "Venta rápida"},
     Rubro.PELUQUERIA: {"productos": "Servicios y productos", "vender": "Cobrar", "cobranzas": "Paquetes",
                        "inscritos": "Con paquete", "inscribir": "Vender paquete", "planes": "Paquetes"},
-    Rubro.GIMNASIO: {"cobranzas": "Mensualidades", "inscritos": "Socios"},
+    Rubro.GIMNASIO: {"cobranzas": "Mensualidades", "inscritos": "Socios", "inscrito": "Socio"},
     # la academia usa el mismo control de ingreso como asistencia a clase
     Rubro.ACADEMIA: {"cobranzas": "Mensualidades", "inscritos": "Alumnos", "inscribir": "Matricular", "socio": "alumno",
-                     "socios": "alumnos", "ingreso": "Asistencia", "entraron": "Vinieron hoy", "entrar": "Marcar asistencia"},
+                     "socios": "alumnos", "ingreso": "Asistencia", "entraron": "Vinieron hoy", "entrar": "Marcar asistencia",
+                     "ya_entro": "Ya vino hoy", "ingreso_corto": "Asistencia", "ingreso_icono": "bi-person-check",
+                     "ingreso_por_hora": "Asistencia por hora", "inscrito": "Alumno"},
     Rubro.TALLER: {"productos": "Servicios y repuestos", "vender": "Cobrar"},
 }
 

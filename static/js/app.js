@@ -294,3 +294,54 @@ window.addEventListener("pageshow", function (e) {
   flecha.href = arriba.getAttribute("href");
   flecha.hidden = false;
 })();
+
+// Barra de «cargando» arriba (como YouTube o Gmail): al tocar un enlace, enviar un formulario o pedir una parte de la
+// pantalla (htmx). Sale solo si tarda más de 150 ms, para que no parpadee en lo rápido. Las descargas (Excel, PDF) no
+// cambian de página: la barra se va sola a los pocos segundos.
+(function () {
+  var barra = document.createElement("div");
+  barra.id = "barra-carga";
+  barra.setAttribute("role", "progressbar");
+  barra.setAttribute("aria-label", "Cargando");
+  document.body.appendChild(barra);
+  var espera = null, avance = null, tope = null, ancho = 0;
+  function empezar(maximo) {
+    terminar(true);
+    espera = setTimeout(function () {
+      ancho = 8;
+      barra.style.transition = "width .3s ease, opacity .2s";
+      barra.style.opacity = "1";
+      barra.style.width = ancho + "%";
+      avance = setInterval(function () {  // avanza cada vez más lento, sin llegar al final hasta que cargue
+        ancho += (90 - ancho) * 0.08;
+        barra.style.width = ancho + "%";
+      }, 250);
+    }, 150);
+    tope = setTimeout(function () { terminar(); }, maximo || 15000);
+  }
+  function terminar(callado) {
+    clearTimeout(espera); clearInterval(avance); clearTimeout(tope);
+    if (callado || barra.style.opacity !== "1") { barra.style.opacity = "0"; barra.style.width = "0"; return; }
+    barra.style.width = "100%";
+    setTimeout(function () { barra.style.opacity = "0"; }, 200);
+    setTimeout(function () { barra.style.transition = "none"; barra.style.width = "0"; }, 450);
+  }
+  var DESCARGA = /excel|exportar|descargar|\.xlsx|\.csv|\.pdf|formato=pdf/i;
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    var href = a.getAttribute("href");
+    if (!href || href.charAt(0) === "#" || /^(javascript|mailto|tel|whatsapp):/i.test(href) || a.target === "_blank"
+        || a.hasAttribute("download") || a.hasAttribute("data-bs-toggle") || a.origin !== location.origin) return;
+    if (a.pathname === location.pathname && a.search === location.search && a.hash) return;  // solo baja en la misma página
+    setTimeout(function () { if (!e.defaultPrevented) empezar(DESCARGA.test(href) ? 3000 : 0); }, 0);
+  });
+  document.addEventListener("submit", function (e) {
+    var f = e.target;
+    if (f.target === "_blank") return;
+    setTimeout(function () { if (!e.defaultPrevented) empezar(DESCARGA.test(f.action || "") ? 3000 : 0); }, 0);
+  });
+  document.addEventListener("htmx:beforeRequest", function () { empezar(); });
+  document.addEventListener("htmx:afterRequest", function () { terminar(); });
+  window.addEventListener("pageshow", function () { terminar(true); });
+})();

@@ -26,7 +26,7 @@
   <div class="col-6 col-lg-3"><div class="small-box text-bg-success mb-0 h-100">
     <div class="inner"><h3>{{ r.cobrado_mes|soles }}</h3><p class="mb-0">Cobrado este mes{% if r.cobrado_hoy %} · hoy {{ r.cobrado_hoy|soles }}{% endif %}</p></div><i class="small-box-icon bi bi-cash-coin"></i></div></div>
   <div class="col-6 col-lg-3"><a href="{% url 'cobranzas:inscritos' %}" class="small-box text-bg-light border mb-0 d-block text-decoration-none h-100">
-    <div class="inner"><h3>{{ r.activos }}</h3><p class="mb-0">{% if NEGOCIO.rubro == 'ACA' or NEGOCIO.rubro == 'GIM' %}{{ T.socio|capfirst }}{% else %}Inscrito{% endif %}{{ r.activos|pluralize }} activo{{ r.activos|pluralize }}</p></div><i class="small-box-icon bi bi-people"></i></a></div>
+    <div class="inner"><h3>{{ r.activos }}</h3><p class="mb-0">{{ T.inscrito }}{{ r.activos|pluralize }} activo{{ r.activos|pluralize }}</p></div><i class="small-box-icon bi bi-people"></i></a></div>
 </div>
 
 <div class="row g-3">

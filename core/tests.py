@@ -218,6 +218,20 @@ class RubrosTests(TestCase):
         self.assertContains(r, "<p>Asistencia</p>")
         self.assertNotContains(r, "Ingreso de socios")
 
+    def test_las_palabras_por_tipo_de_negocio_van_en_el_glosario(self):
+        """Nada de {% if NEGOCIO.rubro == … %} en las plantillas: las palabras de cada tipo van en core/glosario.py (T)."""
+        from pathlib import Path
+
+        from django.conf import settings
+
+        from core.glosario import GENERAL, POR_RUBRO
+
+        sueltos = [str(f.relative_to(settings.BASE_DIR)) for f in Path(settings.BASE_DIR, "templates").rglob("*.html")
+                   if "NEGOCIO.rubro ==" in f.read_text(encoding="utf-8") or "NEGOCIO.rubro !=" in f.read_text(encoding="utf-8")]
+        self.assertEqual(sueltos, [])
+        for rubro, propias in POR_RUBRO.items():  # cada tipo solo cambia palabras que existen
+            self.assertLessEqual(set(propias), set(GENERAL), rubro)
+
 
 class TurnosTests(TestCase):
     """Base común de reservas y citas (core/turnos.py)."""
